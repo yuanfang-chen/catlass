@@ -245,17 +245,42 @@ static void Run(const Options &options) {
     RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
 
     for (int i = 0; i < 1; i++) {
-        if (dataType == "half") {
-            FAInferFp16<<<blockDim, nullptr, stream>>>(
-                fftsAddr, qDevice, kDevice, vDevice, maskDevice, blockTableDevice, oDevice, qSeqDevice, kvSeqDevice,
-                sDevice, pDevice, oTempDevice, oUpdateDevice, tilingDevice
-            );
-        } else {
-            FAInferBf16<<<blockDim, nullptr, stream>>>(
-                fftsAddr, qDevice, kDevice, vDevice, maskDevice, blockTableDevice, oDevice, qSeqDevice, kvSeqDevice,
-                sDevice, pDevice, oTempDevice, oUpdateDevice, tilingDevice
-            );
+    #define LAUNCH_BODY(IDX) \
+        if (dataType == "half") { \
+            FAInferFp16<<<blockDim, nullptr, stream>>>( \
+                fftsAddr + (IDX * dummy_zero), qDevice, kDevice, vDevice, maskDevice, blockTableDevice, oDevice, qSeqDevice, kvSeqDevice, \
+                sDevice, pDevice, oTempDevice, oUpdateDevice, tilingDevice \
+            ); \
+        } else { \
+            FAInferBf16<<<blockDim, nullptr, stream>>>( \
+                fftsAddr + (IDX * dummy_zero), qDevice, kDevice, vDevice, maskDevice, blockTableDevice, oDevice, qSeqDevice, kvSeqDevice, \
+                sDevice, pDevice, oTempDevice, oUpdateDevice, tilingDevice \
+            ); \
         }
+
+    #define LAUNCH_CASE(IDX) \
+        else if (idx == IDX) { \
+            LAUNCH_BODY(IDX) \
+        }
+
+    #define LAUNCH_10(S) \
+        LAUNCH_CASE(S) LAUNCH_CASE(S+1) LAUNCH_CASE(S+2) LAUNCH_CASE(S+3) LAUNCH_CASE(S+4) \
+        LAUNCH_CASE(S+5) LAUNCH_CASE(S+6) LAUNCH_CASE(S+7) LAUNCH_CASE(S+8) LAUNCH_CASE(S+9)
+
+    #define LAUNCH_100() \
+        LAUNCH_10(0) LAUNCH_10(10) LAUNCH_10(20) LAUNCH_10(30) LAUNCH_10(40) \
+        LAUNCH_10(50) LAUNCH_10(60) LAUNCH_10(70) LAUNCH_10(80) LAUNCH_10(90)
+
+        volatile uint64_t dummy_zero = 0;
+        int idx = blockDim % 100;
+
+        if (false) {}
+        LAUNCH_100()
+
+    #undef LAUNCH_BODY
+    #undef LAUNCH_CASE
+    #undef LAUNCH_10
+    #undef LAUNCH_100
         ACL_CHECK(aclrtSynchronizeStream(stream));
         // Copy the result from device to host
         vector<fp16_t> oHostHalf(qoSize / sizeof(fp16_t));
