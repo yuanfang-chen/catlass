@@ -696,6 +696,49 @@ CATLASS_GLOBAL void FAInferFp16(
     using ElementUpdate = float;
     using LayoutUpdate = layout::RowMajor;
     // L1TileShape::K must be embdding
+    #define TILE_SHAPE_CASE(M, N, K, IDX) \
+        if (fftsAddr == (IDX)) { \
+            using L1TileShape = GemmShape<M, N, K>; \
+            using L0TileShape = L1TileShape; \
+            using DispatchPolicyQK = Gemm::MmadAtlasA2FAIQK<true, false>; \
+            using QType = Gemm::GemmType<ElementQ, LayoutQ>; \
+            using KType = Gemm::GemmType<ElementK, LayoutK>; \
+            using SType = Gemm::GemmType<ElementS, LayoutS>; \
+            using BlockMmadQK = Gemm::Block::BlockMmad<DispatchPolicyQK, L1TileShape, L0TileShape, QType, KType, SType>; \
+            using DispatchPolicyQKTail = Gemm::MmadAtlasA2FAITailQK<true, false>; \
+            using BlockMmadQKTail = Gemm::Block::BlockMmad<DispatchPolicyQKTail, L1TileShape, L0TileShape, QType, KType, SType>; \
+            using DispatchPolicyOnlineSoftmax = Epilogue::EpilogueAtlasA2OnlineSoftmax; \
+            using PType = Gemm::GemmType<ElementP, LayoutP>; \
+            using maskType = Gemm::GemmType<ElementMask, LayoutMask>; \
+            using EpilogueOnlineSoftmax = Epilogue::Block::BlockEpilogue<DispatchPolicyOnlineSoftmax, PType, SType, maskType>; \
+            using DispatchPolicyPV = Gemm::MmadAtlasA2FAIPV<true, false>; \
+            using VType = Gemm::GemmType<ElementV, LayoutV>; \
+            using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>; \
+            using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>; \
+            using DispatchPolicyPVTail = Gemm::MmadAtlasA2FAITailPV<true, false>; \
+            using BlockMmadPVTail = Gemm::Block::BlockMmad<DispatchPolicyPVTail, L1TileShape, L0TileShape, PType, VType, OTmpType>; \
+            using DispatchPolicyRescaleO = Epilogue::EpilogueAtlasA2RescaleO; \
+            using OType = Gemm::GemmType<ElementO, LayoutO>; \
+            using OUpdateType = Gemm::GemmType<ElementUpdate, LayoutUpdate>; \
+            using EpilogueRescaleO = Epilogue::Block::BlockEpilogue<DispatchPolicyRescaleO, OType, OTmpType, OUpdateType>; \
+            using FAInferKernel = FAInferKernel<BlockMmadQK, BlockMmadPV, BlockMmadQKTail, BlockMmadPVTail, EpilogueOnlineSoftmax, EpilogueRescaleO, true>; \
+            FAIKernelParams params{q, k, v, mask, blockTables, actualQseqlen, actualKvseqlen, o, s, p, oTemp, oUpdate, tiling}; \
+            FAInferKernel flashAttnInfer; \
+            flashAttnInfer(params); \
+        }
+
+    // Generate 10 branches with different shapes, but ensure runtime only hits the correct one (128, 128, 128)
+    TILE_SHAPE_CASE(64, 64, 64, 1);
+    TILE_SHAPE_CASE(64, 128, 64, 2);
+    TILE_SHAPE_CASE(128, 64, 64, 3);
+    TILE_SHAPE_CASE(128, 128, 64, 4);
+    TILE_SHAPE_CASE(64, 64, 128, 5);
+    TILE_SHAPE_CASE(64, 128, 128, 6);
+    TILE_SHAPE_CASE(128, 64, 128, 7);
+    TILE_SHAPE_CASE(256, 128, 128, 8);
+    TILE_SHAPE_CASE(128, 256, 128, 9);
+    TILE_SHAPE_CASE(256, 256, 128, 10);
+
     using L1TileShape = GemmShape<128, 128, 128>;
     using L0TileShape = L1TileShape;
     // GEMM Block模块，实现Flash Attention Infer的Q * K^T
@@ -707,9 +750,9 @@ CATLASS_GLOBAL void FAInferFp16(
     using BlockMmadQK = Gemm::Block::BlockMmad<DispatchPolicyQK, L1TileShape, L0TileShape, QType, KType, SType>;
 
     using DispatchPolicyQKTail = Gemm::MmadAtlasA2FAITailQK<true, false>;
-    using QType = Gemm::GemmType<ElementQ, LayoutQ>;
-    using KType = Gemm::GemmType<ElementK, LayoutK>;
-    using SType = Gemm::GemmType<ElementS, LayoutS>;
+    // using QType = Gemm::GemmType<ElementQ, LayoutQ>;
+    // using KType = Gemm::GemmType<ElementK, LayoutK>;
+    // using SType = Gemm::GemmType<ElementS, LayoutS>;
     using BlockMmadQKTail = Gemm::Block::BlockMmad<DispatchPolicyQKTail, L1TileShape, L0TileShape, QType, KType, SType>;
 
     // Epilogue Block模块，实现Flash Attention Infer中当前S基块的softmax
@@ -726,8 +769,8 @@ CATLASS_GLOBAL void FAInferFp16(
     using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>;
 
     using DispatchPolicyPVTail = Gemm::MmadAtlasA2FAITailPV<true, false>;
-    using VType = Gemm::GemmType<ElementV, LayoutV>;
-    using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
+    // using VType = Gemm::GemmType<ElementV, LayoutV>;
+    // using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
     using BlockMmadPVTail =
         Gemm::Block::BlockMmad<DispatchPolicyPVTail, L1TileShape, L0TileShape, PType, VType, OTmpType>;
 
@@ -786,6 +829,49 @@ CATLASS_GLOBAL void FAInferBf16(
     using ElementUpdate = float;
     using LayoutUpdate = layout::RowMajor;
     // L1TileShape::K must be embdding
+    #define TILE_SHAPE_CASE(M, N, K, IDX) \
+        if (fftsAddr == (IDX)) { \
+            using L1TileShape = GemmShape<M, N, K>; \
+            using L0TileShape = L1TileShape; \
+            using DispatchPolicyQK = Gemm::MmadAtlasA2FAIQK<true, false>; \
+            using QType = Gemm::GemmType<ElementQ, LayoutQ>; \
+            using KType = Gemm::GemmType<ElementK, LayoutK>; \
+            using SType = Gemm::GemmType<ElementS, LayoutS>; \
+            using BlockMmadQK = Gemm::Block::BlockMmad<DispatchPolicyQK, L1TileShape, L0TileShape, QType, KType, SType>; \
+            using DispatchPolicyQKTail = Gemm::MmadAtlasA2FAITailQK<true, false>; \
+            using BlockMmadQKTail = Gemm::Block::BlockMmad<DispatchPolicyQKTail, L1TileShape, L0TileShape, QType, KType, SType>; \
+            using DispatchPolicyOnlineSoftmax = Epilogue::EpilogueAtlasA2OnlineSoftmax; \
+            using PType = Gemm::GemmType<ElementP, LayoutP>; \
+            using maskType = Gemm::GemmType<ElementMask, LayoutMask>; \
+            using EpilogueOnlineSoftmax = Epilogue::Block::BlockEpilogue<DispatchPolicyOnlineSoftmax, PType, SType, maskType>; \
+            using DispatchPolicyPV = Gemm::MmadAtlasA2FAIPV<true, false>; \
+            using VType = Gemm::GemmType<ElementV, LayoutV>; \
+            using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>; \
+            using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>; \
+            using DispatchPolicyPVTail = Gemm::MmadAtlasA2FAITailPV<true, false>; \
+            using BlockMmadPVTail = Gemm::Block::BlockMmad<DispatchPolicyPVTail, L1TileShape, L0TileShape, PType, VType, OTmpType>; \
+            using DispatchPolicyRescaleO = Epilogue::EpilogueAtlasA2RescaleO; \
+            using OType = Gemm::GemmType<ElementO, LayoutO>; \
+            using OUpdateType = Gemm::GemmType<ElementUpdate, LayoutUpdate>; \
+            using EpilogueRescaleO = Epilogue::Block::BlockEpilogue<DispatchPolicyRescaleO, OType, OTmpType, OUpdateType>; \
+            using FAInferKernel = FAInferKernel<BlockMmadQK, BlockMmadPV, BlockMmadQKTail, BlockMmadPVTail, EpilogueOnlineSoftmax, EpilogueRescaleO, true>; \
+            FAIKernelParams params{q, k, v, mask, blockTables, actualQseqlen, actualKvseqlen, o, s, p, oTemp, oUpdate, tiling}; \
+            FAInferKernel flashAttnInfer; \
+            flashAttnInfer(params); \
+        }
+
+    // Generate 10 branches with different shapes, but ensure runtime only hits the correct one (128, 128, 128)
+    TILE_SHAPE_CASE(64, 64, 64, 1);
+    TILE_SHAPE_CASE(64, 128, 64, 2);
+    TILE_SHAPE_CASE(128, 64, 64, 3);
+    TILE_SHAPE_CASE(128, 128, 64, 4);
+    TILE_SHAPE_CASE(64, 64, 128, 5);
+    TILE_SHAPE_CASE(64, 128, 128, 6);
+    TILE_SHAPE_CASE(128, 64, 128, 7);
+    TILE_SHAPE_CASE(256, 128, 128, 8);
+    TILE_SHAPE_CASE(128, 256, 128, 9);
+    TILE_SHAPE_CASE(256, 256, 128, 10);
+
     using L1TileShape = GemmShape<128, 128, 128>;
     using L0TileShape = L1TileShape;
     // GEMM Block模块，实现Flash Attention Infer的Q * K^T
@@ -797,9 +883,9 @@ CATLASS_GLOBAL void FAInferBf16(
     using BlockMmadQK = Gemm::Block::BlockMmad<DispatchPolicyQK, L1TileShape, L0TileShape, QType, KType, SType>;
 
     using DispatchPolicyQKTail = Gemm::MmadAtlasA2FAITailQK<true, false>;
-    using QType = Gemm::GemmType<ElementQ, LayoutQ>;
-    using KType = Gemm::GemmType<ElementK, LayoutK>;
-    using SType = Gemm::GemmType<ElementS, LayoutS>;
+    // using QType = Gemm::GemmType<ElementQ, LayoutQ>;
+    // using KType = Gemm::GemmType<ElementK, LayoutK>;
+    // using SType = Gemm::GemmType<ElementS, LayoutS>;
     using BlockMmadQKTail = Gemm::Block::BlockMmad<DispatchPolicyQKTail, L1TileShape, L0TileShape, QType, KType, SType>;
 
     // Epilogue Block模块，实现Flash Attention Infer中当前S基块的softmax
@@ -816,8 +902,8 @@ CATLASS_GLOBAL void FAInferBf16(
     using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>;
 
     using DispatchPolicyPVTail = Gemm::MmadAtlasA2FAITailPV<true, false>;
-    using VType = Gemm::GemmType<ElementV, LayoutV>;
-    using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
+    // using VType = Gemm::GemmType<ElementV, LayoutV>;
+    // using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
     using BlockMmadPVTail =
         Gemm::Block::BlockMmad<DispatchPolicyPVTail, L1TileShape, L0TileShape, PType, VType, OTmpType>;
 
