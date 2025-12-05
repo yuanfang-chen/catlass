@@ -4,32 +4,28 @@
  * This file is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
+ * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
+ * the software repository for the full text of the License.
  */
 
 #ifndef CATLASS_GEMM_KERNEL_MATMUL_AIV_HPP
 #define CATLASS_GEMM_KERNEL_MATMUL_AIV_HPP
 
+#include "catlass/arch/cross_core_sync.hpp"
+#include "catlass/arch/resource.hpp"
 #include "catlass/catlass.hpp"
 #include "catlass/coord.hpp"
-#include "catlass/gemm_coord.hpp"
-#include "catlass/matrix_coord.hpp"
-#include "catlass/arch/resource.hpp"
-#include "catlass/arch/cross_core_sync.hpp"
 #include "catlass/epilogue/tile/copy_gm_to_ub.hpp"
 #include "catlass/epilogue/tile/copy_ub_to_gm.hpp"
 #include "catlass/gemm/kernel/padding_matmul.hpp"
+#include "catlass/gemm_coord.hpp"
+#include "catlass/matrix_coord.hpp"
+
 
 namespace Catlass::Gemm::Kernel {
 
-template <
-    class PrologueA_,
-    class PrologueB_,
-    class BlockMmad_, 
-    class BlockEpilogue_,
-    class BlockScheduler_
->
+template <class PrologueA_, class PrologueB_, class BlockMmad_, class BlockEpilogue_, class BlockScheduler_>
 class AivMatmul {
 public:
     using BlockMmad = BlockMmad_;
@@ -57,13 +53,31 @@ public:
 
         // Methods
         CATLASS_HOST_DEVICE
-        Params() {}
+        Params()
+        {
+        }
 
         CATLASS_HOST_DEVICE
-        Params(GemmCoord const &problemShape_, MatrixCoord const &taskTileShape_,
-            GM_ADDR ptrA_, LayoutA layoutA_, GM_ADDR ptrB_, LayoutB layoutB_, GM_ADDR ptrC_, LayoutC layoutC_)
-            :problemShape(problemShape_), taskTileShape(taskTileShape_), ptrA(ptrA_), layoutA(layoutA_), ptrB(ptrB_),
-            layoutB(layoutB_), ptrC(ptrC_), layoutC(layoutC_) {}
+        Params(
+            GemmCoord const &problemShape_,
+            MatrixCoord const &taskTileShape_,
+            GM_ADDR ptrA_,
+            LayoutA layoutA_,
+            GM_ADDR ptrB_,
+            LayoutB layoutB_,
+            GM_ADDR ptrC_,
+            LayoutC layoutC_
+        )
+            : problemShape(problemShape_)
+            , taskTileShape(taskTileShape_)
+            , ptrA(ptrA_)
+            , layoutA(layoutA_)
+            , ptrB(ptrB_)
+            , layoutB(layoutB_)
+            , ptrC(ptrC_)
+            , layoutC(layoutC_)
+        {
+        }
     };
 
     struct Arguments {
@@ -74,7 +88,7 @@ public:
         GM_ADDR ptrC;
     };
 
-    static bool CanImplement(const  Arguments &args)
+    static bool CanImplement(const Arguments &args)
     {
         return args.problemShape.k() == 1;
     }
@@ -89,32 +103,27 @@ public:
         LayoutA layoutA{args.problemShape.m()};
         LayoutB layoutB{args.problemShape.n()};
         LayoutC layoutC{args.problemShape.m(), args.problemShape.n()};
-        Params params{args.problemShape,
-            args.taskTileShape,
-            args.ptrA,
-            layoutA,
-            args.ptrB,
-            layoutB,
-            args.ptrC,
-            layoutC};
+        Params params{args.problemShape, args.taskTileShape, args.ptrA, layoutA, args.ptrB,
+                      layoutB,           args.ptrC,          layoutC};
         return params;
     }
 
     // Methods
     CATLASS_DEVICE
-    AivMatmul() {}
+    AivMatmul()
+    {
+    }
 
     template <int32_t CORE_TYPE = g_coreType>
-    CATLASS_DEVICE
-    void operator()(Params const &params, Arch::Resource<ArchTag> &resource);
+    CATLASS_DEVICE void operator()(Params const &params, Arch::Resource<ArchTag> &resource);
 
     template <>
-    CATLASS_DEVICE
-    void operator()<AscendC::AIC>(Params const &params, Arch::Resource<ArchTag> &resource) {}
+    CATLASS_DEVICE void operator()<AscendC::AIC>(Params const &params, Arch::Resource<ArchTag> &resource)
+    {
+    }
 
     template <>
-    CATLASS_DEVICE
-    void operator()<AscendC::AIV>(Params const &params, Arch::Resource<ArchTag> &resource)
+    CATLASS_DEVICE void operator()<AscendC::AIV>(Params const &params, Arch::Resource<ArchTag> &resource)
     {
         BlockScheduler matmulBlockScheduler(params.problemShape, params.taskTileShape);
         uint32_t coreLoops = matmulBlockScheduler.GetCoreLoops();
@@ -136,16 +145,17 @@ public:
             // Compute initial location in logical coordinates
             TensorCoord coordA{blockCoord.m() * params.taskTileShape.row()};
             TensorCoord coordB{blockCoord.n() * params.taskTileShape.column()};
-            MatrixCoord coordC{blockCoord.m() * params.taskTileShape.row(), blockCoord.n() * params.taskTileShape.column()};
+            MatrixCoord coordC{
+                blockCoord.m() * params.taskTileShape.row(), blockCoord.n() * params.taskTileShape.column()
+            };
             int64_t gmOffsetA = params.layoutA.GetOffset(coordA);
             int64_t gmOffsetB = params.layoutB.GetOffset(coordB);
             int64_t gmOffsetC = params.layoutC.GetOffset(coordC);
             // Compute block-scoped matrix multiply-add
             blockMmad(
-                gmA[gmOffsetA], params.layoutA,
-                gmB[gmOffsetB], params.layoutB,
-                gmC[gmOffsetC], params.layoutC,
-                actualBlockShape);
+                gmA[gmOffsetA], params.layoutA, gmB[gmOffsetB], params.layoutB, gmC[gmOffsetC], params.layoutC,
+                actualBlockShape
+            );
         }
     }
 };
