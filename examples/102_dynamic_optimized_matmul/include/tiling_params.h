@@ -15,6 +15,19 @@
 
 enum class LayoutTag : uint8_t { TagRowMajor = 0, TagColumnMajor = 1};
 
+enum class KernelSerial : uint8_t {
+    Common = 0,
+    Small = 1,
+    PaddingCommon = 2,
+    PaddingMultiCoreSplitk = 3,
+    PaddingStreamk = 4,
+    SingleCoreSplitkForSmallK = 5,
+    PaddingSingleCoreSplitkForSmallK = 6,
+    PaddingSingleCoreSplitkKLoopOuter = 7,
+    PaddingSingleCoreSplitkKLoopMiddle = 8,
+    AivMatmulKernel = 9,
+};
+
 /*
  * Bit field layout description (little-endian):
  * -------------------------------------------------------------------------
@@ -56,9 +69,9 @@ union TilingKey {
     uint8_t GetPaddingTagTagB() const {return bits.paddingTagB;}
     uint8_t GetPaddingTagTagC() const {return bits.paddingTagC;}
     uint8_t GetDtype() const {return bits.dtype;}
-    uint8_t GetKernelSerial() const {return bits.templateKernelSerial;}
+    KernelSerial GetKernelSerial() const {return static_cast<KernelSerial>(bits.templateKernelSerial);}
 
-    void SetKernelSerial(uint8_t kernelSerial) { bits.templateKernelSerial = kernelSerial;}
+    void SetKernelSerial(KernelSerial kernelSerial) { bits.templateKernelSerial = static_cast<uint8_t>(kernelSerial);}
     void SetLayoutTagA(uint8_t layoutTagA) { bits.layoutTagA = layoutTagA & 0xF; }
     void SetLayoutTagB(uint8_t layoutTagB) { bits.layoutTagB = layoutTagB & 0xF; }
     void SetLayoutTagC(uint8_t layoutTagC) { bits.layoutTagC = layoutTagC & 0xF; }
@@ -67,7 +80,7 @@ union TilingKey {
     void SetPaddingTagC(uint8_t paddingTagC) { bits.paddingTagC = paddingTagC & 0xF; }
     void SetDtype(uint8_t dtype) { bits.dtype = dtype & 0xF; }
 
-    void SetTilingKey(uint8_t kernelSerial, uint8_t layoutTagA, uint8_t layoutTagB, uint8_t layoutTagC,
+    void SetTilingKey(KernelSerial kernelSerial, uint8_t layoutTagA, uint8_t layoutTagB, uint8_t layoutTagC,
         uint8_t paddingTagA, uint8_t paddingTagB, uint8_t paddingTagC, uint8_t dtype = 0)
     {
         SetKernelSerial(kernelSerial);
