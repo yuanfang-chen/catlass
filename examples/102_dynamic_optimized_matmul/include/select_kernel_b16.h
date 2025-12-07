@@ -373,6 +373,117 @@ bool PaddingStreamkMatmulB16Handler(TilingParams& params, PlatformInfo& platform
     return false;
 }
 
+// padding 带宽
+// A RowMajor 带宽高
+// B ColumnMajor带宽高
+bool SingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformInfo &platformInfo)
+{
+    LayoutTag layoutTagA = static_cast<LayoutTag>(params.layoutTagA);
+    LayoutTag layoutTagB = static_cast<LayoutTag>(params.layoutTagB);
+    uint32_t m = params.m, n = params.n, k = params.k;
+    if (k > 256) {
+        return false;
+    }
+
+    uint32_t m1 = 256, n1 = 256, k1 = 256, m0 = 128, n0 = 256, k0 = 64;
+    // if (k <= 128) {
+    //     k1 = 128; // optional
+    // }
+    if (m >= 4096 && n >= 4096) {
+        SetTile(params, m1, n1, k1, m0, n0, k0);
+        // default paddingTag
+        GetPaddingTag(params, platformInfo);
+        // 00
+        if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagRowMajor) {
+            params.swizzleDirection = 0;
+            params.swizzleOffset = CeilDiv(m, m1);
+        // 11
+        } else if (layoutTagA == LayoutTag::TagColumnMajor && layoutTagB == LayoutTag::TagColumnMajor) {
+            params.swizzleDirection = 1;
+            params.swizzleOffset = CeilDiv(n, n1);
+        // 01 or 10
+        } else {
+            params.swizzleDirection = (m <= n) ? 1 : 0;
+            params.swizzleOffset = (m <= n) ? CeilDiv(n, n1) : CeilDiv(m, m1);
+        }
+        params.paddingTagC = (n % 128 != 0) ? 1 : 0;
+
+        if (params.paddingTagA || params.paddingTagB || params.paddingTagC) {
+            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkForSmallK,
+                params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+        } else {
+            params.tilingKey.SetTilingKey(KernelSerial::SingleCoreSplitkForSmallK,
+                params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+        }
+        return true;
+    }
+
+    return false;
+}
+
+// padding 带宽
+// A RowMajor 带宽高
+// B ColumnMajor带宽高
+bool SingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo &platformInfo)
+{
+    uint32_t m = params.m, n = params.n, k = params.k;
+    if (k <= 512) {
+        return false;
+    }
+
+    LayoutTag layoutTagA = static_cast<LayoutTag>(params.layoutTagA);
+    LayoutTag layoutTagB = static_cast<LayoutTag>(params.layoutTagB);
+    uint32_t m1 = 256, n1 = 128, k1 = 512, m0 = 128, n0 = 128, k0 = 128;
+    // k > 512
+
+    // reuseA
+    // layoutTagB == 1 时 对shape的要求较低
+    // layoutTagA == 0 时 需要更大的shape
+    // if (m <= 128 && (layoutTagB == LayoutTag::TagColumnMajor)) {
+    //     m1 = 128, k1 = 640;
+    // }
+    if (m <= 1024 && n >= 20000) {
+        if (k >= 20000 && layoutTagB == LayoutTag::TagColumnMajor) {
+            //
+        } else if (k >= 30000 && layoutTagB == LayoutTag::TagRowMajor) {
+            //
+        }
+        SetTile(params, m1, n1, k1, m0, n0, k0);
+        GetPaddingTag(params, platformInfo);
+        params.swizzleDirection = 1;
+        params.swizzleOffset = 12;
+        params.paddingTagC = (n % 128 != 0) ? 1 : 0;
+        params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
+            params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+        return true;
+    }
+    // if (m > 1024 && n >= 30000 && k >= 30000) {
+    //     kernelSerial = KernelSerial::PaddingSingleCoreSplitkKLoopMiddle;
+    //     params.swizzleOffset = 1;
+    //     params.swizzleDirection = 1;
+    //     params.paddingTagC = 0;
+    //     return true;
+    // }
+
+    m1 = 128, n1 = 256;
+    // if (n <= 128) {
+    //     n1 = 128, k1 = 640;
+    // }
+    if (n <= 1024 && m >= 30000 && k >= 30000) {
+        params.swizzleDirection = 0;
+        params.swizzleOffset = 12;
+        params.paddingTagC = (n != 128) ? 1 : 0;
+        params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
+            params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+        return true;
+    }
+    // if (n > 1024 && m >= 30000 && k >= 30000) {
+    //     //
+    // }
+
+    return false;
+}
+
 void SetSwizzleParams(TilingParams &tilingParams)
 {
     if (tilingParams.m > tilingParams.n) {
@@ -398,11 +509,16 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
         tilingParams.layoutTagB = static_cast<uint8_t>(LayoutTag::TagColumnMajor);
     }
 
+    // Set default swizzle params
+    SetSwizzleParams(tilingParams);
+
     using HandlerPtr = bool (*)(TilingParams& tilingParams, PlatformInfo& platformInfo);
     HandlerPtr handlers[] = {
         SmallMatmulB16Handler,
+        SingleCoreSplitkForSmallKB16Handler,
         PaddingMultiCoreSplitkMatmulB16Handler,
         PaddingStreamkMatmulB16Handler,
+        SingleCoreSplitkMatmulB16Handler,
         PaddingCommonMatmulB16Handler,
         CommonMatmulB16Handler
     };
@@ -416,8 +532,6 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
     // Restore to the original layout
     tilingParams.layoutTagA = layoutTagATmp;
     tilingParams.layoutTagB = layoutTagBTmp;
-
-    SetSwizzleParams(tilingParams);
 }
 
 #endif  // SELECT_KERNEL_HALF_H

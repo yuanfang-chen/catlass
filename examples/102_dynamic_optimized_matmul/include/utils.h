@@ -38,6 +38,17 @@ void SetTile(TilingParams &TilingParams, uint32_t m1, uint32_t n1, uint32_t k1)
     TilingParams.k1 = static_cast<uint16_t>(k1);
 }
 
+void SetTile(TilingParams &tilingParams, uint32_t m1, uint32_t n1, uint32_t k1, uint32_t m0, uint32_t n0, uint32_t k0)
+{
+    // To save space, tiling parameters (m1, n1, k1) are stored as uint16_t.
+    tilingParams.m1 = static_cast<uint16_t>(m1);
+    tilingParams.n1 = static_cast<uint16_t>(n1);
+    tilingParams.k1 = static_cast<uint16_t>(k1);
+    tilingParams.m0 = static_cast<uint16_t>(m0);
+    tilingParams.n0 = static_cast<uint16_t>(n0);
+    tilingParams.k0 = static_cast<uint16_t>(k0);
+}
+
 bool IsExStrideLimit(uint32_t rows, uint32_t cols, uint32_t layoutTag)
 {
     if (static_cast<LayoutTag>(layoutTag) == LayoutTag::TagColumnMajor) {
