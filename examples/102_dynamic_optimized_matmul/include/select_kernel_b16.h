@@ -266,18 +266,16 @@ void GetPaddingTag(TilingParams& tilingParams, PlatformInfo& platformInfo) {
 
 bool CommonMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
-    uint8_t kernelSerial = 0;
     uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
     params.blockDim = taskBlocks > platformInfo.coreNum ? platformInfo.coreNum : taskBlocks;
 
     // kernelSerial, layoutTagA, layoutTagB, layoutTagC, paddingTagA, paddingTagB, paddingTagC, dtype(defalut 0).
-    params.tilingKey.SetTilingKey(kernelSerial, params.layoutTagA, params.layoutTagB, 0, 0, 0, 0);
+    params.tilingKey.SetTilingKey(KernelSerial::Common, params.layoutTagA, params.layoutTagB, 0, 0, 0, 0);
     return true;
 }
 
 bool SmallMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
-    uint8_t kernelSerial = 1;
     GetPaddingTag(params, platformInfo);
     if (static_cast<PaddingTag>(params.paddingTagA) == PaddingTag::PADDING_NONE
         && static_cast<PaddingTag>(params.paddingTagB) == PaddingTag::PADDING_NONE
@@ -285,7 +283,7 @@ bool SmallMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
 
         uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
         if (taskBlocks <= platformInfo.coreNum && params.k <= params.k1) {
-            params.tilingKey.SetTilingKey(kernelSerial, params.layoutTagA, params.layoutTagB, 0, 0, 0, 0);
+            params.tilingKey.SetTilingKey(KernelSerial::Small, params.layoutTagA, params.layoutTagB, 0, 0, 0, 0);
             return true;
         }
     }
@@ -294,9 +292,8 @@ bool SmallMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
 
 bool PaddingCommonMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
-    uint8_t kernelSerial = 2;
     if (params.paddingTagA || params.paddingTagB || params.paddingTagC) {
-        params.tilingKey.SetTilingKey(kernelSerial, 
+        params.tilingKey.SetTilingKey(KernelSerial::PaddingCommon, 
             params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC); 
         return true;
     }
@@ -337,8 +334,7 @@ bool PaddingMultiCoreSplitkMatmulB16Handler(TilingParams& params, PlatformInfo& 
         params.k1 = k1t;
         params.splitkFactor = std::min(platformInfo.coreNum / blocks, maxSplitkFactor);
         GetPaddingTag(params, platformInfo);
-        uint8_t kernelSerial = 3;
-        params.tilingKey.SetTilingKey(kernelSerial, 
+        params.tilingKey.SetTilingKey(KernelSerial::PaddingMultiCoreSplitk, 
             params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0); 
         return true;
     }
@@ -370,8 +366,7 @@ bool PaddingStreamkMatmulB16Handler(TilingParams& params, PlatformInfo& platform
             params.k1 = k1t;
             GetPaddingTag(params, platformInfo);
             params.blockDim = platformInfo.coreNum;
-            uint32_t kernelSerial = 4;
-            params.tilingKey.SetTilingKey(kernelSerial, 
+            params.tilingKey.SetTilingKey(KernelSerial::PaddingStreamk, 
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0); 
         return true;
     }
