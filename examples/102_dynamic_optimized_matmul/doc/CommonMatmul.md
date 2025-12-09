@@ -121,7 +121,7 @@ PADDING_NZ有两种实现，分别用于不同的场景：
 
 由于基本块的计算结果在L0C上是zN排布的，L0C到UB也需要经过NZ2ND的数据转换，如果C矩阵的Stride非512B对齐，同样也存在带宽明显劣化的问题。
 
-![image-20251210001807177](C:\Users\songx\AppData\Roaming\Typora\typora-user-images\image-20251210001807177.png)
+![image-20251210001807177](https://raw.gitcode.com/weixin_42818618/picture0/raw/main/image-20251210001807177.png)
 
 为了规避上面问题，当前CommonMatmul的做法是申请与C矩阵同样大小（对齐后）的workspace，当L0C上结果计算完成后，Fixpipe按对齐的Stride先写出到workspace，然后用AIV进行去Padding操作，将最终结果写回到GM C。
 
