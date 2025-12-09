@@ -8,7 +8,7 @@ CommonMatmul的典型特征是使用L1上的基本块直接切分矩阵A、B、C
 
 ## 2 优化点
 
-此处介绍的优化点是[00_basic_matmul](../example/00_basic_matmul/README.md)里面没有，但是CommonMatmul中有的优化，至于00_basic_matmul中已有的基础优化在此不做介绍。00_basic_matmul用到的优化点为CommonMatmul的子集。
+此处介绍的优化点是[00_basic_matmul](../../example/00_basic_matmul/README.md)里面没有，但是CommonMatmul中有的优化，至于00_basic_matmul中已有的基础优化在此不做介绍。00_basic_matmul用到的优化点为CommonMatmul的子集。
 
 ### 2.1 Preload
 
@@ -20,38 +20,38 @@ uint32_t kTileCount = CeilDiv(actualShape.k(), l1TileShape.k());
 ...
 // block层的k循环
 for (uint32_t kLoopIdx = 0; kLoopIdx < kTileCount; kLoopIdx++) {
-	// 如果是当前核心计算的第一个C Block块，而且kLoopIdx = 0的时候，需要加载当前计算的Tile块的数据。
-	// 如果当前计算的不是第一个C Block块或者kLoopIdx > 0的时候，就不需要加载当前计算的Tile块数据，因为数据已经在上一轮循环加载好了。
-	if (isFirstBlock && kLoopIdx == 0) {
-		// 根据kLoopIdx计算需要载入GM块的地址
-		copyGmToL1A;
-		copyGmToL1B;
-	}
-	
-	// 块内的Preload，预先加载当前计算的C Block的下一个A Tile块和B Tile块。
-	if ((kLoopIdx != kTileCount - 1)) {
-		// 根据kLoopIdx + 1计算需要载入GM块的地址，因为载入的是下一个需要计算的块的数据。
-		copyGmToL1A;
-		copyGmToL1B;
-	}
-	
-	// 块间的Preload，预先加载下一个需要计算的C Block对应的第一个A Tile块和B Tile块。
-	if ((kLoopIdx != kTileCount - 1) && hasNextBlock) {
-		// 加载下一个需要计算的C Block的对应第一个A Tile块和B Tile块
-		copyGmToL1A;
-		copyGmToL1B;
-	}
-	
-	...
-	tileMmad;
-	...
+    // 如果是当前核心计算的第一个C Block块，而且kLoopIdx = 0的时候，需要加载当前计算的Tile块的数据。
+    // 如果当前计算的不是第一个C Block块或者kLoopIdx > 0的时候，就不需要加载当前计算的Tile块数据，因为数据已经在上一轮循环加载好了。
+    if (isFirstBlock && kLoopIdx == 0) {
+        // 根据kLoopIdx计算需要载入GM块的地址
+        copyGmToL1A;
+        copyGmToL1B;
+    }
+
+    // 块内的Preload，预先加载当前计算的C Block的下一个A Tile块和B Tile块。
+    if ((kLoopIdx != kTileCount - 1)) {
+        // 根据kLoopIdx + 1计算需要载入GM块的地址，因为载入的是下一个需要计算的块的数据。
+        copyGmToL1A;
+        copyGmToL1B;
+    }
+
+    // 块间的Preload，预先加载下一个需要计算的C Block对应的第一个A Tile块和B Tile块。
+    if ((kLoopIdx != kTileCount - 1) && hasNextBlock) {
+        // 加载下一个需要计算的C Block的对应第一个A Tile块和B Tile块
+        copyGmToL1A;
+        copyGmToL1B;
+    }
+
+    ...
+    tileMmad;
+    ...
 }
 ...
 copyL0CToGm;
 ...
 ```
 
-实际代码实现见[block_mmad_dynamic_common.h](../../../include/catlass/gemm/block/block_mmad_dynamic_common.h)。
+实际代码实现见[block_mmad_dynamic_common.h](../../../include/catlass/gemm/block/block_mmad_dynamic_common.hpp)。
 
 `isFirstBlock`：是否为当前核心计算的第一个C Block。如果是则为`true`。
 
