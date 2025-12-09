@@ -17,7 +17,7 @@ DynamicOptimizedMatmul根据shape动态确定Tiling参数，并尽力选择最�
 
 | 模板名称     | 说明 |
 | ------------ | ---- |
-| [CommonMatmul](./doc/common_matmul.md) | 基础模板 |
+| [CommonMatmul](./doc/CommonMatmul.md) | 基础模板 |
 | SmallMatmul | 文档待补充... |
 | MultiCoreSplitkMatmul | 文档待补充... |
 | StreamkMatmul | 文档待补充... |
