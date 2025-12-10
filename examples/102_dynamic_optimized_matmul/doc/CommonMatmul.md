@@ -199,3 +199,40 @@ B_aiv、B_aic512、T_headcost这几个值在硬件相同时，可以简化认为
 
 以上逻辑为Padding建模的简化过程，具体实现有更细节的考虑，参考[select_kernel_bf16.h](../include/select_kernel_b16.h)。
 
+### 2.4 特殊场景的读取优化
+
+#### 2.4.1 场景一
+
+![image-20251210102254855](https://raw.gitcode.com/weixin_42818618/picture0/raw/main/image-20251210102254855.png)
+
+ND2NZ可以使用普通间隔搬运的DataCopy取代，即for循环每次搬运一行，每一行调用DataCopy Repeat多次进行搬运，代码如下：
+
+```c++
+// 使用普通间隔搬运的DataCopy取代ND2NZ，以half为例
+for (int i = 0; i < nValue; ++i) {
+    AscendC::DataCopyParams dataCopyParams {
+        (dValue + 15) / 16, // repeat times
+        1, // 一次搬运的数据量，以32B为单位
+        0，// Gm上的Stride，以32B为单位
+        (256 - 16) / 16  // L1上的Stride，以32B为单位
+    };
+    AscendC::DataCopy(buffer[i * 16], gmSrc[i * srcDValue], dataCopyParams);
+}
+```
+
+在M很小的时候，通常是M < 8，ND2NZ的随路转换的搬运效率没有上面的逐行拷贝效率高，所以CommonMatmul在这种场景下采用上面的间隔拷贝的DataCopy替换ND2NZ，以获取更高的搬运效率。
+
+#### 2.4.2 场景二
+
+![image-20251210104718451](https://raw.gitcode.com/weixin_42818618/picture0/raw/main/image-20251210104718451.png)
+
+如图所示当K=16时候，矩阵数据在GM上的数据排布与在L1上的数据排布相同，此时不需要使用随路ND2NZ接口进行搬运，直接进行连续的数据拷贝即可。直接的连续拷贝肯定比ND2NZ的随路转换带宽更高。
+
+#### 2.4.3 场景三
+
+当矩阵A为ColumnMajor，且M=1的时候，此时GM2L1读取的时候，每行只有一个元素，读取效率会非常低，此时将A矩阵当作一个1 x K的RowMajor矩阵进行计算（因为A矩阵相当于是一个向量，既可以是行优先也可以是列优先，两者是等价的），这样读取A矩阵的时候，A矩阵就是一个行向量，读取效率就会高很多。
+
+同理，当矩阵B为RowMajor，且N=1的时候，此时将B矩阵当作一个K x 1的ColumnMajor矩阵进行计算。此处的逻辑参考[select_kernel_bf16.h](../include/select_kernel_b16.h)。
+
+至于K=1的时候，需要交给特殊的模板（采用AIV计算）处理。
+
