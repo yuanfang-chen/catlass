@@ -319,7 +319,7 @@ for ... {
 
 各pipe的指令流水图示例如下，最终达成了A3、B3块的GmToL1搬运提前，减缓了MTE2上的搬运空泡：
 
-<img src="https://raw.gitcode.com/user-images/assets/7801479/c37daf57-bed2-444f-a355-7bb637608b49/9preload1.png" width="100%">
+<img src="https://raw.gitcode.com/user-images/assets/7801479/1edf8fb8-c8e2-4b84-b742-0e6c507efb64/9preload1.png" width="100%">
 
 ### 特性承载代码
 - [block_mmad_preload.hpp](../../../include/catlass/gemm/block/block_mmad_preload.hpp)，对应dispatchPolicy：`MmadAtlasA2Preload`，需要在kernel内手动计算传入下一块预载数据的信息。
@@ -364,7 +364,7 @@ for ... {
 ### 现象分析
 通常，所有AIC核心都从$K$方向的第一个分块开始搬运计算，会存在多个核心同时读取同一片GM上数据的情况，产生数据读取冲突，导致读取带宽降低。
 ### 优化方案
-<img src="https://raw.gitcode.com/user-images/assets/7801479/38a89e31-dda4-4a30-943e-b3f11f065534/5shuffleK.png" width="100%">
+<img src="https://raw.gitcode.com/user-images/assets/7801479/3b79fdb8-1154-46fa-bde8-057950d16b86/5shuffleK.png" width="100%">
 
 以`Common模板`为例，如图：
 - $matC$中的$CoreX$表示该基本块分配给第$X$个AIC进行计算
@@ -375,7 +375,7 @@ for ... {
 如图左原始方案，$Core2$和$Core3$搬运A矩阵时均按照“$A0$->$A1$->$A2$->$A3$”的顺序，产生了数据读取冲突。
 
 
-如图右$ShuffleK$方案，根据$CoreIdx$来偏移起始起始搬运序号$j$，$Core2$搬运A矩阵时按照“$A2$->$A3$->$A0$->$A1$”的顺序，对应B矩阵按照“$B12$->$B13$->$B10$->$B11$”的顺序；$Core3$搬运A矩阵均按照“$A3$->$A0$->$A1$->$A2$”的顺序，对应B矩阵按照“$B03$->$B00$->$B01$->$B02$”的顺序。从时间上错开，避免同地址访问冲突。
+如图右$ShuffleK$方案，根据$CoreIdx$来偏移起始起始搬运序号$j$，$Core2$搬运A矩阵时按照“$A2$->$A3$->$A0$->$A1$”的顺序，对应B矩阵按照“$B02$->$B03$->$B00$->$B01$”的顺序；$Core3$搬运A矩阵均按照“$A3$->$A0$->$A1$->$A2$”的顺序，对应B矩阵按照“$B13$->$B10$->$B11$->$B12$”的顺序。从时间上错开，避免同地址访问冲突。
 ### 特性承载代码
 - [block_mmad_preload.hpp](../../../include/catlass/gemm/block/block_mmad_preload.hpp)
 - [block_mmad_preload_async.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async.hpp)
