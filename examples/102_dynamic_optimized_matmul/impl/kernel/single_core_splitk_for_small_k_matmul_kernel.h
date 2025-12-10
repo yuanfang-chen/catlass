@@ -116,7 +116,7 @@ CATLASS_GLOBAL __attribute__((aic)) void SingleCoreSplitkForSmallKMatmulKernel(_
 
     using TileCopy = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
     using BlockEpilogue = void;
-    if (actualSwizzleDirection == 0) {
+    if (swizzleDirection == 0 && swizzleOffset != 1) {
         constexpr uint32_t l1AStages = 2;
         constexpr uint32_t l1BStages = 1;
         using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicSingleCoreSplitk<
