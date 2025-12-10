@@ -1,6 +1,6 @@
 # CommonMatmul
 ## 1 模板说明
-在泛化Matmul中存在两个CommonMatmul模板，一个是纯CUBE类型名为CommonMatmulKernel，一个是MIX类型，名为PaddingCommonMatmulKernel，如果需要用到AIV进行数据格式转换（参考2.3节），则会进入PaddingCommonMatmulKernel，之所以区分这两个模板，是因为编译一个Kernel的时候，要么指定这个Kernel是MIX类型的，要么指定这个Kernel是纯CUBE或纯AIV的，而MIX算子由于需要同时启动AIC和AIV，启动开销会比纯CUBE或纯AIV大，尤其在小shape场景下性能影响显著，如果不需要用到AIV，就不需要启动AIV，进入纯Cube类型的CommonMatmulKernel会有更好的性能。
+在泛化Matmul中存在两个CommonMatmul模板，一个是纯CUBE类型，名为CommonMatmulKernel，一个是MIX类型，名为PaddingCommonMatmulKernel，如果需要用到AIV进行数据格式转换（参考2.3节），则会进入PaddingCommonMatmulKernel，之所以区分这两个模板，是因为编译一个Kernel的时候，要么指定这个Kernel是MIX类型的，要么指定这个Kernel是纯CUBE或纯AIV的，而MIX算子由于需要同时启动AIC和AIV，启动开销会比纯CUBE或纯AIV大，尤其在小shape场景下性能影响显著，如果不需要用到AIV，就不需要启动AIV，进入纯Cube类型的CommonMatmulKernel会有更好的性能。
 
 ![image-20251209154303323](https://raw.gitcode.com/weixin_42818618/picture0/raw/main/image-20251209154303323.png)
 
@@ -73,6 +73,7 @@ Preload的核心思想为，在计算当前Tile的Matmul前，预先加载下一
 
 右图为采用ShuffleK优化后的计算方式，右图中2号核心按2 3 0 1的顺序访问A矩阵基本块，而3号核心按3 0 1 2的顺序访问A矩阵基本块，在时间上错开，从而避免同地址访问冲突。
 
+图中的分块计算顺序采用GemmIdentityBlockSwizzle<2,1>，请参考[swizzle_explanation](../../../docs/contents/advanced/swizzle_explantion.md)
 ### 2.3 Padding
 
 在A2或A3上，当A或B矩阵为ND（RowMajor或ColumnMajor）格式时，如果矩阵的Stride为非512B对齐，则ND2NZ搬运接口的带宽会显著下降。为了规避这个问题，采用AIV提前对A或B矩阵进行数据格式转换（或数据填充），目的是让GM2L1搬运时候，避免非用512B对齐的Stride访问GM数据。
