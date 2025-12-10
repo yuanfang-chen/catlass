@@ -166,7 +166,7 @@ if (static_cast<size_t>(m) * n > 2048 * 2048 && n > 256 && (n % 128 != 0)) {
 - B_aicunalign AIC stride非512B对齐情况下的单核读取带宽。
 - T_headcost，启动mix kernel带来的额外开销。
 - M,N,K,m1,n1,k1，矩阵shape和L1 Tile块大小。
-- C，核心数量。
+- C，CUBE核心数量，V，VECTOR核心数量。
 
 单核最大的计算轮次为：
 <center>R_max = RoundUp(CeilDiv(M, m1) * CeilDiv(N, n1) / C)</center>
@@ -176,7 +176,7 @@ if (static_cast<size_t>(m) * n > 2048 * 2048 && n > 256 && (n % 128 != 0)) {
 
 假设A矩阵和B矩阵都进行Padding，那么AIV的单核读取数据量为：
 
-<center>VRead_a = M * K / C，VRead_b = K * N / C</center>
+<center>VRead_a = M * K / V，VRead_b = K * N / V</center>
 
 那么AB都Padding的AIC和AIV总读取耗时为：
 
@@ -184,7 +184,7 @@ if (static_cast<size_t>(m) * n > 2048 * 2048 && n > 256 && (n % 128 != 0)) {
 
 如果不进行Padding，那么总读取耗时为：
 
-<center>T_100 = (CRead_a + CRead_b) / B_aicunalign</center>
+<center>T_00 = (CRead_a + CRead_b) / B_aicunalign</center>
 
 如果Padding A矩阵但是不Padding B矩阵，总读取耗时为：
 
