@@ -96,10 +96,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     uint32_t swizzleOffset = static_cast<uint32_t>(tiling->swizzleOffset);
     uint32_t swizzleDirection = static_cast<uint32_t>(tiling->swizzleDirection);
-    uint32_t actualSwizzleDirection = swizzleDirection;
-    if (swizzleOffset == 1) {
-        actualSwizzleDirection = 1 - swizzleDirection;  // 0/1 -> 1/0
-    }
 
     uint32_t m0 = static_cast<uint32_t>(tiling->m0);
     uint32_t n0 = static_cast<uint32_t>(tiling->n0);
@@ -129,7 +125,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     using TileCopy = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
     using BlockEpilogue = void;
-    if (actualSwizzleDirection == 0) {
+    if (swizzleDirection == 0 && swizzleOffset != 1) {
         constexpr uint32_t l1AStages = 2;
         constexpr uint32_t l1BStages = 1;
         using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicSingleCoreSplitk<
