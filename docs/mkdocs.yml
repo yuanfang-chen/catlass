@@ -1,0 +1,46 @@
+site_name: CATLASS模板库文档
+
+# 文档目录
+docs_dir: docs
+
+# 插件配置
+plugins:
+  - mermaid2
+
+nav: 
+  - CATLASS: index.md
+  - 快速上手: quickstart.md
+  - 基础开发: 
+    - 01_basic/index.md
+    - 实战开发: 01_basic/kadc_tutorials.md
+  - 进阶实践:
+    - 02_advanced/index.md
+    - 优化指南: 02_advanced/01_optimize_guidance.md
+    - Swizzle: 02_advanced/02_swizzle.md
+    - DispatchPolicy: 02_advanced/03_dispatch_policies.md
+  - API文档: 
+    - 03_api/index.md
+  - 样例实战: 04_example_design/
+  - 调测工具:
+      - 05_tools/index.md
+      - 功能调试:
+        - msDebug: 05_tools/01_msdebug.md
+        - AscendC 调测 API: 05_tools/02_ascendc_api.md
+        - CCE printf: 05_tools/03_cce_printf.md
+      - 性能调优:
+        - msProf: 05_tools/04_msprof.md
+        - Profiling: 05_tools/05_profiling.md
+# 主题配置
+theme:
+  name: material
+  features:
+    navigation.instant
+    navigation.tracking
+    navigation.tabs
+    navigation.sections
+    navigation.expand
+    navigation.indexes
+
+markdown_extensions:
+  - pymdownx.highlight
+  - pymdownx.superfences
