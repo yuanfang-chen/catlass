@@ -209,7 +209,7 @@ size_t PaddingCommonMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
     }
 
     if constexpr (paddingTagC == PaddingTag::PADDING_ND) {
-        sizeWC = RemovePaddingC::Padding::GetWorkspaceSize(m, n, 512 / sizeof(ElementC));
+        sizeWC = m1 * n1 * tilingParams.blockDim * sizeof(ElementC) * 2;
     }
     return sizeWA + sizeWB + sizeWC;
 }
