@@ -276,7 +276,7 @@ public:
 
                     for (int nPartIdx = 0; nPartIdx < nPartLoop; nPartIdx++) {
                         uint32_t nPartActual = (nPartIdx < nPartLoop - 1) ?
-                            L0TileShape::N : (nRound - nPartIdx * L0TileShape::N);  // 此处是否需要修改
+                            L0TileShape::N : (nRound - nPartIdx * L0TileShape::N);
 
                         // Locate the current tile on L0B
                         auto l0BTile = l0BTensorList[l0BListId];
