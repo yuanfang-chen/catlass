@@ -138,15 +138,32 @@ public:
         }
 
         if constexpr (!std::is_void_v<RemovePaddingC>) {
-            Catlass::Arch::CrossCoreWaitFlag(flagAicFinish);
-            Catlass::Arch::CrossCoreBarrier<0x0, PIPE_MTE3>();
+            Catlass::Arch::CrossCoreWaitFlag(cvSyncFlagList[cvSyncId]);
+            BlockScheduler matmulBlockScheduler(
+                params.problemShape, MakeCoord(params.l1TileShape.m(), params.l1TileShape.n()), params.swizzleOffset,
+                params.swizzleDirection
+            );
             AscendC::GlobalTensor<ElementC> gmC;
+            gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrWC);
             AscendC::GlobalTensor<ElementC> gmWC;
-            gmC.SetGlobalBuffer(reinterpret_cast<__gm__ ElementC *>(params.ptrC));
-            gmWC.SetGlobalBuffer(reinterpret_cast<__gm__ ElementC *>(params.ptrWC));
-            LayoutC layoutWC = RemovePaddingC::GetWorkspaceLayout(params.layoutC, 512 / sizeof(ElementC));
+            gmWC.SetGlobalBuffer((__gm__ ElementC *)params.ptrWC);
+            uint32_t aiCoreIdx = AscendC::GetBlockIdx() / AscendC::GetSubBlockNum();
+            uint32_t aiCoreNum = AscendC::GetBlockNum();
+            uint32_t coreLoops = matmulBlockScheduler.GetCoreLoops();
             RemovePaddingC removePaddingC(resource);
-            removePaddingC(gmC, gmWC, params.layoutC, layoutWC);
+            for (uint32_t loopIdx = aiCoreIdx; loopIdx < coreLoops; loopIdx += aiCoreNum) {
+                // Compute initial location in logical coordinates
+                GemmCoord blockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx);
+                GemmCoord actualBlockShape = matmulBlockScheduler.GetActualBlockShape(blockCoord);
+                uint64_t gmOffsetWC = 
+                    (aiCoreIdx * GMWC_BUFFER_NUM + cvSyncId) * params.l1TileShape.m() * params.l1TileShape.n();
+                LayoutC layoutWC = LayoutC{actualBlockShape.m(), actualBlockShape.n(), params.l1TileShape.n()};
+                MatrixCoord coordC{blockCoord.m() * params.l1TileShape.m(), blockCoord.n() * params.l1TileShape.n()};
+                int64_t gmOffsetC = layoutC.GetOffset(coordC);
+                removePaddingC(gmC[gmOffsetC], gmWC[gmOffsetWC], params.layoutC, layoutWC, true);
+            }
+
+            Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(cvSyncFlagList[cvSyncId]);
         }
 
         AscendC::PipeBarrier<PIPE_ALL>();
@@ -203,7 +220,6 @@ public:
             layoutC = params.layoutC;
         } else {
             gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrWC);
-            layoutC = RemovePaddingC::GetWorkspaceLayout(params.layoutC, 512 / sizeof(ElementC));
         }
 
         BlockMmad blockMmad(params.l1TileShape, resource);
@@ -213,8 +229,16 @@ public:
         GemmCoord nextBlockCoord;
         GemmCoord nextActualBlockShape;
 
+        uint32_t aiCoreIdx = AscendC::GetBlockIdx();
+        uint32_t aiCoreNum = AscendC::GetBlockNum();
+        uint64_t gmOffsetWC = 
+            (aiCoreIdx * GMWC_BUFFER_NUM + cvSyncId) * params.l1TileShape.m() * params.l1TileShape.n();
+
         for (uint32_t loopIdx = AscendC::GetBlockIdx(); loopIdx < coreLoops; loopIdx += AscendC::GetBlockNum()) {
 
+            if constexpr (!std::is_void_v<RemovePaddingC>) {
+                Catlass::Arch::CrossCoreWaitFlag(cvSyncFlagList[cvSyncId]);
+            }
             bool isFirstBlock = (loopIdx == AscendC::GetBlockIdx());
             if (isFirstBlock) {
                 blockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx);
@@ -239,6 +263,10 @@ public:
             int64_t gmOffsetB = layoutB.GetOffset(coordB);
             int64_t gmOffsetC = layoutC.GetOffset(coordC);
 
+            if constexpr (std::is_void_v<RemovePaddingC>) {
+                layoutC = LayoutC{actualBlockShape.m(), actualBlockShape.n(), params.l1TileShape.n()};
+            }
+
             MatrixCoord coordNextA{
                 nextBlockCoord.m() * params.l1TileShape.m(), nextBlockCoord.k() * params.l1TileShape.k()};
             MatrixCoord coordNextB{
@@ -251,7 +279,7 @@ public:
                 layoutA,
                 gmB[gmOffsetB],
                 layoutB,
-                gmC[gmOffsetC],
+                gmC[gmOffsetWC],
                 layoutC,
                 gmA[gmOffsetNextA],
                 gmB[gmOffsetNextB],
@@ -259,17 +287,19 @@ public:
                 nextActualBlockShape,
                 isFirstBlock,
                 hasNextBlock);
-        }
-        if constexpr (!std::is_void_v<RemovePaddingC>) {
-            Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(flagAicFinish);
+            
+            if constexpr (!std::is_void_v<RemovePaddingC>) {
+                Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(cvSyncFlagList[cvSyncId]);
+            }
         }
         AscendC::PipeBarrier<PIPE_ALL>();
     }
 private:
     static constexpr Arch::FlagID FLAG_AIV_FINISH_STORE = 0;
     Arch::CrossCoreFlag flagAivFinishPadding{FLAG_AIV_FINISH_STORE};
-    static constexpr Arch::FlagID FLAG_AIC_FINISH = 1;
-    Arch::CrossCoreFlag flagAicFinish{FLAG_AIC_FINISH};
+    static constexpr uint32_t GMWC_BUFFER_NUM = 2;
+    Arch::CrossCoreFlag cvSyncFlagList[GMWC_BUFFER_NUM] = {Arch::FlagID{2}, Arch::FlagID{3}};
+    uint32_t cvSyncId{0};
 };
 
 }  // namespace Catlass::Gemm::Kernel
