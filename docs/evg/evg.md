@@ -50,10 +50,11 @@ Catlass是面向AscendC的模板库，为NPU提供高效的矩阵运算能力。
 graph TB
     subgraph "Kernel层"
         A[MatmulVisitor<br/>BlockMmad_, BlockEpilogue_, BlockScheduler_]
+        B3[...]
     end
 
     subgraph "Block层"
-        A --> B[BlockEpilogue<br/>EpilogueAtlasAXVisitor, CType_, ComputeLength_, EVG]
+        A --> B[BlockEpilogue<br/>EpilogueVisitor, CType_, ComputeLength_, EVG]
         B2[...]
     end
 
@@ -74,7 +75,6 @@ graph TB
         J[VisitorAuxLoad<br/>Element, Layout]
         K[VisitorAuxStore<br/>Element, Layout]
         L[VisitorRowBroadcast<br/>Element, Layout]
-        M[VisitorRowReduce<br/>ReduceFn, Element, Layout]
         M2[...]
     end
 
@@ -86,21 +86,15 @@ graph TB
     B --> C
     C --> D
     D --> E
-    D --> F
-    E --> G
-    E --> H
-    E --> I
-    E --> J
-    E --> K
-    E --> L
-    E --> M
-    F --> G
-    F --> H
-    F --> I
-    F --> J
-    F --> K
-    F --> L
-    F --> M
+    D --> F    
+    D --> G
+    D --> H
+    D --> I
+    D --> J
+    D --> K
+    D --> L
+    
+
 
     I -.-> Q
     J -.-> Q
@@ -108,7 +102,5 @@ graph TB
     G -.-> R
     H -.-> R
     L -.-> R
-    M -.-> R
     K -.-> S
-    M -.-> S
 ```
