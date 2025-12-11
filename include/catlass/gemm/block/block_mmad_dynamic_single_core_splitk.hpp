@@ -95,6 +95,8 @@ public:
         : l1TileShape(l1TileShape_)
         , l0TileShape(l0TileShape_)
     {
+        if ASCEND_IS_AIV { return; }
+
         uint32_t l1ASize = l1TileShape.m() * l1TileShape.k() * sizeof(ElementA);
         uint32_t l1BSize = l1TileShape.k() * l1TileShape.n() * sizeof(ElementB);
 
@@ -131,6 +133,8 @@ public:
     CATLASS_DEVICE
     ~BlockMmad()
     {
+        if ASCEND_IS_AIV { return; }
+
         for (uint32_t i = 0; i < L1A_STAGES; i++) {
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[i]);
         }
