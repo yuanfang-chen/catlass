@@ -124,7 +124,9 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     using TileCopy = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
     using BlockEpilogue = void;
-    if (swizzleDirection == 0 && swizzleOffset != 1) {
+    if ((swizzleDirection == 0 && swizzleOffset > 1) || (swizzleDirection == 1 && swizzleOffset == 1)) {
+        // reuseL1B
+        // when swizzleDirection=1 swizzleOffset=1 equals to swizzleOffset=0, swizzleOffset=CeilDiv(m, m1)
         constexpr uint32_t l1AStages = 2;
         constexpr uint32_t l1BStages = 1;
         using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicSingleCoreSplitk<
@@ -141,7 +143,9 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         // call a kernel
         MatmulKernel matmul;
         matmul(params, resource);
-    } else {
+    } else if ((swizzleDirection == 0 && swizzleOffset == 1) || (swizzleDirection == 1 && swizzleOffset > 1)) {
+        // reuseL1A
+        // when swizzleDirection=0 swizzleOffset=1 equals to swizzleOffset=1, swizzleOffset=CeilDiv(n, n1)
         constexpr uint32_t l1AStages = 1;
         constexpr uint32_t l1BStages = 2;
         using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicSingleCoreSplitk<
