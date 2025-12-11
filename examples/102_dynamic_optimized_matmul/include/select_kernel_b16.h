@@ -518,7 +518,7 @@ bool SingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo &platfo
         } else if (blocks > 16 * platformInfo.coreNum) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.m1Factor = 1, params.n1Factor = 12; // load to be balenced
+            params.m1Factor = 12, params.n1Factor = 1; // load to be balenced
             params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
@@ -531,7 +531,7 @@ bool SingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo &platfo
         if (logicRows * logicCols >= platformInfo.coreNum * 2.5) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.m1Factor = 1, params.n1Factor = factor;
+            params.m1Factor = 12, params.n1Factor = 1; // load to be balenced
             params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
