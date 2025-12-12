@@ -61,6 +61,8 @@ copyL0CToGm;
 
 Preload的核心思想为，在计算当前Tile的Matmul前，预先加载下一个需要计算的Tile块的数据，这样就做到了搬运指令的提前发射，可减少MTE2流水的空泡。
 
+关于Preload更细节的描述可以参考[矩阵乘模板总结-流水优化(Preload)](../../../docs/contents/advanced/matmul_template_summary.md)。
+
 ### 2.2 ShuffleK
 
 ![image-20251209170344805](https://raw.gitcode.com/weixin_42818618/picture0/raw/main/image-20251209170344805.png)
@@ -198,7 +200,7 @@ if (static_cast<size_t>(m) * n > 2048 * 2048 && n > 256 && (n % 128 != 0)) {
 
 B_aiv、B_aic512、T_headcost这几个值在硬件相同时，可以简化认为是固定值，可通过实测获得。而B_aicunalign的值，和nd2nz的参数有关（nValue、dValue和srcDValue）需要通过实测数据进行曲线拟合得到计算公式。
 
-以上逻辑为Padding建模的简化过程，具体实现有更细节的考虑，参考[select_kernel_bf16.h](../include/select_kernel_b16.h)。
+以上逻辑为Padding建模的简化过程，具体实现有更细节的考虑，参考[select_kernel_bf16.h](../include/select_kernel_b16.h)，其中的多项式拟合公式仅适用与A2、A3，如果是其他型号，需要自测数据拟合曲线。
 
 ### 2.4 特殊场景的读取优化
 
