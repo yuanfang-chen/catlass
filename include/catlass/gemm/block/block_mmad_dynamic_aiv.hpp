@@ -463,7 +463,6 @@ public:
         AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>((event_t)(EVENT_ID2));
         uint64_t dstLocalList[VNCHW_SIZE];
         uint64_t srcLocalList[VNCHW_SIZE];
-        AscendC::TransDataTo5HDParams paramsRepeatOne{false, false, 1, 0, 0};
         for (uint32_t i = 0; i < mTiles; ++i) {
             for (uint32_t j = 0; j < VNCHW_SIZE; ++j) {
                 srcLocalList[j] = ubCTensor.GetPhyAddr() + i * C0_NUM_PER_FRACTAL * ubTileSize * sizeof(ElementC)
@@ -481,6 +480,7 @@ public:
                 AscendC::TransDataTo5HDParams params(false, false, usedBufferNum, ubTileNum, 1);
                 AscendC::TransDataTo5HD<ElementC>(dstLocalList, srcLocalList, params);
             } else {
+                AscendC::TransDataTo5HDParams paramsRepeatOne{false, false, 1, 0, 0};
                 AscendC::TransDataTo5HD<ElementC>(dstLocalList, srcLocalList, paramsRepeatOne);
             }
 

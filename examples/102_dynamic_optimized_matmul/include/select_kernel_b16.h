@@ -390,6 +390,7 @@ bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
     uint8_t dispatchPolicyTag = 0;
     if (params.m <= params.n || params.n > 64) {
         uint32_t nTile = RoundUp(params.n, 16);
+        // The minimum processing size is 128B, and the maximum is 32KB
         if (nTile * 2 > 32768) {
             nTile = 32768 / 2;
         } else if (nTile * 2 < 128) {
@@ -399,13 +400,17 @@ bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
         uint32_t mCoreNum = CeilDiv(aivCoreNums, nCut);
         uint32_t mTile = CeilDiv(params.m, mCoreNum);
         uint32_t ubASize = SCALAR_BUFFER_ELE_NUM * 2;
-        uint32_t ubBSize = nTile * 2;
+        uint32_t ubBSize = nTile * 2; // 2B
         uint32_t ubCSize = platformInfo.ubSize - ubASize - ubBSize;
+        // Maximum of 64 lines per calculation
         uint32_t mTileLimits = ubCSize / ubBSize > 64 ? 64 : ubCSize / ubBSize;
         if (mTile <= mTileLimits && nTile >= params.n) {
             dispatchPolicyTag = 1;
         }
         if (mTile > mTileLimits) {
+            // When nTile ranges between 8192 and 16384(its maximum value), it indicates that nTile is relatively
+            // large, resulting in fewer tile divisions along the n-direction. To reduce loop iterations and improve
+            // UB utilization, set mTile to 4 * mTileLimits.
             mTile = nTile >= 8192 ? mTileLimits * 4 : mTileLimits;
         }
 
@@ -435,6 +440,7 @@ bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
     } else {
         uint32_t nTile = RoundUp(params.n, 16);
         uint32_t mTile = params.m;
+        // if params.m < 4096, the size processed by each AIV might be to small. Therefore, mTile is dirctly set to 128.
         if (params.m <= 4096) {
             mTile = 128;
         } else {

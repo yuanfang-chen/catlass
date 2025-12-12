@@ -16,8 +16,6 @@
 #include "catlass/arch/resource.hpp"
 #include "catlass/catlass.hpp"
 #include "catlass/coord.hpp"
-#include "catlass/epilogue/tile/copy_gm_to_ub.hpp"
-#include "catlass/epilogue/tile/copy_ub_to_gm.hpp"
 #include "catlass/gemm/kernel/padding_matmul.hpp"
 #include "catlass/gemm_coord.hpp"
 #include "catlass/matrix_coord.hpp"

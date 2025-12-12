@@ -102,7 +102,7 @@ struct TilingParams {
     uint8_t paddingTagB{0};
     uint8_t paddingTagC{0};
     uint8_t blockDim{0};
-    TilingKey tilingKey;
+    TilingKey tilingKey{0};
 
     TilingParams() {}
 
