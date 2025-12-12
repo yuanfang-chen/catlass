@@ -67,7 +67,7 @@ CATLASS所需的软硬件环境依赖如下：
  - 系统：主流Linux(进行[兼容性查询](https://www.hiascend.com/hardware/compatibility))
  - 软件依赖：
    + `gcc` >= 7.5, < 13.0
-   + `cmake` >= 3.22
+   + `cmake` >= 3.16
    + `python` >= 3.8, < 3.12
 
 不同CATLASS发行版可支持的硬件平台及所需的最低[CANN](https://www.hiascend.com/developer/download/community/result?module=cann)版本如下表：
