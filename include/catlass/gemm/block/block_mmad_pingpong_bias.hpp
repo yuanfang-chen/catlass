@@ -109,6 +109,8 @@ public:
     static_assert(L1TileShape::M == L0TileShape::M && L1TileShape::N == L0TileShape::N,
         "The situation where the basic blocks of L1 and L0 differ on the m and n axes is not supported yet");
     static_assert(L0TileShape::K <= L1TileShape::K, "L0TileShape::K cannot exceed L1TileShape::K");
+    static_assert(std::is_same_v<ElementA, bfloat16_t> || std::is_same_v<ElementB, bfloat16_t> || std::is_same_v<ElementC, bfloat16_t>
+        || std::is_same_v<ElementBias, bfloat16_t>, "block_mmad_pingpong_bias does not support dataType of bfloat16 yet!");
 
     /// Construct
     CATLASS_DEVICE
@@ -142,8 +144,8 @@ public:
         l0BiasTensor = resource.btBuf.template GetBufferByByte<ElementAccumulator>(0);
         AscendC::SetFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
         // Initialize bias independent event
-        AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID4);
-        AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID4);
+        AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID1);
+        AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
     }
 
     /// Destructor
@@ -158,8 +160,8 @@ public:
         }
         AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
         // Wait for bias independent event
-        AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID4);
-        AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID4);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID1);
+        AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
     }
 
     /// Perform a block-scoped matrix multiply-accumulate
@@ -195,10 +197,10 @@ public:
         AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1BEventList[l1ListId]);
 
         // load bias from GM to L1 independently
-        AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID4);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID1);
         auto layoutTileBias = layout::VectorLayout(actualShape.n());
         copyGmToL1Bias(l1BiasTensor, gmBias, layoutBiasInL1, layoutTileBias);
-        AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID4);
+        AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID1);
 
         if constexpr (!ENABLE_UNIT_FLAG) {
             AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
@@ -307,9 +309,9 @@ public:
                         // Load L0_TILE_N length data in nPartIdx loop, starting from nPartIdx * L0_TILE_N
                         if (initC) {
                             if (nPartIdx == 0) {          
-                                AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID4);
+                                AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID1);
                             }
-                            AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID4);
+                            AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
                             // Create layout for actual nPartActual size
                             auto layoutBiasInL0Actual = layout::VectorLayout(nPartActual);
                             // Get L1 bias tile starting from nPartIdx * L0_TILE_N
@@ -319,7 +321,7 @@ public:
                             auto layoutBiasInL1Offset = layout::VectorLayout(L1TileShape::N);
                             copyL1ToBT(l0BiasTensor, l1BiasTile, layoutBiasInL0Actual, layoutBiasInL1Offset);
                             if (nPartIdx == nPartLoop - 1) {
-                                AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID4);
+                                AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID1);
                             }
                         }
                         // Notify to do mmad
@@ -346,7 +348,7 @@ public:
                         if (initC) {
                             tileMmad(l0CTile, l0ATile, l0BTile, l0BiasTensor, mPartActual, nPartActual, kPartActual,
                                     initC, unitFlag);
-                            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID4);
+                            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
                         } else {
                             tileMmad(l0CTile, l0ATile, l0BTile, mPartActual, nPartActual, kPartActual, initC, unitFlag);
                         }
