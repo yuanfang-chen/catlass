@@ -139,13 +139,14 @@ public:
             AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[i]);
             AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[i]);
         }
+        EVENT_ID_BIAS = 2 * STAGES; 
         l0CTensor = resource.l0CBuf.template GetBufferByByte<ElementAccumulator>(0);
         l1BiasTensor = resource.l1Buf.template GetBufferByByte<ElementBias>(l1BiasOffset);
         l0BiasTensor = resource.btBuf.template GetBufferByByte<ElementAccumulator>(0);
         AscendC::SetFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
         // Initialize bias independent event
-        AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID1);
-        AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
+        AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID_BIAS);
+        AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID_BIAS);
     }
 
     /// Destructor
@@ -160,8 +161,8 @@ public:
         }
         AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
         // Wait for bias independent event
-        AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID1);
-        AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID_BIAS);
+        AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID_BIAS);
     }
 
     /// Perform a block-scoped matrix multiply-accumulate
@@ -197,10 +198,10 @@ public:
         AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1BEventList[l1ListId]);
 
         // load bias from GM to L1 independently
-        AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID1);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID_BIAS);
         auto layoutTileBias = layout::VectorLayout(actualShape.n());
         copyGmToL1Bias(l1BiasTensor, gmBias, layoutBiasInL1, layoutTileBias);
-        AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID1);
+        AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID_BIAS);
 
         if constexpr (!ENABLE_UNIT_FLAG) {
             AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
@@ -309,9 +310,9 @@ public:
                         // Load L0_TILE_N length data in nPartIdx loop, starting from nPartIdx * L0_TILE_N
                         if (initC) {
                             if (nPartIdx == 0) {          
-                                AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID1);
+                                AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID_BIAS);
                             }
-                            AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
+                            AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID_BIAS);
                             // Create layout for actual nPartActual size
                             auto layoutBiasInL0Actual = layout::VectorLayout(nPartActual);
                             // Get L1 bias tile starting from nPartIdx * L0_TILE_N
@@ -321,7 +322,7 @@ public:
                             auto layoutBiasInL1Offset = layout::VectorLayout(L1TileShape::N);
                             copyL1ToBT(l0BiasTensor, l1BiasTile, layoutBiasInL0Actual, layoutBiasInL1Offset);
                             if (nPartIdx == nPartLoop - 1) {
-                                AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID1);
+                                AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID_BIAS);
                             }
                         }
                         // Notify to do mmad
@@ -348,7 +349,7 @@ public:
                         if (initC) {
                             tileMmad(l0CTile, l0ATile, l0BTile, l0BiasTensor, mPartActual, nPartActual, kPartActual,
                                     initC, unitFlag);
-                            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
+                            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID_BIAS);
                         } else {
                             tileMmad(l0CTile, l0ATile, l0BTile, mPartActual, nPartActual, kPartActual, initC, unitFlag);
                         }
@@ -393,6 +394,9 @@ protected:
     int32_t l1BEventList[STAGES];
     int32_t l0AEventList[STAGES];
     int32_t l0BEventList[STAGES];
+
+    // Event ID for Bias
+    int32_t EVENT_ID_BIAS;
 
     // The id of current stage
     uint32_t l1ListId{0};
