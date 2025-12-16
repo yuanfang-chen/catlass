@@ -11,7 +11,6 @@
 #include "catlass/gemm/kernel/optimized_matmul.hpp"
 
 #include <acl/acl.h>
-#include <runtime/rt_ffts.h>
 
 #include "catlass/arch/arch.hpp"
 #include "catlass/catlass.hpp"
