@@ -27,8 +27,10 @@ endif()
 add_compile_options(
     $<$<COMPILE_LANGUAGE:ASCEND>:-Wno-macro-redefined>
     $<$<COMPILE_LANGUAGE:ASCEND>:-Wno-ignored-attributes>
-
     "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-addr-transform>"
+    # these options may be removed after CANN 8.5.0
+    $<$<COMPILE_LANGUAGE:ASCEND>:-Wno-unused-value>
+    $<$<COMPILE_LANGUAGE:ASCEND>:-Wno-unused-command-line-argument>
 )
 
 # compile options for debug features
