@@ -13,6 +13,7 @@ add_custom_target(test_self_contained_includes)
 
 include_directories(${CATLASS_INCLUDE_DIR})
 add_compile_options("--cce-aicore-arch=dav-c220")
+add_compile_options("-Wno-unused-value")
 
 file(GLOB_RECURSE CATLASS_HEADERS ${CATLASS_INCLUDE_DIR}/**/*.hpp)
 list(FILTER CATLASS_HEADERS EXCLUDE REGEX "block")
