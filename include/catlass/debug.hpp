@@ -11,16 +11,9 @@
 #ifndef CATLASS_DEBUG_HPP
 #define CATLASS_DEBUG_HPP
 
-#ifdef ASCENDC_MODULE_OPERATOR_H
-#undef inline
-#endif
 #include <iostream>
 #include <sstream>
 #include <functional>
-#ifdef ASCENDC_MODULE_OPERATOR_H
-#define inline __inline__ __attribute__((always_inline))
-#endif
-
 #include <acl/acl.h>
 
 #define SINGLE_CORE_DUMPSIZE (1024 * 1024)
