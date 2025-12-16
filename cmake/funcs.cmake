@@ -1,3 +1,13 @@
+# ----------------------------------------------------------------------------
+# This program is free software, you can redistribute it and/or modify.
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# ----------------------------------------------------------------------------
+
 function(determine_npu_model var arch)
     # Only continue if arch is a2 or a3
     if(NOT (${arch} STREQUAL "a2" OR ${arch} STREQUAL "a3"))
@@ -25,32 +35,30 @@ function(determine_npu_model var arch)
         message(FATAL_ERROR "Neither npu-smi command is available nor NPU_MODEL is defined.\nPlease check npu-smi command or set NPU_MODEL manually.")
     endif()
 
-    # Execute npu-smi to determine board info
+    # Execute npu-smi to get NPU_MODEL
     execute_process(
         COMMAND npu-smi info -t board -i 0 -c 0
-        RESULT_VARIABLE NPU_SMI_BOARD_RESULT
-        OUTPUT_VARIABLE NPU_SMI_BOARD_OUTPUT
+        RESULT_VARIABLE NPU_SMI_RESULT
+        OUTPUT_VARIABLE NPU_SMI_OUTPUT
         OUTPUT_STRIP_TRAILING_WHITESPACE
         ERROR_QUIET
     )
-    if(NOT NPU_SMI_BOARD_RESULT EQUAL 0)
+    if(NOT NPU_SMI_RESULT EQUAL 0)
         message(FATAL_ERROR "Failed to execute 'npu-smi info -t board -i 0 -c 0'")
-        set(${var} "" PARENT_SCOPE)
-        return()
     endif()
 
-    # Extract Chip Name
+    # Extract Chip Name from npu-smi output
     execute_process(
         COMMAND awk "/Chip Name/ {print \$NF}"
-        INPUT_VARIABLE NPU_SMI_BOARD_OUTPUT
-        OUTPUT_VARIABLE NPU_SMI_CHIP_NAME
+        INPUT_VARIABLE NPU_SMI_OUTPUT
+        OUTPUT_VARIABLE NPU_MODEL
         OUTPUT_STRIP_TRAILING_WHITESPACE
         ERROR_QUIET
     )
-    # Extract NPU Name
+    # Extract NPU Name from npu-smi output
     execute_process(
         COMMAND awk "/NPU Name/ {print \$NF}"
-        INPUT_VARIABLE NPU_SMI_BOARD_OUTPUT
+        INPUT_VARIABLE NPU_SMI_OUTPUT
         OUTPUT_VARIABLE NPU_SMI_NPU_NAME
         OUTPUT_STRIP_TRAILING_WHITESPACE
         ERROR_QUIET
