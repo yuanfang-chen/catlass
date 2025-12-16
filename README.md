@@ -67,7 +67,7 @@ CATLASS所需的软硬件环境依赖如下：
  - 系统：主流Linux(进行[兼容性查询](https://www.hiascend.com/hardware/compatibility))
  - 软件依赖：
    + `gcc` >= 7.5, < 13.0
-   + `cmake` >= 3.22
+   + `cmake` >= 3.16
    + `python` >= 3.8, < 3.12
 
 不同CATLASS发行版可支持的硬件平台及所需的最低[CANN](https://www.hiascend.com/developer/download/community/result?module=cann)版本如下表：
@@ -88,7 +88,7 @@ CATLASS所需的软硬件环境依赖如下：
   <tbody style="text-align: center">
       <tr>
           <td><a href="https://gitcode.com/cann/catlass/releases/v1.2.0">v1.2.0</a>(当前)~<a href="https://gitcode.com/cann/catlass/releases/v1.0.0">v1.0.0</a></td>
-          <td>社区版<a href="https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1.alpha002">8.2.RC1.alpha002</a></td>
+          <td>社区版<a href="https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1">8.2.RC1</a></td>
           <td><a href="https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html">Atlas A2训练/推理产品</a> <br>
           <a href="https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html">Atlas A3训练/推理产品</a></td>
       </tr>
@@ -118,15 +118,21 @@ CATLASS所需的软硬件环境依赖如下：
   </thead>
   <tbody style="text-align: center">
       <tr>
-          <td>Ubuntu 22.04.5</td>
-          <td><code>8.2.RC1.alpha002</code></td>
+          <td>Ubuntu 20.04.5</td>
+          <td><code>8.2.RC1</code></td>
           <td><code>9.3</code></td>
+          <td><code>3.16</code></td>
+          <td><code>3.10</code></td>
+      </tr><tr>
+          <td>Ubuntu 22.04.5</td>
+          <td><code>8.2.RC1</code></td>
+          <td><code>11.3</code></td>
           <td><code>3.22</code></td>
           <td><code>3.10</code></td>
       </tr>
       <tr>
           <td>openEuler 22.03 SP4</td>
-          <td><code>8.2.RC1.alpha002</code></td>
+          <td><code>8.2.RC1</code></td>
           <td><code>10.3</code></td>
           <td><code>3.22</code></td>
           <td><code>3.10</code></td>
