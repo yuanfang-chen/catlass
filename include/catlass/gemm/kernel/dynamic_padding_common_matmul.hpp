@@ -98,7 +98,7 @@ public:
     CATLASS_DEVICE
     void operator()<AscendC::AIV>(Params const &params, Catlass::Arch::Resource<ArchTag> &resource)
     {
-         if constexpr (!std::is_void_v<PrologueA>) {
+        if constexpr (!std::is_void_v<PrologueA>) {
             AscendC::GlobalTensor<ElementA> gmA;
             AscendC::GlobalTensor<ElementA> gmWA;
             gmA.SetGlobalBuffer(reinterpret_cast<__gm__ ElementA *>(params.ptrA));
@@ -138,7 +138,9 @@ public:
         }
 
         if constexpr (!std::is_void_v<RemovePaddingC>) {
-            Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(cvSyncFlagList[cvSyncId]);
+            for (uint32_t i = 0; i < GMWC_BUFFER_NUM; ++i) {
+                Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(cvSyncFlagList[i]);
+            }
 
             BlockScheduler matmulBlockScheduler(
                 params.problemShape, MakeCoord(params.l1TileShape.m(), params.l1TileShape.n()), params.swizzleOffset,
@@ -165,6 +167,7 @@ public:
                 removePaddingC(gmC[gmOffsetC], gmWC[gmOffsetWC], params.layoutC, layoutWC, true);
 
                 Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(cvSyncFlagList[cvSyncId]);
+                cvSyncId = (cvSyncId + 1 >= GMWC_BUFFER_NUM) ? (cvSyncId + 1) : 0;
             }
         }
 
@@ -293,10 +296,13 @@ public:
             
             if constexpr (!std::is_void_v<RemovePaddingC>) {
                 Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(cvSyncFlagList[cvSyncId]);
+                cvSyncId = (cvSyncId + 1 >= GMWC_BUFFER_NUM) ? (cvSyncId + 1) : 0;
             }
         }
         if constexpr (!std::is_void_v<RemovePaddingC>) {
-            Catlass::Arch::CrossCoreWaitFlag(cvSyncFlagList[cvSyncId]);
+            for (uint32_t i = 0; i < GMWC_BUFFER_NUM; ++i) {
+                Catlass::Arch::CrossCoreWaitFlag(cvSyncFlagList[i]);
+            }
         }
         AscendC::PipeBarrier<PIPE_ALL>();
     }
