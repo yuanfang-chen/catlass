@@ -167,7 +167,7 @@ public:
                 removePaddingC(gmC[gmOffsetC], gmWC[gmOffsetWC], params.layoutC, layoutWC, true);
 
                 Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(cvSyncFlagList[cvSyncId]);
-                cvSyncId = (cvSyncId + 1 >= GMWC_BUFFER_NUM) ? (cvSyncId + 1) : 0;
+                cvSyncId = (cvSyncId + 1 < GMWC_BUFFER_NUM) ? (cvSyncId + 1) : 0;
             }
         }
 
@@ -296,7 +296,7 @@ public:
             
             if constexpr (!std::is_void_v<RemovePaddingC>) {
                 Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(cvSyncFlagList[cvSyncId]);
-                cvSyncId = (cvSyncId + 1 >= GMWC_BUFFER_NUM) ? (cvSyncId + 1) : 0;
+                cvSyncId = (cvSyncId + 1 < GMWC_BUFFER_NUM) ? (cvSyncId + 1) : 0;
             }
         }
         if constexpr (!std::is_void_v<RemovePaddingC>) {
@@ -309,8 +309,8 @@ public:
 private:
     static constexpr Arch::FlagID FLAG_AIV_FINISH_STORE = 0;
     Arch::CrossCoreFlag flagAivFinishPadding{FLAG_AIV_FINISH_STORE};
-    static constexpr uint32_t GMWC_BUFFER_NUM = 2;
-    Arch::CrossCoreFlag cvSyncFlagList[GMWC_BUFFER_NUM] = {Arch::FlagID{2}, Arch::FlagID{3}};
+    static constexpr uint32_t GMWC_BUFFER_NUM = 8;
+    Arch::CrossCoreFlag cvSyncFlagList[GMWC_BUFFER_NUM] = {Arch::FlagID{0},Arch::FlagID{1},Arch::FlagID{2},Arch::FlagID{3},Arch::FlagID{4}, Arch::FlagID{5},Arch::FlagID{6},Arch::FlagID{7}};
     uint32_t cvSyncId{0};
 };
 
