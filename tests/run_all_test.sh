@@ -11,7 +11,9 @@
 set -o errexit
 set -o nounset
 set -o pipefail
-
+ls $ASCEND_HOME_PATH
+ls $ASCEND_HOME_PATH/lib64
+ls $ASCEND_HOME_PATH/devlib
 SCRIPT_PATH=$(dirname "$(realpath "$0")")
 BUILD_SCRIPT_PATH=$(realpath "$SCRIPT_PATH"/../scripts/build.sh)
 
