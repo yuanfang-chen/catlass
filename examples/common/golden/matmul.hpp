@@ -273,7 +273,7 @@ void ComputeGroupedMatmulPerTokenDequant(
 }
 
 template <
-    class ElementGroupList, class ElementScale, class ElementPerTokenScale
+    class ElementGroupList, class ElementScale, class ElementPerTokenScale,
     class LayoutB, class LayoutScale, class LayoutPerTokenScale
 >
 void ComputeGroupedMatmulPerTokenDequantAdd(
