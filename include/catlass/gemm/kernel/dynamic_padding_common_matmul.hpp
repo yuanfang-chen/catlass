@@ -236,7 +236,7 @@ public:
 
         uint32_t aiCoreIdx = AscendC::GetBlockIdx();
         uint32_t aiCoreNum = AscendC::GetBlockNum();
-            
+
         for (uint32_t loopIdx = AscendC::GetBlockIdx(); loopIdx < coreLoops; loopIdx += AscendC::GetBlockNum()) {
 
             if constexpr (!std::is_void_v<RemovePaddingC>) {
@@ -309,8 +309,13 @@ public:
 private:
     static constexpr Arch::FlagID FLAG_AIV_FINISH_STORE = 0;
     Arch::CrossCoreFlag flagAivFinishPadding{FLAG_AIV_FINISH_STORE};
-    static constexpr uint32_t GMWC_BUFFER_NUM = 8;
-    Arch::CrossCoreFlag cvSyncFlagList[GMWC_BUFFER_NUM] = {Arch::FlagID{0},Arch::FlagID{1},Arch::FlagID{2},Arch::FlagID{3},Arch::FlagID{4}, Arch::FlagID{5},Arch::FlagID{6},Arch::FlagID{7}};
+    static constexpr uint32_t GMWC_BUFFER_NUM = 4;
+    Arch::CrossCoreFlag cvSyncFlagList[GMWC_BUFFER_NUM] = {
+        Arch::FlagID{0},
+        Arch::FlagID{1},
+        Arch::FlagID{2},
+        Arch::FlagID{3}
+    };
     uint32_t cvSyncId{0};
 };
 
