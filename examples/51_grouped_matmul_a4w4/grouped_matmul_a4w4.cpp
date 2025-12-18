@@ -216,7 +216,7 @@ static void Run(const Options &options) {
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenD);
-    golden::ComputeGroupedMatmulPerTokenDequant(
+    golden::ComputeGroupedMatmulPerTokenDequantAdd(
         options.problemShape, problemCount, groupList, hostA, layoutA, hostB, layoutB, hostScale, layoutScale,
         hostPerTokenScale, layoutPerTokenScale, hostGolden, layoutD
     );
