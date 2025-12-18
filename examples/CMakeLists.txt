@@ -24,6 +24,7 @@ if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
 endif()
 
 determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
+message("NPU MODEL: ${NPU_MODEL}")
 
 # common compile options
 add_compile_options(
