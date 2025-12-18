@@ -114,6 +114,7 @@ foreach(EXAMPLE
     32_w4a8_matmul
     33_basic_conv2d
     34_single_core_splitk_matmul
+    51_grouped_matmul_a4w4
     102_dynamic_optimized_matmul
 )
     add_subdirectory(${EXAMPLE})
