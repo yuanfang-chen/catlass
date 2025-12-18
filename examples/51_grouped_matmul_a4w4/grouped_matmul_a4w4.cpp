@@ -26,7 +26,7 @@
 #include "catlass/gemm/device/device_gemm.hpp"
 #include "catlass/gemm/dispatch_policy.hpp"
 #include "catlass/gemm/gemm_type.hpp"
-#include "catlass/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace.hpp"
+#include "catlass/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace_per_group.hpp"
 #include "catlass/layout/layout.hpp"
 #include "catlass/status.hpp"
 
@@ -192,7 +192,7 @@ static void Run(const Options &options) {
 
     // kernel level
     using ElementGroupList = int64_t;
-    using MatmulKernel = Gemm::Kernel::GroupedMatmulSliceMPerTokenDequantMultiStageWorkspace<
+    using MatmulKernel = Gemm::Kernel::GroupedMatmulSliceMPerTokenDequantMultiStageWorkspacePerGroup<
         BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementGroupList>;
 
     using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
