@@ -42,7 +42,8 @@ echo -e " \____/_/   \_\_| |_____/_/   \_\____/____/ "
 
 function get_npu_model(){
     if command -v npu-smi &> /dev/null; then
-        echo "Ascend$(npu-smi info -t board -i 0 -c 0 | awk '/Chip Name/ {print $NF}')"
+        # echo "Ascend$(npu-smi info -t board -i 0 -c 0 | awk '/Chip Name/ {print $NF}')"
+        echo "Ascend910_9382"
         return 0
     else
         return 1
