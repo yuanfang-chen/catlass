@@ -177,10 +177,11 @@ public:
                 Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(cvSyncFlagList[i]);
             }
 
-            MatrixCoord gmTileShape(params.l1TileShape * params.m1Factor, params.l1TileShape.n() * params.n1Factor);
+            MatrixCoord gmTileShape(params.l1TileShape.m() * params.m1Factor, params.l1TileShape.n() * params.n1Factor);
 
             BlockScheduler matmulBlockScheduler(
-                    params.problemShape, gmTileShape, params.swizzleOffset, params.swizzleDirection);
+                params.problemShape, gmTileShape, params.swizzleOffset, params.swizzleDirection
+            );
             AscendC::GlobalTensor<ElementC> gmC;
             gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrC);
             AscendC::GlobalTensor<ElementC> gmWC;
@@ -194,7 +195,8 @@ public:
                 // Compute initial location in logical coordinates
                 GemmCoord blockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx);
                 GemmCoord actualBlockShape = matmulBlockScheduler.GetActualBlockShape(blockCoord);
-                uint64_t gmOffsetWC = static_cast<size_t>(aiCoreIdx * GMWC_BUFFER_NUM + cvSyncId) * gmTileShape.row() * gmTileShape.column();
+                uint64_t gmOffsetWC = static_cast<size_t>(aiCoreIdx * GMWC_BUFFER_NUM + cvSyncId) * gmTileShape.row()
+                                      * gmTileShape.column();
                 LayoutC layoutWC = LayoutC{actualBlockShape.m(), actualBlockShape.n(), gmTileShape.column()};
                 MatrixCoord coordC{blockCoord.m() * gmTileShape.row(), blockCoord.n() * gmTileShape.column()};
                 int64_t gmOffsetC = params.layoutC.GetOffset(coordC);
@@ -257,10 +259,11 @@ public:
             gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrWC);
         }
 
-        MatrixCoord gmTileShape(params.l1TileShape * params.m1Factor, params.l1TileShape.n() * params.n1Factor);
+        MatrixCoord gmTileShape(params.l1TileShape.m() * params.m1Factor, params.l1TileShape.n() * params.n1Factor);
 
         BlockScheduler matmulBlockScheduler(
-                params.problemShape, gmTileShape, params.swizzleOffset, params.swizzleDirection);
+            params.problemShape, gmTileShape, params.swizzleOffset, params.swizzleDirection
+        );
         uint32_t coreLoops = matmulBlockScheduler.GetCoreLoops();
 
         BlockMmad blockMmad(params.l1TileShape, resource);
@@ -282,7 +285,7 @@ public:
             bool isGmFirstBlock = (loopIdx == AscendC::GetBlockIdx());
             if (isGmFirstBlock) {
                 gmBlockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx);
-                gmActualBlockShape = matmulBlockScheduler.GetActualBlockShape(blockCoord);
+                gmActualBlockShape = matmulBlockScheduler.GetActualBlockShape(gmBlockCoord) * GemmCoord(params.m1Factor, params.n1Factor, 0);
             } else {
                 gmBlockCoord = gmNextBlockCoord;
                 gmActualBlockShape = gmNextActualBlockShape;
@@ -291,13 +294,13 @@ public:
             bool hasGmNextBlock = false;
             if (loopIdx + AscendC::GetBlockNum() < coreLoops) {
                 hasGmNextBlock = true;
-                gmNextBlockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx + AscendC::GetBlockNum());
-                gmNextActualBlockShape = matmulBlockScheduler.GetActualBlockShape(nextBlockCoord);
+                gmNextBlockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx + AscendC::GetBlockNum()) * GemmCoord(params.m1Factor, params.n1Factor, 0);
+                gmNextActualBlockShape = matmulBlockScheduler.GetActualBlockShape(gmNextBlockCoord);
             }
 
             MatrixCoord innerLoopsMN = CeilDiv(
-                    MakeCoord(actualBlockShape.m(), actualBlockShape.n()), 
-                    MakeCoord(params.l1TileShape.m(), params.l1TileShape.n()
+                MakeCoord(gmActualBlockShape.m(), gmActualBlockShape.n()),
+                MakeCoord(params.l1TileShape.m(), params.l1TileShape.n())
             );
             uint32_t innerLoops = innerLoopsMN.row() * innerLoopsMN.column();
 
@@ -307,18 +310,21 @@ public:
             GemmCoord nextActualBlockShape;
             bool hasNextBlock = false;
             bool isFirstBlock = false;
-            
+
             if constexpr (!std::is_void_v<RemovePaddingC>) {
                 layoutC = LayoutC{gmActualBlockShape.m(), gmActualBlockShape.n(), gmTileShape.column()};
             }
 
             // Get actual block shape for mmad
-            GemmCoord loopsMNK = CeilDiv(problemShape, l1TileShape);
-            auto GetActualBlockShape = [](const GemmCoord &blockCoord) {
-                uint32_t mActual = (blockCoord.m() == (loopsMNK.m() - 1)) ? 
-                    (params.problemShape.m() - blockCoord.m() * params.l1TileShape.m()) : params.l1TileShape.m();
-                uint32_t nActual = (blockCoord.n() == (loopsMNK.n() - 1)) ? 
-                    (params.problemShape.n() - params.blockCoord.n() * l1TileShape.n()) : params.l1TileShape.n();
+            auto GetActualBlockShape = [](const GemmCoord &problemShape, const GemmCoord &l1TileShape,
+                                          const GemmCoord &blockCoord) {
+                GemmCoord loopsMNK = CeilDiv(problemShape, l1TileShape);
+                uint32_t mActual = (blockCoord.m() == (loopsMNK.m() - 1))
+                                       ? (problemShape.m() - blockCoord.m() * l1TileShape.m())
+                                       : l1TileShape.m();
+                uint32_t nActual = (blockCoord.n() == (loopsMNK.n() - 1))
+                                       ? (problemShape.n() - blockCoord.n() * l1TileShape.n())
+                                       : l1TileShape.n();
                 return GemmCoord{mActual, nActual, 0};
             };
 
@@ -335,28 +341,40 @@ public:
                 }
 
                 if (innerLoopIdx + 1 < innerLoops) {
-                    nextBlockCoord = gmBlockCoord + MakeCoord((innerLoopIdx + 1) / innerLoopsMN.column(), (innerLoopIdx + 1) % innerLoopsMN.column());
+                    nextBlockCoord = gmBlockCoord
+                                     + GemmCoord(
+                                         (innerLoopIdx + 1) / innerLoopsMN.column(),
+                                         (innerLoopIdx + 1) % innerLoopsMN.column(), 0
+                                     );
 
                 } else if (hasGmNextBlock) {
                     nextBlockCoord = gmNextBlockCoord;
                 }
-                blockCoord = gmBlockCoord + MakeCoord(mIdx, nIdx);
+                blockCoord = gmBlockCoord + GemmCoord(mIdx, nIdx, 0);
                 MatrixCoord coordA{blockCoord.m() * params.l1TileShape.m(), blockCoord.k() * params.l1TileShape.k()};
                 MatrixCoord coordB{blockCoord.k() * params.l1TileShape.k(), blockCoord.n() * params.l1TileShape.n()};
                 MatrixCoord coordC{blockCoord.m() * params.l1TileShape.m(), blockCoord.n() * params.l1TileShape.n()};
                 int64_t gmOffsetA = layoutA.GetOffset(coordA);
                 int64_t gmOffsetB = layoutB.GetOffset(coordB);
-                actualBlockShape = GetActualBlockShape(blockCoord);
-                
-                MatrixCoord coordNextA{nextBlockCoord.m() * params.l1TileShape.m(), nextBlockCoord.k() * params.l1TileShape.k()};
-                MatrixCoord coordNextB{nextBlockCoord.k() * params.l1TileShape.k(), nextBlockCoord.n() * params.l1TileShape.n()};
+                actualBlockShape = GetActualBlockShape(params.problemShape, params.l1TileShape, blockCoord);
+
+                MatrixCoord coordNextA{
+                    nextBlockCoord.m() * params.l1TileShape.m(), nextBlockCoord.k() * params.l1TileShape.k()
+                };
+                MatrixCoord coordNextB{
+                    nextBlockCoord.k() * params.l1TileShape.k(), nextBlockCoord.n() * params.l1TileShape.n()
+                };
                 int64_t gmOffsetNextA = layoutA.GetOffset(coordNextA);
                 int64_t gmOffsetNextB = layoutB.GetOffset(coordNextB);
-                nextActualBlockShape = GetActualBlockShape(nextBlockCoord);
+                nextActualBlockShape = GetActualBlockShape(params.problemShape, params.l1TileShape, nextBlockCoord);
 
                 int64_t gmOffsetC{0};
                 if constexpr (!std::is_void_v<RemovePaddingC>) {
-                    gmOffsetC = static_cast<size_t>(aiCoreIdx * GMWC_BUFFER_NUM + cvSyncId) * gmTileShape.row() * gmTileShape.column() + layoutC.GetOffset(mIdx * param.l1TileShape.m(), nIdx * params.l1TileShape.n());
+                    gmOffsetC = static_cast<size_t>(aiCoreIdx * GMWC_BUFFER_NUM + cvSyncId) * gmTileShape.row()
+                                    * gmTileShape.column()
+                                + layoutC.GetOffset(
+                                    MakeCoord(mIdx * params.l1TileShape.m(), nIdx * params.l1TileShape.n())
+                                );
                 } else {
                     gmOffsetC = layoutC.GetOffset(coordC);
                 }
@@ -366,7 +384,6 @@ public:
                     gmA[gmOffsetA], layoutA, gmB[gmOffsetB], layoutB, gmC[gmOffsetC], layoutC, gmA[gmOffsetNextA],
                     gmB[gmOffsetNextB], actualBlockShape, nextActualBlockShape, isFirstBlock, hasNextBlock
                 );
-                            
             }
 
             if constexpr (!std::is_void_v<RemovePaddingC>) {

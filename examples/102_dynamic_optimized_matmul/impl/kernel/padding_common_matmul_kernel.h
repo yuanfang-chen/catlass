@@ -91,8 +91,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     uint32_t m1 = static_cast<uint32_t>(tiling->m1);
     uint32_t n1 = static_cast<uint32_t>(tiling->n1);
     uint32_t k1 = static_cast<uint32_t>(tiling->k1);
-    uint32_t m1Factor = static_cast<uint32_t>(tiling->m1Factor)
-    uint32_t n1Factor = static_cast<uint32_t>(tiling->n1Factor)
+    uint32_t m1Factor = static_cast<uint32_t>(tiling->m1Factor);
+    uint32_t n1Factor = static_cast<uint32_t>(tiling->n1Factor);
 
     uint32_t swizzleOffset = static_cast<uint32_t>(tiling->swizzleOffset);
     uint32_t swizzleDirection = static_cast<uint32_t>(tiling->swizzleDirection);
@@ -193,6 +193,8 @@ size_t PaddingCommonMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
     uint32_t m1 = static_cast<uint32_t>(tilingParams.m1);
     uint32_t n1 = static_cast<uint32_t>(tilingParams.n1);
     uint32_t k1 = static_cast<uint32_t>(tilingParams.k1);
+    uint32_t m1Factor = static_cast<uint32_t>(tilingParams.m1Factor);
+    uint32_t n1Factor = static_cast<uint32_t>(tilingParams.n1Factor);
     size_t sizeWA = 0, sizeWB = 0, sizeWC = 0;
     if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
