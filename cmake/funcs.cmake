@@ -49,16 +49,14 @@ function(determine_npu_model var arch)
 
     # Extract Chip Name from npu-smi output
     execute_process(
-        COMMAND "awk '/Chip Name/ {print \$NF}'"
-        INPUT_VARIABLE NPU_SMI_OUTPUT
-        OUTPUT_VARIABLE NPU_MODEL
+        COMMAND bash -c "echo '${NPU_SMI_OUTPUT}' | awk '/Chip Name/ {print \$NF}'"
+        OUTPUT_VARIABLE NPU_SMI_CHIP_NAME
         OUTPUT_STRIP_TRAILING_WHITESPACE
         ERROR_QUIET
     )
     # Extract NPU Name from npu-smi output
     execute_process(
-        COMMAND "awk '/NPU Name/ {print \$NF}'"
-        INPUT_VARIABLE NPU_SMI_OUTPUT
+        COMMAND bash -c "echo '${NPU_SMI_OUTPUT}' | awk '/NPU Name/ {print \$NF}'"
         OUTPUT_VARIABLE NPU_SMI_NPU_NAME
         OUTPUT_STRIP_TRAILING_WHITESPACE
         ERROR_QUIET
