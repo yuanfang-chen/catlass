@@ -11,6 +11,7 @@
 
 ## 参数说明
 
+以下是本样例的运行参数：
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
 <col style="width: 100px">
 <col style="width: 200px">
@@ -47,13 +48,101 @@
 </tbody>
 </table>
 
-相应地，原型计算有如下限制：
 
-|名称/Name|类型/Class|数据类型/Dtype|维度/Dims|格式/Format|描述/Description|
-|---|---|---|---|---|---|
-|matA|inTensor|int8\|fp16\|bf16\|fp32|[m, k]|ND\|NZ|左矩阵，支持转置|
-|matB|inTensor|int8\|fp16\|bf16\|fp32|[n, k]|ND\|NZ|右矩阵，支持转置|
-|matC|outTensor|fp16\|bf16|[m, n]|ND|输出矩阵，非转置|
+以下是BasicMatmul所涉及的模板参数:
+
+<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
+<col style="width: 100px">
+<col style="width: 200px">
+<col style="width: 200px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">描述</th>
+    <th class="tg-0pky">有效范围</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky">左矩阵的数据类型</td>
+    <td class="tg-0pky"><code>int8_t</code> | <code> fp16_t</code> | <code> bfloat16_t</code> | <code> float </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky">右矩阵的数据类型</td>
+    <td class="tg-0pky"><code>int8_t</code> | <code> fp16_t</code> | <code> bfloat16_t</code> | <code> float </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky">结果矩阵的数据类型</td>
+    <td class="tg-0pky"><code>int32_t</code> | <code> fp16_t</code> | <code> float </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutA</code></td>
+    <td class="tg-0pky">左矩阵的排布方式</td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code> layout::ColumnMajor</code> | <code> layout::nZ </code> | <code> layout::zN </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutB</code></td>
+    <td class="tg-0pky">右矩阵的排布方式</td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code> layout::ColumnMajor</code> | <code> layout::nZ </code> | <code> layout::zN </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutC</code></td>
+    <td class="tg-0pky">结果矩阵的排布方式</td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code> layout::ColumnMajor</code> </td>
+  </tr>  
+
+</tbody>
+</table>
+参数类型映射表:
+
+<table class="tg" style="undefined;table-layout: fixed; width: 1000px"><colgroup>
+<col style="width: 100px">
+<col style="width: 100px">
+<col style="width: 100px">
+<col style="width: 100px">
+<col style="width: 100px">
+<col style="width: 100px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">场景1</th>
+    <th class="tg-0pky">场景2</th>
+    <th class="tg-0pky">场景3</th>
+    <th class="tg-0pky">场景4</th>
+    <th class="tg-0pky">场景5</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky"><code> float </code> </td>
+    <td class="tg-0pky"><code> int8_t </code> </td>
+    <td class="tg-0pky"><code> fp16_t </code> </td>
+    <td class="tg-0pky"><code> fp16_t </code> </td>
+    <td class="tg-0pky"><code> bfloat16_t </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky"><code> float </code> </td>
+    <td class="tg-0pky"><code> int8_t </code> </td>
+    <td class="tg-0pky"><code> fp16_t </code> </td>
+    <td class="tg-0pky"><code> fp16_t </code> </td>
+    <td class="tg-0pky"><code> bfloat16_t </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky"><code> float </code> </td>
+    <td class="tg-0pky"><code> int32_t </code> </td>
+    <td class="tg-0pky"><code> fp16_t </code> </td>
+    <td class="tg-0pky"><code> float </code> </td>
+    <td class="tg-0pky"><code> bfloat16_t </code> </td>
+  </tr>
+</tbody>
+</table>
+
 
 ## 约束说明
 

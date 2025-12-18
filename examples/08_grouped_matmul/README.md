@@ -1,24 +1,205 @@
 # GroupedMatmul Example Readme
+
+## 功能说明
+
+ - 算子功能：完成分组矩阵乘计算（切k场景）
+ - 计算公式：
+ $$
+   C_i = A_i \times B_i \quad (i = 0, 1, ..., problemCount-1)
+ $$
+  其中$A_i$和$B_i$是第$i$组的输入矩阵，$C_i$是第$i$组算子计算输出。各组矩阵的k维度不同，通过切k的方式实现分组计算。
+
+## 参数说明
+
+以下是本样例的运行参数：
+<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
+<col style="width: 100px">
+<col style="width: 200px">
+<col style="width: 200px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">参数名</th>
+    <th class="tg-0pky">描述</th>
+    <th class="tg-0pky">约束</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>problemCount</code></td>
+    <td class="tg-0pky">分组矩阵乘的组数</td>
+    <td class="tg-0pky">-</td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>m</code></td>
+    <td class="tg-0pky">矩阵乘中左矩阵A的行</td>
+    <td class="tg-0pky">-</td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>n</code></td>
+    <td class="tg-0pky">矩阵乘中右矩阵B的列</td>
+    <td class="tg-0pky">-</td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>k</code></td>
+    <td class="tg-0pky">矩阵乘中左矩阵A的列（也即右矩阵的行数），各组k维度之和</td>
+    <td class="tg-0pky">-</td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>deviceId</code></td>
+    <td class="tg-0pky">使用的NPU卡ID（默认0）</td>
+    <td class="tg-0pky">在设备的NPU有效范围内</td>
+  </tr>  
+
+</tbody>
+</table>
+
+
+以下是GroupedMatmul所涉及的模板参数:
+
+<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
+<col style="width: 100px">
+<col style="width: 200px">
+<col style="width: 200px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">描述</th>
+    <th class="tg-0pky">有效范围</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky">左矩阵的数据类型</td>
+    <td class="tg-0pky"><code>int8_t</code> | <code> fp16_t</code> | <code> bfloat16_t</code> | <code> float </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky">右矩阵的数据类型</td>
+    <td class="tg-0pky"><code>int8_t</code> | <code> fp16_t</code> | <code> bfloat16_t</code> | <code> float </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky">结果矩阵的数据类型</td>
+    <td class="tg-0pky"><code>int32_t</code> | <code> fp16_t</code> | <code> float </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutA</code></td>
+    <td class="tg-0pky">左矩阵的排布方式</td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code> layout::ColumnMajor</code> | <code> layout::nZ </code> | <code> layout::zN </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutB</code></td>
+    <td class="tg-0pky">右矩阵的排布方式</td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code> layout::ColumnMajor</code> | <code> layout::nZ </code> | <code> layout::zN </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutC</code></td>
+    <td class="tg-0pky">结果矩阵的排布方式</td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> </td>
+  </tr>  
+
+</tbody>
+</table>
+参数类型映射表:
+
+<table class="tg" style="undefined;table-layout: fixed; width: 1000px"><colgroup>
+<col style="width: 100px">
+<col style="width: 100px">
+<col style="width: 100px">
+<col style="width: 100px">
+<col style="width: 100px">
+<col style="width: 100px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">场景1</th>
+    <th class="tg-0pky">场景2</th>
+    <th class="tg-0pky">场景3</th>
+    <th class="tg-0pky">场景4</th>
+    <th class="tg-0pky">场景5</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky"><code> float </code> </td>
+    <td class="tg-0pky"><code> int8_t </code> </td>
+    <td class="tg-0pky"><code> fp16_t </code> </td>
+    <td class="tg-0pky"><code> fp16_t </code> </td>
+    <td class="tg-0pky"><code> bfloat16_t </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky"><code> float </code> </td>
+    <td class="tg-0pky"><code> int8_t </code> </td>
+    <td class="tg-0pky"><code> fp16_t </code> </td>
+    <td class="tg-0pky"><code> fp16_t </code> </td>
+    <td class="tg-0pky"><code> bfloat16_t </code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky"><code> float </code> </td>
+    <td class="tg-0pky"><code> int32_t </code> </td>
+    <td class="tg-0pky"><code> fp16_t </code> </td>
+    <td class="tg-0pky"><code> float </code> </td>
+    <td class="tg-0pky"><code> bfloat16_t </code> </td>
+  </tr>
+</tbody>
+</table>
+
+
+## 约束说明
+
+### Layout约束
+
+根据 `catlass/gemm/tile` 和 `catlass/gemm/block` 中的实现约束：
+
+1. **LayoutC约束**：
+   - 仅支持 `layout::RowMajor`
+   - 约束来源：`block_mmad_preload_async.hpp` 中的 `static_assert` 检查
+
+2. **LayoutA和LayoutB约束**：
+   - 支持 `layout::RowMajor`、`layout::ColumnMajor`、`layout::nZ`、`layout::zN`
+   - 具体支持的组合取决于数据类型和硬件架构
+
+3. **Tile Shape约束**：
+   - L1TileShape 和 L0TileShape 的大小需要满足硬件L1和L0缓存空间限制
+   - L1TileShape::M 必须等于 L0TileShape::M
+   - L1TileShape::N 必须等于 L0TileShape::N
+   - L0TileShape::K 不能超过 L1TileShape::K
+
 ## 代码组织
 ```
 ├── 08_grouped_matmul
-│   ├── CMakeLists.txt     # CMake编译文件
-│   ├── README.md
-│   └── grouped_matmul.cpp # 主文件
+│   ├── CMakeLists.txt     # CMake编译文件
+│   ├── README.md
+│   └── grouped_matmul.cpp # 主文件
 ```
-## 示例说明
-- 本grouped_matmul为通用kernel，示例内部为切k情况下的使用
+
 ## 使用示例
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
-- 执行算子
+1. 编译样例代码，并编译生成相应的算子可执行文件。
 ```
-# 编译指定用例
 bash scripts/build.sh 08_grouped_matmul
+```
+
+2. 切换到可执行文件的编译目录`output/bin`下，执行算子样例程序。测试样例数据随机生成，尺寸从命令行输入。
+```
 cd output/bin
-# 可执行文件名 group数量|m轴|n轴|k轴|Device ID
 ./08_grouped_matmul 128 512 1024 2048 0
 ```
-执行结果如下，说明精度比对成功。
+• 128：分组数量（problemCount）
+
+• 512：矩阵m轴
+
+• 1024：n轴
+
+• 2048：k轴（各组k维度之和）
+
+• 0：Device ID，可选，默认为0
+
+
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```
