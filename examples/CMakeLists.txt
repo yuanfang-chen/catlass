@@ -44,7 +44,9 @@ determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
 message("NPU MODEL: ${NPU_MODEL}")
 
 if(DEFINED ENABLE_SIMULATOR AND ENABLE_SIMULATOR)
-    message(STATUS "Please run 'export LD_PRELOAD=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libruntime_camodel.so:${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libnpu_drv_camodel.so' in your terminal before executing examples.")
+    message(WARNING "To run examples in simulator mode, execute the following commands in your terminal:")
+    message(WARNING "export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib:\$LD_LIBRARY_PATH")
+    message(WARNING "export LD_PRELOAD=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libruntime_camodel.so:${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libnpu_drv_camodel.so")
 endif()
 
 macro(catlass_example_add_executable NAME OPTYPE)
