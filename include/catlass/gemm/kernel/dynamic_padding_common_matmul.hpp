@@ -285,7 +285,8 @@ public:
             bool isGmFirstBlock = (loopIdx == AscendC::GetBlockIdx());
             if (isGmFirstBlock) {
                 gmBlockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx);
-                gmActualBlockShape = matmulBlockScheduler.GetActualBlockShape(gmBlockCoord) * GemmCoord(params.m1Factor, params.n1Factor, 0);
+                gmActualBlockShape = matmulBlockScheduler.GetActualBlockShape(gmBlockCoord);
+                gmBlockCoord = gmBlockCoord * GemmCoord(params.m1Factor, params.n1Factor, 0);
             } else {
                 gmBlockCoord = gmNextBlockCoord;
                 gmActualBlockShape = gmNextActualBlockShape;
@@ -294,8 +295,9 @@ public:
             bool hasGmNextBlock = false;
             if (loopIdx + AscendC::GetBlockNum() < coreLoops) {
                 hasGmNextBlock = true;
-                gmNextBlockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx + AscendC::GetBlockNum()) * GemmCoord(params.m1Factor, params.n1Factor, 0);
+                gmNextBlockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx + AscendC::GetBlockNum());
                 gmNextActualBlockShape = matmulBlockScheduler.GetActualBlockShape(gmNextBlockCoord);
+                gmNextBlockCoord = gmNextBlockCoord * GemmCoord(params.m1Factor, params.n1Factor, 0);
             }
 
             MatrixCoord innerLoopsMN = CeilDiv(
@@ -325,19 +327,23 @@ public:
                 uint32_t nActual = (blockCoord.n() == (loopsMNK.n() - 1))
                                        ? (problemShape.n() - blockCoord.n() * l1TileShape.n())
                                        : l1TileShape.n();
-                return GemmCoord{mActual, nActual, 0};
+                return GemmCoord{mActual, nActual, problemShape.k()};
             };
 
             for (uint32_t innerLoopIdx = 0; innerLoopIdx < innerLoops; ++innerLoopIdx) {
                 uint32_t mIdx = innerLoopIdx / innerLoopsMN.column();
                 uint32_t nIdx = innerLoopIdx % innerLoopsMN.column();
 
-                if (innerLoopIdx && isGmFirstBlock) {
+                if (innerLoopIdx == 0 && isGmFirstBlock) {
+                    isFirstBlock = true;
+                } else {
                     isFirstBlock = false;
                 }
 
                 if (innerLoopIdx + 1 < innerLoops || hasGmNextBlock) {
                     hasNextBlock = true;
+                } else {
+                    hasNextBlock = false;
                 }
 
                 if (innerLoopIdx + 1 < innerLoops) {
@@ -378,7 +384,7 @@ public:
                 } else {
                     gmOffsetC = layoutC.GetOffset(coordC);
                 }
-
+                
                 // Compute block-scoped matrix multiply-add
                 blockMmad(
                     gmA[gmOffsetA], layoutA, gmB[gmOffsetB], layoutB, gmC[gmOffsetC], layoutC, gmA[gmOffsetNextA],

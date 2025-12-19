@@ -74,7 +74,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     */
 
     // This kernel only needs to read TILING_PARAMS_BYTES bytes of data.
-    constexpr uint32_t TILING_PARAMS_BYTES = 48;
+    constexpr uint32_t TILING_PARAMS_BYTES = 56;
     uint8_t tilingParams[TILING_PARAMS_BYTES];
     ReadTilingParams(tilingParams, tilingData, TILING_PARAMS_BYTES);
     // The byte size of the TilingParams structure may exceed TILING_PARAMS_BYTES. 
