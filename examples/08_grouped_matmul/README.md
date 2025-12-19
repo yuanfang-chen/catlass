@@ -97,6 +97,11 @@
     <td class="tg-0pky"><code>LayoutC</code></td>
     <td class="tg-0pky">结果矩阵的排布方式</td>
     <td class="tg-0pky"><code>layout::RowMajor</code> </td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>groupList</code></td>
+    <td class="tg-0pky">分组k维度的累积列表，用于切分k维度</td>
+    <td class="tg-0pky">长度为<code>problemCount</code>的升序序列，每个元素在<code>[0, k]</code>范围内，最后一个元素等于<code>k</code></td>
   </tr>  
 
 </tbody>
@@ -151,23 +156,18 @@
 
 ## 约束说明
 
-### Layout约束
+### groupList约束
 
-根据 `catlass/gemm/tile` 和 `catlass/gemm/block` 中的实现约束：
+1. **长度约束**：
+   - `groupList` 的长度必须等于 `problemCount`
 
-1. **LayoutC约束**：
-   - 仅支持 `layout::RowMajor`
-   - 约束来源：`block_mmad_preload_async.hpp` 中的 `static_assert` 检查
+2. **数值范围约束**：
+   - `groupList` 中的每个元素必须在 `[0, k]` 范围内
+   - `groupList` 必须是一个升序序列（即 `groupList[i] <= groupList[i+1]`）
 
-2. **LayoutA和LayoutB约束**：
-   - 支持 `layout::RowMajor`、`layout::ColumnMajor`、`layout::nZ`、`layout::zN`
-   - 具体支持的组合取决于数据类型和硬件架构
-
-3. **Tile Shape约束**：
-   - L1TileShape 和 L0TileShape 的大小需要满足硬件L1和L0缓存空间限制
-   - L1TileShape::M 必须等于 L0TileShape::M
-   - L1TileShape::N 必须等于 L0TileShape::N
-   - L0TileShape::K 不能超过 L1TileShape::K
+3. **累积和约束**：
+   - `groupList` 的最后一个元素必须等于 `k`（各组k维度之和）
+   - 第i组的k维度为：`currentK = (i == 0) ? groupList[0] : (groupList[i] - groupList[i-1])`
 
 ## 代码组织
 ```
