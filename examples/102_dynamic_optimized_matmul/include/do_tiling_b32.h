@@ -16,6 +16,16 @@
 
 using BlockInfoTuple = std::tuple<uint32_t, uint32_t, uint32_t>;
 
+// 定义编译时常量
+constexpr uint32_t B32_M1TILE = 128;
+constexpr uint32_t B32_N1TILE = 256;
+constexpr uint32_t B32_K1TILE = 128;
+constexpr uint32_t TILE_INCREMENT = 16;
+constexpr uint32_t STRIDE_LIMIT = 65536;
+constexpr uint32_t MIN_TILE_EXP1 = 32;
+constexpr uint32_t MIN_TILE_EXP2 = 64;
+constexpr uint32_t MIN_512_ALIGN_SIZE = 256;
+
 void DoTilingB32Layout00(TilingParams& tilingParams, PlatformInfo& platformInfo)
 {
     uint32_t m = tilingParams.m;
@@ -23,24 +33,24 @@ void DoTilingB32Layout00(TilingParams& tilingParams, PlatformInfo& platformInfo)
     uint32_t k = tilingParams.k;
     uint32_t m1 = 128, n1 = 256, k1 = 128;
 
-    if (n >= 256) {
-        // n0 = 256 delivers optimal bandwidth performance.
+    if (n >= MIN_512_ALIGN_SIZE) {
+        // n1 = 256 delivers optimal bandwidth performance.
         uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
-        BalanceWorkload(m, n, m1, n1, 32, platformInfo);
+        BalanceWorkload(m, n, m1, n1, MIN_TILE_EXP1, platformInfo);
     } else {
         m1 = 256; n1 = 128;
-        BalanceWorkload(m, n, m1, n1, 32, platformInfo);
+        BalanceWorkload(m, n, m1, n1, MIN_TILE_EXP1, platformInfo);
         uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
         uint32_t m1t = m1;
-        while (JudgeSpace<float>(m1t + 16, n1, k1, platformInfo)) {
-            m1t += 16;
+        while (JudgeSpace<float>(m1t + TILE_INCREMENT, n1, k1, platformInfo)) {
+            m1t += TILE_INCREMENT;
             uint32_t blocks = CeilDiv(m, m1t) * CeilDiv(n, n1);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
                 m1 = m1t;
             }
         }
     }
-    if (k >= 65536 || n > 65536) {
+    if (k >= STRIDE_LIMIT || n > STRIDE_LIMIT) {
         m1 = 128; n1 = 256;
     }
     k1 = GetMaxK1<float>(m1, n1, platformInfo);
@@ -56,18 +66,18 @@ void DoTilingB32Layout01(TilingParams& tilingParams, PlatformInfo& platformInfo)
     // When LayoutA is RowMajor and LayoutB is ColumnMajor, bandwidth issues can be completely disregarded,
     // simply choose the tiling configuration with the most balanced workload.
     if (m < n) {
-        BalanceWorkload(n, m, n1, m1, 64, platformInfo);
-        BalanceWorkload(m, n, m1, n1, 64, platformInfo);
+        BalanceWorkload(n, m, n1, m1, MIN_TILE_EXP2, platformInfo);
+        BalanceWorkload(m, n, m1, n1, MIN_TILE_EXP2, platformInfo);
     } else {
         m1 = 256; n1 = 128;
-        BalanceWorkload(m, n, m1, n1, 64, platformInfo);
-        BalanceWorkload(n, m, n1, m1, 64, platformInfo);
+        BalanceWorkload(m, n, m1, n1, MIN_TILE_EXP2, platformInfo);
+        BalanceWorkload(n, m, n1, m1, MIN_TILE_EXP2, platformInfo);
     }
     uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
     if (m < n) {
         uint32_t n1t = n1;
-        while (JudgeSpace<float>(m1, n1t + 16, k1, platformInfo)) {
-            n1t += 16;
+        while (JudgeSpace<float>(m1, n1t + TILE_INCREMENT, k1, platformInfo)) {
+            n1t += TILE_INCREMENT;
             uint32_t blocks = CeilDiv(m, m1) * CeilDiv(n, n1t);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
                 n1 = n1t;
@@ -75,15 +85,15 @@ void DoTilingB32Layout01(TilingParams& tilingParams, PlatformInfo& platformInfo)
         }
     } else {
         uint32_t m1t = m1;
-        while (JudgeSpace<float>(m1t + 16, n1, k1, platformInfo)) {
-            m1t += 16;
+        while (JudgeSpace<float>(m1t + TILE_INCREMENT, n1, k1, platformInfo)) {
+            m1t += TILE_INCREMENT;
             uint32_t blocks = CeilDiv(m, m1t) * CeilDiv(n, n1);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
                 m1 = m1t;
             }
         }
     }
-    if (k >= 65536) {
+    if (k >= STRIDE_LIMIT) {
         if (m < n) {
             m1 = 128; n1 = 256;
         } else {
@@ -100,24 +110,24 @@ void DoTilingB32Layout11(TilingParams& tilingParams, PlatformInfo& platformInfo)
     uint32_t n = tilingParams.n;
     uint32_t k = tilingParams.k;
     uint32_t m1 = 256, n1 = 128, k1 = 128;
-    if (m >= 256) {
-        // m0 = 256 delivers optimal bandwidth performance.
+    if (m >= MIN_512_ALIGN_SIZE) {
+        // m1 = 256 delivers optimal bandwidth performance.
         uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
-        BalanceWorkload(n, m, n1, m1, 32, platformInfo);
+        BalanceWorkload(n, m, n1, m1, MIN_TILE_EXP1, platformInfo);
     } else {
         n1 = 256; m1 = 128;
-        BalanceWorkload(n, m, n1, m1, 32, platformInfo);
+        BalanceWorkload(n, m, n1, m1, MIN_TILE_EXP1, platformInfo);
         uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
         uint32_t n1t = n1;
-        while (JudgeSpace<float>(n1t + 16, m1, k1, platformInfo)) {
-            n1t += 16;
+        while (JudgeSpace<float>(n1t + TILE_INCREMENT, m1, k1, platformInfo)) {
+            n1t += TILE_INCREMENT;
             uint32_t blocks = CeilDiv(n, n1t) * CeilDiv(m, m1);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
                 n1 = n1t;
             }
         }
     }
-    if (k >= 65536 || m > 65536) {
+    if (k >= STRIDE_LIMIT || m > STRIDE_LIMIT) {
         m1 = 256; n1 = 128;
     }
     k1 = GetMaxK1<float>(m1, n1, platformInfo);
@@ -156,7 +166,7 @@ void DoTilingB32Layout10(TilingParams& tilingParams, PlatformInfo& platformInfo)
             n1 /= 2;
         }
     }
-    if (n >= 65536 || m > 65536) {
+    if (n >= STRIDE_LIMIT || m > STRIDE_LIMIT) {
         if (m < n) {
             m1 = 128; n1 = 256;
         } else {

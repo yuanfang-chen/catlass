@@ -15,6 +15,7 @@
 #include <limits>
 
 double GetBandwidthB32(uint32_t nValue, uint32_t dValue, uint32_t srcDValue, double& MAX_BANDWIDTH_AIC) {
+    // 带宽数据测试，多项式拟合
     double a6 = -0.000000000000009004592101;
     double a5 = 0.000000000019396510970002;
     double a4 = -0.00000001611519890867614;
@@ -26,6 +27,7 @@ double GetBandwidthB32(uint32_t nValue, uint32_t dValue, uint32_t srcDValue, dou
     + a4 * pow(static_cast<double>(dValue), 4) + a3 * pow(static_cast<double>(dValue), 3)
     + a2 * pow(static_cast<double>(dValue), 2) + a1 * static_cast<double>(dValue) + a0;
 
+    // dValue=srcDValue时不同对齐情况带宽测试经验数据
     if (dValue == srcDValue) {
         if (dValue <= 64 && dValue>=16 && dValue % 8 == 0) {
             unalignBand = 95;
@@ -41,10 +43,12 @@ double GetBandwidthB32(uint32_t nValue, uint32_t dValue, uint32_t srcDValue, dou
         }
     }
 
+    // srcDValue大于64K时带宽很低
     if (srcDValue >= 65536) {
         unalignBand = 1;
     }
 
+    // Stride各种对齐情况带宽测试经验数据
     if (srcDValue % 128 == 0) {
         unalignBand = static_cast<double>(100) / 40 * unalignBand;
     } else if (srcDValue % 64 == 0) {
@@ -57,6 +61,7 @@ double GetBandwidthB32(uint32_t nValue, uint32_t dValue, uint32_t srcDValue, dou
 
     unalignBand = std::min(unalignBand, MAX_BANDWIDTH_AIC);
 
+    // dValue多种对齐情况下，nValue影响系数多项式拟合
     if (dValue % 256 == 0) {
         if (nValue < 16) {
             double b2 = -0.004727824537240172;
@@ -342,13 +347,21 @@ bool PaddingMultiCoreSplitkMatmulB32Handler(TilingParams& params, PlatformInfo& 
         params.n1 = n1t;
         params.k1 = k1t;
         uint8_t kernelSerial = 3;
-        params.splitkFactor = std::min(platformInfo.coreNum / blocks, maxSplitkFactor);
         GetPaddingTagB32(params, platformInfo);
         params.tilingKey.SetTilingKey(
             kernelSerial, params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0, 1);
         return true;
     }
     return false;
+}
+
+bool ExMemLimitFallbackB32Handler(TilingParams &params, TilingKey &tilingKey)
+{
+    params.paddingTagA = 0;
+    params.paddingTagB = 0;
+    // Set to CommonMatmul Now
+    tilingKey.SetTilingKey(0, params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0, 1);
+    return true;
 }
 
 bool PaddingStreamkMatmulB32Handler(TilingParams& params, PlatformInfo& platformInfo) {
@@ -408,7 +421,7 @@ void SelectKernelB32(TilingParams& tilingParams, PlatformInfo& platformInfo)
     }
 
     using HandlerPtr = bool (*)(TilingParams& tilingParams, PlatformInfo& platformInfo);
-    HandlerPtr Handlers[] = {
+    HandlerPtr handlers[] = {
         SmallMatmulB32Handler,
         PaddingMultiCoreSplitkMatmulB32Handler,
         PaddingStreamkMatmulB32Handler,
@@ -416,10 +429,19 @@ void SelectKernelB32(TilingParams& tilingParams, PlatformInfo& platformInfo)
         CommonMatmulB32Handler
     };
 
-    for (auto handler : Handlers) {
+    for (auto handler : handlers) {
         if (handler(tilingParams, platformInfo)) {
             break;
         }
+    }
+
+    // adjust kernel when memSize is larger than limit
+    static constexpr uint64_t MEM_LIMIT_SIZE = 30LL * 1024 * 1024 * 1024;
+    uint64_t memSize =
+        (((uint64_t)tilingParams.m + tilingParams.n) * tilingParams.k + (uint64_t)tilingParams.m * tilingParams.n) * 4 +
+        getWorkspaceFuncMap[tilingParams.tilingKey.value](tilingParams);
+    if (memSize >= MEM_LIMIT_SIZE) {
+        ExMemLimitFallbackB32Handler(tilingParams, tilingParams.tilingKey);
     }
 
     // Restore to the original layout
