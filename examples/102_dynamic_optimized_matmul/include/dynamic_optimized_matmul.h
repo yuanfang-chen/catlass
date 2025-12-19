@@ -72,7 +72,10 @@ void PrintTilingParams(TilingParams &tilingParams, PlatformInfo& platformInfo)
     }
     KernelSerial kernelSerial = tilingParams.tilingKey.GetKernelSerial();
     if (kernelSerial == KernelSerial::PaddingSingleCoreSplitkKLoopOuter
-        || kernelSerial == KernelSerial::PaddingSingleCoreSplitkKLoopMiddle) {
+        || kernelSerial == KernelSerial::PaddingSingleCoreSplitkKLoopMiddle
+        || kernelSerial == KernelSerial::SingleCoreSplitkForSmallK
+        || kernelSerial == KernelSerial::PaddingSingleCoreSplitkForSmallK
+    ) {
         m0 = tilingParams.m0, n0 = tilingParams.n0, k0 = tilingParams.k0;
     }
     std::cout << "--BATCH_TEST_MARKER--" << std::endl;
