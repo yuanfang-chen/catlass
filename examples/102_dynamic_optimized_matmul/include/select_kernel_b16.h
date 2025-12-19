@@ -373,50 +373,48 @@ bool PaddingStreamkMatmulB16Handler(TilingParams& params, PlatformInfo& platform
     return false;
 }
 
-// padding 带宽
-// A RowMajor 带宽高
-// B ColumnMajor带宽高
-bool SingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformInfo &platformInfo)
+bool PaddingSingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformInfo &platformInfo)
 {
     LayoutTag layoutTagA = static_cast<LayoutTag>(params.layoutTagA);
     LayoutTag layoutTagB = static_cast<LayoutTag>(params.layoutTagB);
     uint32_t m = params.m, n = params.n, k = params.k;
-    if (k > 256) {
+    if (k > 512 || k == 1) {
         return false;
     }
 
     uint32_t m1 = 256, n1 = 256, k1 = 256, m0 = 128, n0 = 256, k0 = 64;
-    // if (k <= 128) {
-    //     k1 = 128; // optional
-    // }
-    if (m >= 4096 && n >= 4096) {
-        SetTile(params, m1, n1, k1, m0, n0, k0);
-        // default paddingTag
-        GetPaddingTag(params, platformInfo);
-        // 00
-        if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagRowMajor) {
-            params.swizzleOffset = 1, params.swizzleDirection = 1; // real direction 0
-        // 11
-        } else if (layoutTagA == LayoutTag::TagColumnMajor && layoutTagB == LayoutTag::TagColumnMajor) {
-            params.swizzleOffset = 1, params.swizzleDirection = 0; // real direction 1
-        // 01 or 10
-        } else {
-            if (m <= n) {
-                params.swizzleOffset = 1, params.swizzleDirection = 0; // real direction 1
-            } else {
-                params.swizzleOffset = 1, params.swizzleDirection = 1; // real direction 0
-            }
-        }
-        params.paddingTagC = (n % 128 != 0) ? 1 : 0;
+    if (k > 384) { // (384, 512]
+        m1 = 256, n1 = 128, k1 = 512, m0 = 256, n0 = 128, k0 = 64;
+    } else if (k > 256) { // (256, 384]
+        m1 = 256, n1 = 128, k1 = 384, m0 = 256, n0 = 128, k0 = 64;
+    }
 
-        if (params.paddingTagA || params.paddingTagB || params.paddingTagC) {
+    if (n % 256 != 0) { // C unaligned
+        if ((m >= 4096 && n >= 4096) || (m >= 2048 && n >= 8192)) {
+            params.m1Factor = 1;
+            params.n1Factor = 12;
+            params.swizzleOffset = 12;
+            params.swizzleDirection = 0;
+            SetTile(params, m1, n1, k1, m0, n0, k0);
+            GetPaddingTag(params, platformInfo);
+            params.paddingTagC = 1;
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkForSmallK,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
-        } else {
-            params.tilingKey.SetTilingKey(KernelSerial::SingleCoreSplitkForSmallK,
-                params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+            return true;
         }
-        return true;
+    } else { // C aligned
+        if (m >= 2048 && n >= 65536) {
+            params.m1Factor = 1;
+            params.n1Factor = 12;
+            params.swizzleOffset = 1;
+            params.swizzleDirection = 1;
+            SetTile(params, m1, n1, k1, m0, n0, k0);
+            GetPaddingTag(params, platformInfo);
+            params.paddingTagC = 0;
+            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkForSmallK,
+                params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+            return true;
+        }
     }
 
     return false;
@@ -597,7 +595,7 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
     using HandlerPtr = bool (*)(TilingParams& tilingParams, PlatformInfo& platformInfo);
     HandlerPtr handlers[] = {
         SmallMatmulB16Handler,
-        SingleCoreSplitkForSmallKB16Handler,
+        PaddingSingleCoreSplitkForSmallKB16Handler,
         PaddingMultiCoreSplitkMatmulB16Handler,
         PaddingStreamkMatmulB16Handler,
         PaddingSingleCoreSplitkMatmulB16Handler,

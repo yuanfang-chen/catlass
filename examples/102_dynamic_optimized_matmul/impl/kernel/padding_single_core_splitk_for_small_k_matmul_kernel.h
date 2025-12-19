@@ -53,26 +53,27 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     * Load tiling parameters from global memory (tilingData) to local array tilingParams
     * 
     * tilingData memory layout corresponds to tilingParams as follows:
-    * --------------------------------------------------------------------------------
-    * | Offset | Size | Variable         | Type      | Description                   |
-    * |--------|------|------------------|-----------|-------------------------------|
-    * | 0-7    | 8    | strideA          | uint64_t  | matrix A stride               |
-    * | 8-15   | 8    | strideB          | uint64_t  | matrix B stride               |
-    * | 16-23  | 8    | strideC          | uint64_t  | matrix C stride               |
-    * | 24-27  | 4    | m                | uint32_t  | matrix M dimension            |
-    * | 28-31  | 4    | n                | uint32_t  | matrix N dimension            |
-    * | 32-35  | 4    | k                | uint32_t  | matrix K dimension            |
-    * | 36-37  | 2    | m1               | uint16_t  | l1 mTile(16-bit to save space)|
-    * | 38-39  | 2    | n1               | uint16_t  | l1 nTile(16-bit to save space)|
-    * | 40-41  | 2    | k1               | uint16_t  | l1 kTile(16-bit to save space)|
-    * | 42-42  | 1    | swizzleOffset    | uint8_t   | swizzle offset                |
-    * | 43-43  | 1    | swizzleDirection | uint8_t   | swizzle direction             |
-    * | 44-45  | 2    | splitkFactor     | uint16_t  | splitk factor                 |
-    * | 46-47  | 2    | m0               | uint16_t  | l0 mTile(16-bit to save space)|
-    * | 48-49  | 2    | n0               | uint16_t  | l0 nTile(16-bit to save space)|
-    * | 50-51  | 2    | k0               | uint16_t  | l0 kTile(16-bit to save space)|
-    * | 52-55  | 4    | (reserved)       | -         | unused                        |
-    * --------------------------------------------------------------------------------
+    * ----------------------------------------------------------------------------------------------------
+    * | Offset | Size | Variable         | Type      | Description                                       |
+    * |--------|------|------------------|-----------|---------------------------------------------------|
+    * | 0-7    | 8    | strideA          | uint64_t  | matrix A stride                                   |
+    * | 8-15   | 8    | strideB          | uint64_t  | matrix B stride                                   |
+    * | 16-23  | 8    | strideC          | uint64_t  | matrix C stride                                   |
+    * | 24-27  | 4    | m                | uint32_t  | matrix M dimension                                |
+    * | 28-31  | 4    | n                | uint32_t  | matrix N dimension                                |
+    * | 32-35  | 4    | k                | uint32_t  | matrix K dimension                                |
+    * | 36-37  | 2    | m1               | uint16_t  | l1 mTile(16-bit to save space)                    |
+    * | 38-39  | 2    | n1               | uint16_t  | l1 nTile(16-bit to save space)                    |
+    * | 40-41  | 2    | k1               | uint16_t  | l1 kTile(16-bit to save space)                    |
+    * | 42-42  | 1    | swizzleOffset    | uint8_t   | swizzle offset                                    |
+    * | 43-43  | 1    | swizzleDirection | uint8_t   | swizzle direction                                 |
+    * | 44-45  | 2    | splitkFactor     | uint16_t  | splitk factor                                     |
+    * | 46-47  | 2    | m0               | uint16_t  | l0 mTile(16-bit to save space)                    |
+    * | 48-49  | 2    | n0               | uint16_t  | l0 nTile(16-bit to save space)                    |
+    * | 50-51  | 2    | k0               | uint16_t  | l0 kTile(16-bit to save space)                    |
+    * | 52-53  | 2    | m1Factor         | uint16_t  | (m1*m1Factor, n1*n1Factor) is for C block swizzle |
+    * | 54-55  | 2    | n1Factor         | uint16_t  | (m1*m1Factor, n1*n1Factor) is for C block swizzle |
+    * ----------------------------------------------------------------------------------------------------
     */
 
     // This kernel only needs to read TILING_PARAMS_BYTES bytes of data.
@@ -93,6 +94,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     uint32_t m1 = static_cast<uint32_t>(tiling->m1);
     uint32_t n1 = static_cast<uint32_t>(tiling->n1);
     uint32_t k1 = static_cast<uint32_t>(tiling->k1);
+    uint32_t m1Factor = static_cast<uint32_t>(tiling->m1Factor);
+    uint32_t n1Factor = static_cast<uint32_t>(tiling->n1Factor);
 
     uint32_t swizzleOffset = static_cast<uint32_t>(tiling->swizzleOffset);
     uint32_t swizzleDirection = static_cast<uint32_t>(tiling->swizzleDirection);
@@ -124,9 +127,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     using TileCopy = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
     using BlockEpilogue = void;
-    if ((swizzleDirection == 0 && swizzleOffset > 1) || (swizzleDirection == 1 && swizzleOffset == 1)) {
-        // reuseL1B
-        // when swizzleDirection=1 swizzleOffset=1 equals to swizzleDirection=0, swizzleOffset=CeilDiv(m, m1)
+    if (m1Factor > n1Factor) {
         constexpr uint32_t l1AStages = 2;
         constexpr uint32_t l1BStages = 1;
         using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicSingleCoreSplitk<
@@ -134,18 +135,17 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         using BlockMmad = Catlass::Gemm::Block::BlockMmad<
             DispatchPolicy, void, void, AType, BType, CType, void, TileCopy>;
 
-        using BlockScheduler = typename Catlass::Gemm::Block::DynamicSingleCoreSplitkGemmIdentityBlockSwizzle;
+        using BlockScheduler = typename Catlass::Gemm::Block::DynamicGemmIdentityBlockSwizzle;
+
         // kernel level
         using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingSingleCoreSplitkForSmallKMatmul<
             PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingC>;
         typename MatmulKernel::Params params{problemShape, l1TileShape, l0TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC,
-            gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection};
+            gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection, m1Factor, n1Factor};
         // call a kernel
         MatmulKernel matmul;
         matmul(params, resource);
-    } else if ((swizzleDirection == 0 && swizzleOffset == 1) || (swizzleDirection == 1 && swizzleOffset > 1)) {
-        // reuseL1A
-        // when swizzleDirection=0 swizzleOffset=1 equals to swizzleDirection=1, swizzleOffset=CeilDiv(n, n1)
+    } else {
         constexpr uint32_t l1AStages = 1;
         constexpr uint32_t l1BStages = 2;
         using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicSingleCoreSplitk<
@@ -153,12 +153,12 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         using BlockMmad = Catlass::Gemm::Block::BlockMmad<
             DispatchPolicy, void, void, AType, BType, CType, void, TileCopy>;
 
-        using BlockScheduler = typename Catlass::Gemm::Block::DynamicSingleCoreSplitkGemmIdentityBlockSwizzle;
+        using BlockScheduler = typename Catlass::Gemm::Block::DynamicGemmIdentityBlockSwizzle;
         // kernel level
         using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingSingleCoreSplitkForSmallKMatmul<
             PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingC>;
         typename MatmulKernel::Params params{problemShape, l1TileShape, l0TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC,
-            gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection};
+            gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection, m1Factor, n1Factor};
         // call a kernel
         MatmulKernel matmul;
         matmul(params, resource);
@@ -225,6 +225,8 @@ size_t PaddingSingleCoreSplitkForSmallKMatmulKernelGetWorkspaceSize(TilingParams
     uint32_t m1 = static_cast<uint32_t>(tilingParams.m1);
     uint32_t n1 = static_cast<uint32_t>(tilingParams.n1);
     uint32_t k1 = static_cast<uint32_t>(tilingParams.k1);
+    uint32_t m1Factor = static_cast<uint32_t>(tilingParams.m1Factor);
+    uint32_t n1Factor = static_cast<uint32_t>(tilingParams.n1Factor);
     size_t sizeWA = 0, sizeWB = 0, sizeWC = 0;
     if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
@@ -245,7 +247,8 @@ size_t PaddingSingleCoreSplitkForSmallKMatmulKernelGetWorkspaceSize(TilingParams
     }
 
     if constexpr (paddingTagC == PaddingTag::PADDING_ND) {
-        sizeWC = RemovePaddingC::Padding::GetWorkspaceSize(m, n, 512 / sizeof(ElementC));
+        sizeWC = (m1 * m1Factor) * RoundUp(n1 * n1Factor, 512 / sizeof(ElementC)) * 2 * tilingParams.blockDim
+            * sizeof(ElementC);
     }
     return sizeWA + sizeWB + sizeWC;
 }
