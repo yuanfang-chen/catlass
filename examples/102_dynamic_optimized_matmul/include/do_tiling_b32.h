@@ -16,10 +16,6 @@
 
 using BlockInfoTuple = std::tuple<uint32_t, uint32_t, uint32_t>;
 
-// 定义编译时常量
-constexpr uint32_t B32_M1TILE = 128;
-constexpr uint32_t B32_N1TILE = 256;
-constexpr uint32_t B32_K1TILE = 128;
 constexpr uint32_t TILE_INCREMENT = 16;
 constexpr uint32_t STRIDE_LIMIT = 65536;
 constexpr uint32_t MIN_TILE_EXP1 = 32;
