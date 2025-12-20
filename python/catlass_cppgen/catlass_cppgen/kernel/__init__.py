@@ -1,0 +1,1 @@
+from catlass_cppgen.kernel.kernel_base import KernelBase
