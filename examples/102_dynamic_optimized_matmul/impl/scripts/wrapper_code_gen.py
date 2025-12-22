@@ -29,16 +29,14 @@ if __name__ == "__main__":
     kernel_info = {}
 
     os.makedirs(Config.WRAPPER_CODE_PATH, exist_ok=True)
-
     for Dtype in ["half", "float"]:
         CommonMatmulTemplate.gen_code(Dtype, kernel_info)
         SmallMatmulTemplate.gen_code(Dtype, kernel_info)
         PaddingCommonMatmulTemplate.gen_code(Dtype, kernel_info)
         PaddingMultiCoreSplitkMatmulTemplate.gen_code(Dtype, kernel_info)
         PaddingStreamkMatmulTemplate.gen_code(Dtype, kernel_info)
-        # SingleCoreSplitkForSmallKMatmulTemplate.gen_code(Dtype, kernel_info)
-        # PaddingSingleCoreSplitkForSmallKMatmulTemplate.gen_code(Dtype, kernel_info)
-        # PaddingSingleCoreSplitkKLoopOuterMatmulTemplate.gen_code(Dtype, kernel_info)
-        # PaddingSingleCoreSplitkKLoopMiddleMatmulTemplate.gen_code(Dtype, kernel_info)
-
+        SingleCoreSplitkForSmallKMatmulTemplate.gen_code(Dtype, kernel_info)
+        PaddingSingleCoreSplitkForSmallKMatmulTemplate.gen_code(Dtype, kernel_info)
+        PaddingSingleCoreSplitkKLoopOuterMatmulTemplate.gen_code(Dtype, kernel_info)
+        PaddingSingleCoreSplitkKLoopMiddleMatmulTemplate.gen_code(Dtype, kernel_info)
     LaunchMapTemplate.gen_code(kernel_info)
