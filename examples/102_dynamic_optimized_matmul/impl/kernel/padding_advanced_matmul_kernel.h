@@ -19,7 +19,7 @@
 #include "catlass/layout/layout.hpp"
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/gemm/block/block_swizzle.hpp"
-#include "catlass/gemm/kernel/dynamic_padding_common_matmul.hpp"
+#include "catlass/gemm/kernel/dynamic_padding_advanced_matmul.hpp"
 #include "catlass/gemm/gemm_type.hpp"
 
 using PaddingTag = Catlass::Gemm::Kernel::PaddingTag;
@@ -124,7 +124,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     using BlockScheduler = typename Catlass::Gemm::Block::DynamicGemmIdentityBlockSwizzle;
     // kernel level
-    using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingCommonMatmul<
+    using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingAdvancedMatmul<
         PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingC>;
     typename MatmulKernel::Params params{problemShape, l1TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC, 
         gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection, m1Factor, n1Factor};
