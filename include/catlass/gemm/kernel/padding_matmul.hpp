@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #ifndef CATLASS_GEMM_KERNEL_PADDING_MATMUL_HPP
 #define CATLASS_GEMM_KERNEL_PADDING_MATMUL_HPP
@@ -755,6 +755,19 @@ struct PaddingBuilder<PaddingTag::PADDING_BLOCK_ND, ArchTag, Element, LayoutIn, 
     >;
 };
 
+template <class ArchTag, class Element, class LayoutIn, uint32_t COMPUTE_LENGTH>
+struct PaddingBuilder<PaddingTag::PADDING_NZ, ArchTag, Element, LayoutIn, COMPUTE_LENGTH> {
+    using LayoutAfterPadding = std::conditional_t<std::is_same_v<LayoutIn, layout::RowMajor>,
+        layout::zN, layout::nZ>;
+    using Padding = std::conditional_t<
+        (COMPUTE_LENGTH > 0),
+        Catlass::Gemm::Kernel::PaddingMatrixNZ<ArchTag, Element, LayoutIn, LayoutAfterPadding, COMPUTE_LENGTH>,
+        Catlass::Gemm::Kernel::PaddingMatrixNZ<
+            ArchTag, Element, LayoutIn, LayoutAfterPadding, 48 * 1024 / sizeof(Element)>
+    >;
+};
+
+
 template<
     PaddingTag paddingTag_,
     class ArchTag_,
@@ -832,13 +845,19 @@ public:
     CATLASS_DEVICE
     void operator()(AscendC::GlobalTensor<ElementOut> const &dst,
                     AscendC::GlobalTensor<ElementIn> const &src,
-                    Layout const &layoutDst, Layout const &layoutSrc)
+                    Layout const &layoutDst, Layout const &layoutSrc, bool useSingleCore = false)
     {
         ComputeLayout computeLayoutSrc = GetPaddingComputeLayout(layoutSrc);
         ComputeLayout computeLayoutDst = GetPaddingComputeLayout(layoutDst);
 
-        uint32_t aivNum = AscendC::GetBlockNum() * AscendC::GetSubBlockNum();
-        uint32_t aivId = AscendC::GetBlockIdx();
+        uint32_t aivNum, aivId;
+        if (useSingleCore) {
+            aivNum = AscendC::GetSubBlockNum();
+            aivId = AscendC::GetSubBlockIdx();
+        } else {
+            aivNum = AscendC::GetBlockNum() * AscendC::GetSubBlockNum();
+            aivId = AscendC::GetBlockIdx();
+        }
 
         // Each line is a tile.
         uint32_t tilesNum = computeLayoutSrc.shape(0);
@@ -975,17 +994,6 @@ private:
         std::is_same_v<LayoutIn, layout::ColumnMajor>, "Unsported layout for RemovePaddingNDAndCast!");
 };
 
-template <class ArchTag, class Element, class LayoutIn, uint32_t COMPUTE_LENGTH>
-struct PaddingBuilder<PaddingTag::PADDING_NZ, ArchTag, Element, LayoutIn, COMPUTE_LENGTH> {
-    using LayoutAfterPadding = std::conditional_t<std::is_same_v<LayoutIn, layout::RowMajor>,
-        layout::zN, layout::nZ>;
-    using Padding = std::conditional_t<
-        (COMPUTE_LENGTH > 0),
-        Catlass::Gemm::Kernel::PaddingMatrixNZ<ArchTag, Element, LayoutIn, LayoutAfterPadding, COMPUTE_LENGTH>,
-        Catlass::Gemm::Kernel::PaddingMatrixNZ<
-            ArchTag, Element, LayoutIn, LayoutAfterPadding, 48 * 1024 / sizeof(Element)>
-    >;
-};
 
 template <
     class BlockMmad_,
