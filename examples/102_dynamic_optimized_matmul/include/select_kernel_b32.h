@@ -12,6 +12,7 @@
 #define SELECT_KERNEL_FLOAT_H
 
 #include "platform_info.h"
+#include "launch_map.h"
 #include <limits>
 
 double GetBandwidthB32(uint32_t nValue, uint32_t dValue, uint32_t srcDValue, double& MAX_BANDWIDTH_AIC) {
@@ -270,7 +271,6 @@ void GetPaddingTagB32(TilingParams& tilingParams, PlatformInfo& platformInfo) {
 }
 
 bool SmallMatmulB32Handler(TilingParams& params, PlatformInfo& platformInfo) {
-    uint8_t kernelSerial = 1;
     GetPaddingTagB32(params, platformInfo);
 
     if (static_cast<PaddingTag>(params.paddingTagA) == PaddingTag::PADDING_NONE
@@ -279,7 +279,8 @@ bool SmallMatmulB32Handler(TilingParams& params, PlatformInfo& platformInfo) {
 
         uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
         if (taskBlocks <= platformInfo.coreNum && params.k <= params.k1) {
-            params.tilingKey.SetTilingKey(kernelSerial, params.layoutTagA, params.layoutTagB, 0, 0, 0, 0, 1);
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::Small),
+                params.layoutTagA, params.layoutTagB, 0, 0, 0, 0, 1);
             return true;
         }
     }
@@ -287,9 +288,8 @@ bool SmallMatmulB32Handler(TilingParams& params, PlatformInfo& platformInfo) {
 }
 
 bool PaddingCommonMatmulB32Handler(TilingParams& params, PlatformInfo& platformInfo) {
-    uint8_t kernelSerial = 2;
     if (params.paddingTagA || params.paddingTagB || params.paddingTagC) {
-        params.tilingKey.SetTilingKey(kernelSerial,
+        params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingCommon),
             params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
         return true;
     }
@@ -297,12 +297,12 @@ bool PaddingCommonMatmulB32Handler(TilingParams& params, PlatformInfo& platformI
 }
 
 bool CommonMatmulB32Handler(TilingParams& params, PlatformInfo& platformInfo) {
-    uint8_t kernelSerial = 0;
     uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
     params.blockDim = taskBlocks > platformInfo.coreNum ? platformInfo.coreNum : taskBlocks;
 
     // kernelSerial, layoutTagA, layoutTagB, layoutTagC, paddingTagA, paddingTagB, paddingTagC, dtype(defalut 0).
-    params.tilingKey.SetTilingKey(kernelSerial, params.layoutTagA, params.layoutTagB, 0, 0, 0, 0, 1);
+    params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::Common),
+        params.layoutTagA, params.layoutTagB, 0, 0, 0, 0, 1);
     return true;
 }
 
@@ -346,10 +346,10 @@ bool PaddingMultiCoreSplitkMatmulB32Handler(TilingParams& params, PlatformInfo& 
         params.m1 = m1t;
         params.n1 = n1t;
         params.k1 = k1t;
-        uint8_t kernelSerial = 3;
         GetPaddingTagB32(params, platformInfo);
         params.tilingKey.SetTilingKey(
-            kernelSerial, params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0, 1);
+            static_cast<uint8_t>(KernelSerial::PaddingMultiCoreSplitk),
+                params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0, 1);
         return true;
     }
     return false;
@@ -360,7 +360,8 @@ bool ExMemLimitFallbackB32Handler(TilingParams &params, TilingKey &tilingKey)
     params.paddingTagA = 0;
     params.paddingTagB = 0;
     // Set to CommonMatmul Now
-    tilingKey.SetTilingKey(0, params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0, 1);
+    tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::Common),
+        params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0, 1);
     return true;
 }
 
@@ -392,7 +393,7 @@ bool PaddingSingleCoreSplitkForSmallKB32Handler(TilingParams &params, PlatformIn
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTagB32(params, platformInfo);
             params.paddingTagC = 1;
-            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkForSmallK,
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkForSmallK),
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
             return true;
         }
@@ -405,7 +406,7 @@ bool PaddingSingleCoreSplitkForSmallKB32Handler(TilingParams &params, PlatformIn
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTagB32(params, platformInfo);
             params.paddingTagC = 0;
-            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkForSmallK,
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkForSmallK),
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
             return true;
         }
@@ -450,7 +451,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             params.m1Factor = 1, params.n1Factor = 12; // TODO: load to be balenced
             params.swizzleOffset = 1, params.swizzleDirection = 1; // logic block swizzle direction 0
             params.paddingTagC = 0; // k loop middle version specified 0
-            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle),
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
             return true;
         } else {
@@ -458,7 +459,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             GetPaddingTagB32(params, platformInfo);
             params.swizzleOffset = 12, params.swizzleDirection = 1;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkKLoopOuter),
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
             return true;
         }
@@ -476,7 +477,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             params.m1Factor = 1, params.n1Factor = factor;
             params.swizzleOffset = 1, params.swizzleDirection = 1; // logic block swizzle direction 0
             params.paddingTagC = 0; // k loop middle version specified 0
-            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle),
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
             return true;
         } else {
@@ -484,7 +485,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             GetPaddingTagB32(params, platformInfo);
             params.swizzleOffset = 12, params.swizzleDirection = 1;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkKLoopOuter),
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
             return true;
         }
@@ -515,7 +516,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             params.m1Factor = 12, params.n1Factor = 1; // TODO: load to be balenced
             params.swizzleOffset = 1, params.swizzleDirection = 0;
             params.paddingTagC = 0; // k loop middle version specified 0
-            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle),
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
             return true;
         } else {
@@ -523,7 +524,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             GetPaddingTagB32(params, platformInfo);
             params.swizzleOffset = 12, params.swizzleDirection = 0;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkKLoopOuter),
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
             return true;
         }
@@ -541,7 +542,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             params.m1Factor = factor, params.n1Factor = 1; // load to be balenced
             params.swizzleOffset = 1, params.swizzleDirection = 0; // logic block swizzle direction 1
             params.paddingTagC = 0; // k loop middle version specified 0
-            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle),
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
             return true;
         } else if (blocks >= 8*platformInfo.coreNum) {
@@ -549,7 +550,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             GetPaddingTagB32(params, platformInfo);
             params.swizzleOffset = 12, params.swizzleDirection = 0;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
+            params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkKLoopOuter),
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
             return true;
         }
@@ -580,9 +581,8 @@ bool PaddingStreamkMatmulB32Handler(TilingParams& params, PlatformInfo& platform
         params.n1 = n1t;
         params.k1 = k1t;
         GetPaddingTagB32(params, platformInfo);
-        uint8_t kernelSerial = 4;
-        params.tilingKey.SetTilingKey(
-            kernelSerial, params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0, 1);
+        params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingStreamk),
+            params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0, 1);
         return true;
     }
     return false;
