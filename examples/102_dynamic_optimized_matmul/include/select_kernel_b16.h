@@ -292,6 +292,24 @@ bool SmallMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
     return false;
 }
 
+bool PaddingAdvancedMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
+{
+    uint8_t kernelSerial = 10;
+    if (static_cast<size_t>(m) * n > 2048 * 2048 && n > 256 && (n % 128 != 0)) {
+        size_t totalDataSize = static_cast<size_t>(m) * k * CeilDiv(n, n1) * 2
+            + static_cast<size_t>(k) * n * CeilDiv(m, m1) * 2 + static_cast<size_t>(m) * n * 2;
+        double ratio = (static_cast<size_t>(m) * k * CeilDiv(n, params.n1) + static_cast<size_t>(k) * n * CeilDiv(m, params.m1)) / (static_cast<size_t>(m) * n);
+        if (totalDataSize >= 192 * 1024 * 1024 && ratio < 10) { // L2 cache size
+            params.n1Factor = 12;
+            paddingTagC = PaddingTag::PADDING_ND;
+            params.tilingKey.SetTilingKey(kernelSerial, 
+                params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC); 
+            return true;
+        }
+    }
+    return false;
+}
+
 bool PaddingCommonMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
     uint8_t kernelSerial = 2;
