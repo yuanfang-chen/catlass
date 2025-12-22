@@ -1,51 +1,180 @@
-# W4A8_Matmul Example Readme
+# W4A8Matmul Example Readme
+
+## 功能说明
+
+- 算子功能：演示权重量化 4bit、激活 8bit 的矩阵乘，B 在执行时从 int4 解码为 int8，再按标量系数完成反量化后与 A 做 GEMM，输出 FP16。
+- 计算公式：
+  $$
+    B' = \text{deqScalar} \times B_{\text{int8}}^{(\text{decode int4})},\quad
+    C_{m,n} = \sum_{k} A^{(\text{int8})}_{m,k} \times B'_{k,n}
+  $$
+
+## 参数说明
+
+### 运行参数
+<table class="tg" style="undefined;table-layout: fixed; width: 520px"><colgroup>
+<col style="width: 120px">
+<col style="width: 220px">
+<col style="width: 180px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">参数名</th>
+    <th class="tg-0pky">描述</th>
+    <th class="tg-0pky">约束</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>m</code></td>
+    <td class="tg-0pky">矩阵 A 的行数</td>
+    <td class="tg-0pky">-</td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>n</code></td>
+    <td class="tg-0pky">矩阵 B 的列数</td>
+    <td class="tg-0pky">建议为偶数，便于 int4 打包</td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>k</code></td>
+    <td class="tg-0pky">矩阵 A 的列数（矩阵 B 的行数）</td>
+    <td class="tg-0pky">建议为偶数，便于 int4 打包</td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>deviceId</code></td>
+    <td class="tg-0pky">NPU 卡 ID（默认 0）</td>
+    <td class="tg-0pky">在设备的 NPU 有效范围内</td>
+  </tr>
+</tbody>
+</table>
+
+### 模板参数
+<table class="tg" style="undefined;table-layout: fixed; width: 620px"><colgroup>
+<col style="width: 150px">
+<col style="width: 200px">
+<col style="width: 270px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">描述</th>
+    <th class="tg-0pky">有效范围</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky">矩阵 A 类型</td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementPrologueB</code></td>
+    <td class="tg-0pky">B 的 4bit 存储类型</td>
+    <td class="tg-0pky"><code>AscendC::int4b_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky">解码后的 B 计算类型</td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky">输出类型</td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutA</code></td>
+    <td class="tg-0pky">矩阵 A 排布</td>
+    <td class="tg-0pky"><code>layout::RowMajor</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutPrologueB</code></td>
+    <td class="tg-0pky">B 的量化数据排布</td>
+    <td class="tg-0pky"><code>layout::RowMajor</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutB</code></td>
+    <td class="tg-0pky">解码后的 B 排布</td>
+    <td class="tg-0pky"><code>layout::RowMajor</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutC</code></td>
+    <td class="tg-0pky">输出排布</td>
+    <td class="tg-0pky"><code>layout::RowMajor</code></td>
+  </tr>
+</tbody>
+</table>
+
+参数类型映射表:
+
+<table class="tg" style="undefined;table-layout: fixed; width: 560px"><colgroup>
+<col style="width: 200px">
+<col style="width: 160px">
+<col style="width: 200px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">场景</th>
+    <th class="tg-0pky">类型取值</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky">激活量化</td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementPrologueB</code></td>
+    <td class="tg-0pky">权重量化</td>
+    <td class="tg-0pky"><code>AscendC::int4b_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky">解码后</td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky">输出</td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+  </tr>
+</tbody>
+</table>
+
+## 约束说明
+
+- 仅支持非转置场景；权重/激活维度建议为偶数以避免 int4 打包填充。
+- 数据需由 <code>gen_data.py</code> 生成，输入文件 <code>inputA.dat</code>（int8）、<code>inputB.dat</code>（int4 打包）以及 <code>expected.dat</code> 必须与运行形状匹配。
+
 ## 代码组织
 ```
 ├── 32_w4a8_matmul
-│   ├── CMakeLists.txt # CMake编译文件
-│   ├── gen_data.py
-│   ├── w4a8.cpp 
-│   └── README.md
+│   ├── CMakeLists.txt   # CMake 编译文件
+│   ├── README.md
+│   ├── gen_data.py      # 数据生成脚本
+│   └── w4a8.cpp         # 主程序
 ```
-## 功能介绍
-- 提供了W4A8量化模式下的matmul实现
-- A矩阵int8类型，B矩阵int4类型，对B矩阵cast成int8后，矩阵乘法结果int32，通过per tensor量化为half类型输出
+
 ## 使用示例
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)   
-
-- 接下来，先执行`gen_data.py`，生成测试样例，测试用例需要从命令行输入, 执行该命令后会在当前路径下生成data目录，包含算子的输入数据和用于精度验证的golden数据。   
-- 然后执行算子，这里要注意的是执行算子的输入shape和上面第一步生成数据的shape一致。
-
-以下是一个完整的shell脚本示例（在样例目录`./examples/32_w4a8_matmul`下执行）
+1. 生成测试数据（在样例目录执行）。
 ```
-m=860
-k=5712
-n=4535
-device=0
+python3 gen_data.py 256 512 1024
+```
+• 256：m 轴  
+• 512：n 轴  
+• 1024：k 轴
 
-function build() {
-    rm -rf ../../build
-    rm -rf ../../output
-    bash ../../scripts/build.sh 32_w4a8_matmul
-}
-
-function gen_data() {
-    python3 gen_data.py $m $n $k
-    echo "Data gen finished"
-}
-
-function run_kernel {
-    echo 'Case: m=' $m ' k=' $k ' n=' $n
-    cd ../../output/bin/
-    ./32_w4a8_matmul $m $n $k $device
-}
-
-build
-gen_data
-run_kernel
+2. 编译样例代码。
+```
+bash scripts/build.sh 32_w4a8_matmul
 ```
 
-执行结果如下，说明精度比对成功。
+3. 运行算子。
+```
+cd output/bin
+./32_w4a8_matmul 256 512 1024 0
+```
+
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```
