@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #ifndef PADDING_COMMON_MATMUL_KERNEL_H
 #define PADDING_COMMON_MATMUL_KERNEL_H
@@ -53,28 +53,26 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     * Load tiling parameters from global memory (tilingData) to local array tilingParams
     * 
     * tilingData memory layout corresponds to tilingParams as follows:
-    * ----------------------------------------------------------------------------------------------------
-    * | Offset | Size | Variable         | Type      | Description                                       |
-    * |--------|------|------------------|-----------|---------------------------------------------------|
-    * | 0-7    | 8    | strideA          | uint64_t  | matrix A stride                                   |
-    * | 8-15   | 8    | strideB          | uint64_t  | matrix B stride                                   |
-    * | 16-23  | 8    | strideC          | uint64_t  | matrix C stride                                   |
-    * | 24-27  | 4    | m                | uint32_t  | matrix M dimension                                |
-    * | 28-31  | 4    | n                | uint32_t  | matrix N dimension                                |
-    * | 32-35  | 4    | k                | uint32_t  | matrix K dimension                                |
-    * | 36-37  | 2    | m1               | uint16_t  | l1 mTile(16-bit to save space)                    |
-    * | 38-39  | 2    | n1               | uint16_t  | l1 nTile(16-bit to save space)                    |
-    * | 40-41  | 2    | k1               | uint16_t  | l1 kTile(16-bit to save space)                    |
-    * | 42-42  | 1    | swizzleOffset    | uint8_t   | swizzle offset                                    |
-    * | 43-43  | 1    | swizzleDirection | uint8_t   | swizzle direction                                 |
-    * | 44-45  | 2    | m1Factor         | uint16_t  | (m1*m1Factor, n1*n1Factor) is for C block swizzle |
-    * | 46-47  | 2    | n1Factor         | uint16_t  | (m1*m1Factor, n1*n1Factor) is for C block swizzle |
-    * | 44-47  | 4    | (reserved)       | -         | unused                                            |
-    * ---------------------------------------------------------------------------------------------------
+    * --------------------------------------------------------------------------------
+    * | Offset | Size | Variable         | Type      | Description                   |
+    * |--------|------|------------------|-----------|-------------------------------|
+    * | 0-7    | 8    | strideA          | uint64_t  | matrix A stride               |
+    * | 8-15   | 8    | strideB          | uint64_t  | matrix B stride               |
+    * | 16-23  | 8    | strideC          | uint64_t  | matrix C stride               |
+    * | 24-27  | 4    | m                | uint32_t  | matrix M dimension            |
+    * | 28-31  | 4    | n                | uint32_t  | matrix N dimension            |
+    * | 32-35  | 4    | k                | uint32_t  | matrix K dimension            |
+    * | 36-37  | 2    | m1               | uint16_t  | l1 mTile(16-bit to save space)|
+    * | 38-39  | 2    | n1               | uint16_t  | l1 nTile(16-bit to save space)|
+    * | 40-41  | 2    | k1               | uint16_t  | l1 kTile(16-bit to save space)|
+    * | 42-42  | 1    | swizzleOffset    | uint8_t   | swizzle offset                |
+    * | 43-43  | 1    | swizzleDirection | uint8_t   | swizzle direction             |
+    * | 44-47  | 4    | (reserved)       | -         | unused                        |
+    * --------------------------------------------------------------------------------
     */
 
     // This kernel only needs to read TILING_PARAMS_BYTES bytes of data.
-    constexpr uint32_t TILING_PARAMS_BYTES = 56;
+    constexpr uint32_t TILING_PARAMS_BYTES = 48;
     uint8_t tilingParams[TILING_PARAMS_BYTES];
     ReadTilingParams(tilingParams, tilingData, TILING_PARAMS_BYTES);
     // The byte size of the TilingParams structure may exceed TILING_PARAMS_BYTES. 
@@ -91,8 +89,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     uint32_t m1 = static_cast<uint32_t>(tiling->m1);
     uint32_t n1 = static_cast<uint32_t>(tiling->n1);
     uint32_t k1 = static_cast<uint32_t>(tiling->k1);
-    uint32_t m1Factor = static_cast<uint32_t>(tiling->m1Factor);
-    uint32_t n1Factor = static_cast<uint32_t>(tiling->n1Factor);
 
     uint32_t swizzleOffset = static_cast<uint32_t>(tiling->swizzleOffset);
     uint32_t swizzleDirection = static_cast<uint32_t>(tiling->swizzleDirection);
@@ -127,7 +123,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingCommonMatmul<
         PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingC>;
     typename MatmulKernel::Params params{problemShape, l1TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC, 
-        gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection, m1Factor, n1Factor};
+        gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection};
     // call a kernel
     MatmulKernel matmul;
     matmul(params, resource);
@@ -193,8 +189,6 @@ size_t PaddingCommonMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
     uint32_t m1 = static_cast<uint32_t>(tilingParams.m1);
     uint32_t n1 = static_cast<uint32_t>(tilingParams.n1);
     uint32_t k1 = static_cast<uint32_t>(tilingParams.k1);
-    uint32_t m1Factor = static_cast<uint32_t>(tilingParams.m1Factor);
-    uint32_t n1Factor = static_cast<uint32_t>(tilingParams.n1Factor);
     size_t sizeWA = 0, sizeWB = 0, sizeWC = 0;
     if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
@@ -215,9 +209,7 @@ size_t PaddingCommonMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
     }
 
     if constexpr (paddingTagC == PaddingTag::PADDING_ND) {
-        size_t minWorkspaceSize = 2 * 1024 * 1024; // 2M
-        sizeWC = static_cast<size_t>(m1) * n1 * m1Factor * n1Factor * tilingParams.blockDim * sizeof(ElementC) * 4;
-        sizeWC = (sizeWC < minWorkspaceSize) ? minWorkspaceSize : sizeWC;
+        sizeWC = RemovePaddingC::Padding::GetWorkspaceSize(m, n, 512 / sizeof(ElementC));
     }
     return sizeWA + sizeWB + sizeWC;
 }
