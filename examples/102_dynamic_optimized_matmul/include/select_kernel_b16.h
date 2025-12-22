@@ -304,7 +304,7 @@ bool PaddingAdvancedMatmulB16Handler(TilingParams &params, PlatformInfo& platfor
         double ratio = (static_cast<size_t>(m) * k * CeilDiv(n, params.n1) + static_cast<size_t>(k) * n * CeilDiv(m, params.m1)) / (static_cast<size_t>(m) * n);
         if (totalDataSize >= 192 * 1024 * 1024 && ratio < 10) { // L2 cache size
             params.n1Factor = 12;
-            params.paddingTagC = PaddingTag::PADDING_ND;
+            params.paddingTagC =  static_cast<uint8_t>(PaddingTag::PADDING_ND);
             params.tilingKey.SetTilingKey(kernelSerial, 
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC); 
             return true;
