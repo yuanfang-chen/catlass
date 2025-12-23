@@ -44,6 +44,7 @@ if(NOT DEFINED NPU_MODEL or NPU_MODEL STREQUAL "")
     if(NPU_MODEL STREQUAL "")
         message(FATAL_ERROR "Failed to determine NPU_MODEL. Please set NPU_MODEL manually by -DNPU_MODEL=Ascendxxxyy.")
     endif()
+endif()
 message("NPU MODEL: ${NPU_MODEL}")
 
 if(DEFINED ENABLE_SIMULATOR AND ENABLE_SIMULATOR)
