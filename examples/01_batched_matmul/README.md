@@ -2,12 +2,12 @@
 
 ## 功能说明
 
-- 算子功能：对一批矩阵执行批量矩阵乘法，计算每个批次的 \(C_i = A_i \times B_i\)。
+- 算子功能：在同一批次中完成多组矩阵乘法计算，依次求解 \(C_i = A_i \times B_i\)。
 - 计算公式：
   $$
     C_i = A_i \times B_i \quad (i = 0, 1, ..., \text{problemCount}-1)
   $$
-  其中 \(A_i\) 和 \(B_i\) 均支持按批次独立存储，输出 \(C_i\) 保持与输入批次一致。
+  其中 \(A_i\)、\(B_i\) 与输出 \(C_i\) 分别对应每个批次的输入与结果。
 
 ## 参数说明
 
@@ -27,7 +27,7 @@
   <tr>
     <td class="tg-0pky"><code>problemCount</code></td>
     <td class="tg-0pky">批次数量（每个批次一组矩阵乘）</td>
-    <td class="tg-0pky">大于0的整数</td>
+    <td class="tg-0pky">-</td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>m</code></td>
@@ -69,17 +69,17 @@
   <tr>
     <td class="tg-0pky"><code>ElementA</code></td>
     <td class="tg-0pky">矩阵A的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code> | <code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementB</code></td>
     <td class="tg-0pky">矩阵B的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code> | <code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementC</code></td>
     <td class="tg-0pky">输出矩阵的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>int32_t</code> | <code>fp16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutA</code></td>
@@ -99,57 +99,49 @@
 </tbody>
 </table>
 
-参数类型映射表:
+参数类型映射表（仅展示Element类型）:
 
-<table class="tg" style="undefined;table-layout: fixed; width: 600px"><colgroup>
-<col style="width: 150px">
-<col style="width: 150px">
-<col style="width: 150px">
-<col style="width: 150px">
+<table class="tg" style="undefined;table-layout: fixed; width: 700px"><colgroup>
+<col style="width: 100px">
+<col style="width: 120px">
+<col style="width: 120px">
+<col style="width: 120px">
+<col style="width: 120px">
+<col style="width: 120px">
 </colgroup>
 <thead>
   <tr>
     <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">默认场景</th>
-    <th class="tg-0pky">可选场景1</th>
-    <th class="tg-0pky">可选场景2</th>
+    <th class="tg-0pky">场景1</th>
+    <th class="tg-0pky">场景2</th>
+    <th class="tg-0pky">场景3</th>
+    <th class="tg-0pky">场景4</th>
+    <th class="tg-0pky">场景5</th>
   </tr></thead>
 <tbody>
   <tr>
     <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
     <td class="tg-0pky"><code>fp16_t</code></td>
     <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
     <td class="tg-0pky"><code>fp16_t</code></td>
     <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>int32_t</code></td>
     <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutA</code></td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-    <td class="tg-0pky"><code>layout::ColumnMajor</code></td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutB</code></td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-    <td class="tg-0pky"><code>layout::ColumnMajor</code></td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutC</code></td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-    <td class="tg-0pky">-</td>
-    <td class="tg-0pky">-</td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
   </tr>
 </tbody>
 </table>
@@ -172,18 +164,18 @@
 bash scripts/build.sh 01_batched_matmul
 ```
 
-2. 切换到可执行文件的编译目录`output/bin`下，执行算子样例程序。批次数和矩阵尺寸从命令行输入。
+2. 切换到可执行文件的编译目录`output/bin`下，执行算子样例程序。测试样例数据随机生成，尺寸从命令行输入。
 ```
 cd output/bin
-./01_batched_matmul 5 256 512 1024 0
+./01_batched_matmul 128 512 1024 2048 0
 ```
-• 5：批次数（problemCount）
+• 128：批次数量（problemCount）
 
-• 256：矩阵m轴
+• 512：矩阵m轴
 
-• 512：n轴
+• 1024：n轴
 
-• 1024：k轴
+• 2048：k轴
 
 • 0：Device ID，可选，默认为0
 

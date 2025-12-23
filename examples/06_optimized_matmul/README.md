@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：使用优化的块调度与访存策略执行矩阵乘法，计算 \(C = A \times B\)。
+- 算子功能：使用优化的调度与访存策略完成矩阵乘法，计算 \(C = A \times B\)。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
@@ -10,7 +10,7 @@
 
 ## 参数说明
 
-### 运行参数
+以下是本样例的运行参数：
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
 <col style="width: 100px">
 <col style="width: 200px">
@@ -46,7 +46,8 @@
 </tbody>
 </table>
 
-### 模板参数
+以下是OptimizedMatmul所涉及的模板参数:
+
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
 <col style="width: 100px">
 <col style="width: 200px">
@@ -62,32 +63,79 @@
   <tr>
     <td class="tg-0pky"><code>ElementA</code></td>
     <td class="tg-0pky">矩阵A的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code> | <code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementB</code></td>
     <td class="tg-0pky">矩阵B的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code> | <code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementC</code></td>
     <td class="tg-0pky">输出矩阵的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>int32_t</code> | <code>fp16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutA</code></td>
     <td class="tg-0pky">矩阵A的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code> | <code>layout::nZ</code> | <code>layout::zN</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutB</code></td>
     <td class="tg-0pky">矩阵B的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code> | <code>layout::nZ</code> | <code>layout::zN</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutC</code></td>
     <td class="tg-0pky">输出矩阵的排布方式</td>
     <td class="tg-0pky"><code>layout::RowMajor</code></td>
+  </tr>
+</tbody>
+</table>
+
+参数类型映射表（仅展示Element类型）:
+
+<table class="tg" style="undefined;table-layout: fixed; width: 700px"><colgroup>
+<col style="width: 100px">
+<col style="width: 120px">
+<col style="width: 120px">
+<col style="width: 120px">
+<col style="width: 120px">
+<col style="width: 120px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">场景1</th>
+    <th class="tg-0pky">场景2</th>
+    <th class="tg-0pky">场景3</th>
+    <th class="tg-0pky">场景4</th>
+    <th class="tg-0pky">场景5</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>int32_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
   </tr>
 </tbody>
 </table>
@@ -110,12 +158,12 @@
 bash scripts/build.sh 06_optimized_matmul
 ```
 
-2. 切换到可执行文件的编译目录`output/bin`下，执行算子样例程序。
+2. 切换到可执行文件的编译目录`output/bin`下，执行算子样例程序。测试样例数据随机生成。
 ```
 cd output/bin
-./06_optimized_matmul 256 512 1024 0
+./06_optimized_matmul 128 512 1024 0
 ```
-• 256：矩阵m轴
+• 128：矩阵m轴
 
 • 512：n轴
 

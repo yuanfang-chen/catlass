@@ -2,15 +2,15 @@
 
 ## 功能说明
 
-- 算子功能：执行<code>int8</code>矩阵乘法并结合缩放完成量化/反量化，输出<code>fp16</code>结果。
+- 算子功能：执行 <code>int8</code> 矩阵乘法并按 token 去量化，输出 <code>fp16</code> 结果。
 - 计算公式：
   $$
-    C = \operatorname{Dequant}(A \times B, \text{scale})
+    C = \operatorname{Dequant}(A \times B, \text{scale}, \text{perTokenScale})
   $$
 
 ## 参数说明
 
-### 运行参数
+以下是本样例的运行参数：
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
 <col style="width: 100px">
 <col style="width: 200px">
@@ -46,10 +46,11 @@
 </tbody>
 </table>
 
-### 模板参数
+以下是QuantMatmul所涉及的模板参数:
+
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
-<col style="width: 120px">
-<col style="width: 180px">
+<col style="width: 100px">
+<col style="width: 200px">
 <col style="width: 200px">
 </colgroup>
 <thead>
@@ -70,41 +71,119 @@
     <td class="tg-0pky"><code>int8_t</code></td>
   </tr>
   <tr>
-    <td class="tg-0pky"><code>ElementAcc</code></td>
-    <td class="tg-0pky">中间累积的数据类型</td>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky">累积与输出前的数据类型</td>
     <td class="tg-0pky"><code>int32_t</code></td>
   </tr>
   <tr>
-    <td class="tg-0pky"><code>ElementOut</code></td>
-    <td class="tg-0pky">最终输出的数据类型</td>
+    <td class="tg-0pky"><code>ElementD</code></td>
+    <td class="tg-0pky">去量化后的输出类型</td>
     <td class="tg-0pky"><code>fp16_t</code></td>
   </tr>
   <tr>
-    <td class="tg-0pky"><code>ScaleType</code></td>
-    <td class="tg-0pky">量化缩放因子的类型与排布</td>
-    <td class="tg-0pky"><code>fp16_t</code> 且 <code>layout::VectorLayout</code></td>
+    <td class="tg-0pky"><code>ElementScale</code></td>
+    <td class="tg-0pky">列方向 scale 的数据类型</td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementPerTokenScale</code></td>
+    <td class="tg-0pky">行方向 per-token scale 的数据类型</td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutA</code></td>
     <td class="tg-0pky">矩阵A的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code> | <code>layout::nZ</code> | <code>layout::zN</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutB</code></td>
     <td class="tg-0pky">矩阵B的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code> | <code>layout::nZ</code> | <code>layout::zN</code></td>
   </tr>
   <tr>
-    <td class="tg-0pky"><code>LayoutC</code></td>
-    <td class="tg-0pky">累积或输出矩阵的排布方式</td>
+    <td class="tg-0pky"><code>LayoutD</code></td>
+    <td class="tg-0pky">输出矩阵的排布方式</td>
     <td class="tg-0pky"><code>layout::RowMajor</code></td>
+  </tr>
+</tbody>
+</table>
+
+参数类型映射表（仅展示Element类型）:
+
+<table class="tg" style="undefined;table-layout: fixed; width: 700px"><colgroup>
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">场景1</th>
+    <th class="tg-0pky">场景2</th>
+    <th class="tg-0pky">场景3</th>
+    <th class="tg-0pky">场景4</th>
+    <th class="tg-0pky">场景5</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky"><code>int32_t</code></td>
+    <td class="tg-0pky"><code>int32_t</code></td>
+    <td class="tg-0pky"><code>int32_t</code></td>
+    <td class="tg-0pky"><code>int32_t</code></td>
+    <td class="tg-0pky"><code>int32_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementD</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementScale</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementPerTokenScale</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
   </tr>
 </tbody>
 </table>
 
 ## 约束说明
 
-- 缩放向量采用 <code>layout::VectorLayout</code>，长度需与相应的矩阵维度匹配。
+### scale 与 perTokenScale 约束
+1. <strong>scale</strong>：长度为 <code>n</code>，与输出列数一致。
+2. <strong>perTokenScale</strong>：长度为 <code>m</code>，按行（token）缩放。
 
 ## 代码组织
 ```

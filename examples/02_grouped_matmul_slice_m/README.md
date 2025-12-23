@@ -2,12 +2,12 @@
 
 ## 功能说明
 
-- 算子功能：对输入按m轴切分的分组矩阵执行矩阵乘法，完成每组 \(C_i = A_i \times B_i\) 计算。
+- 算子功能：按 m 轴切分输入，完成每一组的矩阵乘法计算 \(C_i = A_i \times B_i\)。
 - 计算公式：
   $$
     C_i = A_i \times B_i \quad (i = 0, 1, ..., \text{problemCount}-1)
   $$
-  其中每组的m维长度根据<code>groupList</code>切分，其他维度保持一致。
+  其中每组的 m 维长度由 <code>groupList</code> 决定，n 与 k 维度在各组保持一致。
 
 ## 参数说明
 
@@ -27,7 +27,7 @@
   <tr>
     <td class="tg-0pky"><code>problemCount</code></td>
     <td class="tg-0pky">分组数量</td>
-    <td class="tg-0pky">大于0的整数</td>
+    <td class="tg-0pky">-</td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>m</code></td>
@@ -69,17 +69,17 @@
   <tr>
     <td class="tg-0pky"><code>ElementA</code></td>
     <td class="tg-0pky">矩阵A的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code> | <code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementB</code></td>
     <td class="tg-0pky">矩阵B的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>int8_t</code> | <code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementC</code></td>
     <td class="tg-0pky">输出矩阵的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>int32_t</code> | <code>fp16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutA</code></td>
@@ -99,75 +99,64 @@
   <tr>
     <td class="tg-0pky"><code>groupList</code></td>
     <td class="tg-0pky">m轴切分的累积列表</td>
-    <td class="tg-0pky">长度为<code>problemCount</code>的升序序列，最后一个元素等于<code>m</code></td>
+    <td class="tg-0pky">长度为<code>problemCount</code>的升序序列，元素位于<code>[0, m]</code>且最后一个元素等于<code>m</code></td>
   </tr>
 </tbody>
 </table>
 
-参数类型映射表:
+参数类型映射表（仅展示Element类型）:
 
-<table class="tg" style="undefined;table-layout: fixed; width: 600px"><colgroup>
-<col style="width: 150px">
-<col style="width: 150px">
-<col style="width: 150px">
-<col style="width: 150px">
+<table class="tg" style="undefined;table-layout: fixed; width: 700px"><colgroup>
+<col style="width: 100px">
+<col style="width: 120px">
+<col style="width: 120px">
+<col style="width: 120px">
+<col style="width: 120px">
+<col style="width: 120px">
 </colgroup>
 <thead>
   <tr>
     <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">默认场景</th>
-    <th class="tg-0pky">可选场景1</th>
-    <th class="tg-0pky">可选场景2</th>
+    <th class="tg-0pky">场景1</th>
+    <th class="tg-0pky">场景2</th>
+    <th class="tg-0pky">场景3</th>
+    <th class="tg-0pky">场景4</th>
+    <th class="tg-0pky">场景5</th>
   </tr></thead>
 <tbody>
   <tr>
     <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
     <td class="tg-0pky"><code>fp16_t</code></td>
     <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>int8_t</code></td>
     <td class="tg-0pky"><code>fp16_t</code></td>
     <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>int32_t</code></td>
     <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutA</code></td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-    <td class="tg-0pky"><code>layout::ColumnMajor</code></td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutB</code></td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-    <td class="tg-0pky"><code>layout::ColumnMajor</code></td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutC</code></td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-    <td class="tg-0pky">-</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>groupList</code></td>
-    <td class="tg-0pky">升序累积到<code>m</code></td>
-    <td class="tg-0pky">-</td>
-    <td class="tg-0pky">-</td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
   </tr>
 </tbody>
 </table>
 
 ## 约束说明
 
-- <code>groupList</code> 的长度需等于 <code>problemCount</code>，元素单调非减且最后一个元素为 <code>m</code>。
+### groupList 约束
+1. <strong>长度约束</strong>：<code>groupList</code> 的长度必须等于 <code>problemCount</code>。
+2. <strong>数值范围约束</strong>：每个元素位于 <code>[0, m]</code>，并按升序排列。
+3. <strong>累积和约束</strong>：<code>groupList</code> 的最后一个元素必须等于 <code>m</code>。
 
 ## 代码组织
 ```

@@ -1,8 +1,8 @@
-# OptimizedMatmulTla Example Readme
+# OptimizedMatmulTLA Example Readme
 
 ## 功能说明
 
-- 算子功能：基于TLA路径的优化矩阵乘实现，结合高效调度完成 \(C = A \times B\) 计算。
+- 算子功能：结合 TLA 布局与优化的 padding/调度策略执行矩阵乘法，计算 \(C = A \times B\)。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
@@ -10,7 +10,7 @@
 
 ## 参数说明
 
-### 运行参数
+以下是本样例的运行参数：
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
 <col style="width: 100px">
 <col style="width: 200px">
@@ -46,7 +46,8 @@
 </tbody>
 </table>
 
-### 模板参数
+以下是OptimizedMatmulTLA所涉及的模板参数:
+
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
 <col style="width: 100px">
 <col style="width: 200px">
@@ -62,27 +63,27 @@
   <tr>
     <td class="tg-0pky"><code>ElementA</code></td>
     <td class="tg-0pky">矩阵A的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementB</code></td>
     <td class="tg-0pky">矩阵B的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementC</code></td>
     <td class="tg-0pky">输出矩阵的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutA</code></td>
     <td class="tg-0pky">矩阵A的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code> | <code>layout::nZ</code> | <code>layout::zN</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutB</code></td>
     <td class="tg-0pky">矩阵B的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
+    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code> | <code>layout::nZ</code> | <code>layout::zN</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutC</code></td>
@@ -92,9 +93,58 @@
 </tbody>
 </table>
 
+参数类型映射表（仅展示Element类型）:
+
+<table class="tg" style="undefined;table-layout: fixed; width: 700px"><colgroup>
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">场景1</th>
+    <th class="tg-0pky">场景2</th>
+    <th class="tg-0pky">场景3</th>
+    <th class="tg-0pky">场景4</th>
+    <th class="tg-0pky">场景5</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+  </tr>
+</tbody>
+</table>
+
 ## 约束说明
 
-无。
+### padding 与 workspace 约束
+1. <strong>对齐要求</strong>：padding 对齐系数需大于 0，本样例固定使用 <code>256</code> 字节对齐。
+2. <strong>工作区尺寸</strong>：当 A 或 B 需要 padding 时，需预留对应 workspace（大小由对齐后步长决定）。
 
 ## 代码组织
 ```
@@ -110,12 +160,12 @@
 bash scripts/build.sh 14_optimized_matmul_tla
 ```
 
-2. 切换到可执行文件的编译目录`output/bin`下，执行算子样例程序。
+2. 切换到可执行文件的编译目录`output/bin`下，执行算子样例程序。测试样例数据随机生成。
 ```
 cd output/bin
-./14_optimized_matmul_tla 256 512 1024 0
+./14_optimized_matmul_tla 128 512 1024 0
 ```
-• 256：矩阵m轴
+• 128：矩阵m轴
 
 • 512：n轴
 

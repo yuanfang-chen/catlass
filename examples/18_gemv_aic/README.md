@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：执行矩阵-向量乘（AIC路径），计算 \(y = A \times x\)。
+- 算子功能：执行矩阵-向量乘（AIC 路径），计算 \(y = A \times x\)。
 - 计算公式：
   $$
     y_m = \sum_{n} A_{m,n} \times x_n
@@ -10,7 +10,7 @@
 
 ## 参数说明
 
-### 运行参数
+以下是本样例的运行参数：
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
 <col style="width: 120px">
 <col style="width: 200px">
@@ -41,11 +41,12 @@
 </tbody>
 </table>
 
-### 模板参数
+以下是GemvAic所涉及的模板参数:
+
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
-<col style="width: 120px">
+<col style="width: 100px">
 <col style="width: 200px">
-<col style="width: 180px">
+<col style="width: 200px">
 </colgroup>
 <thead>
   <tr>
@@ -57,27 +58,92 @@
   <tr>
     <td class="tg-0pky"><code>ElementA</code></td>
     <td class="tg-0pky">矩阵A的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementX</code></td>
     <td class="tg-0pky">输入向量x的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky">中间累积的数据类型</td>
+    <td class="tg-0pky"><code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementY</code></td>
     <td class="tg-0pky">输出向量y的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutA</code></td>
     <td class="tg-0pky">矩阵A的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
+    <td class="tg-0pky"><code>layout::RowMajor</code></td>
   </tr>
   <tr>
-    <td class="tg-0pky"><code>LayoutVector</code></td>
-    <td class="tg-0pky">向量排布</td>
+    <td class="tg-0pky"><code>LayoutX</code></td>
+    <td class="tg-0pky">向量x的排布方式</td>
     <td class="tg-0pky"><code>layout::VectorLayout</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>LayoutY</code></td>
+    <td class="tg-0pky">输出向量y的排布方式</td>
+    <td class="tg-0pky"><code>layout::VectorLayout</code></td>
+  </tr>
+</tbody>
+</table>
+
+参数类型映射表（仅展示Element类型）:
+
+<table class="tg" style="undefined;table-layout: fixed; width: 700px"><colgroup>
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">场景1</th>
+    <th class="tg-0pky">场景2</th>
+    <th class="tg-0pky">场景3</th>
+    <th class="tg-0pky">场景4</th>
+    <th class="tg-0pky">场景5</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementX</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementY</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>float</code></td>
   </tr>
 </tbody>
 </table>
@@ -91,7 +157,7 @@
 ├── 18_gemv_aic
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
-│   └── gemv_aic.cpp # 主文件
+│   └── gemv_aic.cpp       # 主文件
 ```
 
 ## 使用示例
@@ -107,7 +173,7 @@ cd output/bin
 ```
 • 256：矩阵m轴
 
-• 512：矩阵n轴
+• 512：n轴（向量 x 长度）
 
 • 0：Device ID，可选，默认为0
 

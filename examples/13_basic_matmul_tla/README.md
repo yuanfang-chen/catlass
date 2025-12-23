@@ -1,8 +1,8 @@
-# BasicMatmulTla Example Readme
+# BasicMatmulTLA Example Readme
 
 ## 功能说明
 
-- 算子功能：基于TLA路径实现的基础矩阵乘法，计算 \(C = A \times B\)。
+- 算子功能：使用 TLA 布局接口完成基础矩阵乘法，计算 \(C = A \times B\)。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
@@ -10,7 +10,7 @@
 
 ## 参数说明
 
-### 运行参数
+以下是本样例的运行参数：
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
 <col style="width: 100px">
 <col style="width: 200px">
@@ -46,7 +46,8 @@
 </tbody>
 </table>
 
-### 模板参数
+以下是BasicMatmulTLA所涉及的模板参数:
+
 <table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
 <col style="width: 100px">
 <col style="width: 200px">
@@ -62,17 +63,17 @@
   <tr>
     <td class="tg-0pky"><code>ElementA</code></td>
     <td class="tg-0pky">矩阵A的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementB</code></td>
     <td class="tg-0pky">矩阵B的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>ElementC</code></td>
     <td class="tg-0pky">输出矩阵的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
   </tr>
   <tr>
     <td class="tg-0pky"><code>LayoutA</code></td>
@@ -88,6 +89,53 @@
     <td class="tg-0pky"><code>LayoutC</code></td>
     <td class="tg-0pky">输出矩阵的排布方式</td>
     <td class="tg-0pky"><code>layout::RowMajor</code></td>
+  </tr>
+</tbody>
+</table>
+
+参数类型映射表（仅展示Element类型）:
+
+<table class="tg" style="undefined;table-layout: fixed; width: 700px"><colgroup>
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+<col style="width: 110px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-0pky">模板参数</th>
+    <th class="tg-0pky">场景1</th>
+    <th class="tg-0pky">场景2</th>
+    <th class="tg-0pky">场景3</th>
+    <th class="tg-0pky">场景4</th>
+    <th class="tg-0pky">场景5</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0pky"><code>ElementA</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementB</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+  </tr>
+  <tr>
+    <td class="tg-0pky"><code>ElementC</code></td>
+    <td class="tg-0pky"><code>float</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
+    <td class="tg-0pky"><code>fp16_t</code></td>
+    <td class="tg-0pky"><code>bfloat16_t</code></td>
   </tr>
 </tbody>
 </table>
