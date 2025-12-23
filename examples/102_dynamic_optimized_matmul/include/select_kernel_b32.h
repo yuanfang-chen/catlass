@@ -355,13 +355,17 @@ bool PaddingMultiCoreSplitkMatmulB32Handler(TilingParams& params, PlatformInfo& 
     return false;
 }
 
-bool ExMemLimitFallbackB32Handler(TilingParams &params, TilingKey &tilingKey)
+bool ExMemLimitFallbackB32Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
+    uint8_t kernelSerial = params.tilingKey.GetKernelSerial();
+    if (kernelSerial != 7 && kernelSerial != 8) {
+        kernelSerial = 0;
+    }
     params.paddingTagA = 0;
     params.paddingTagB = 0;
-    // Set to CommonMatmul Now
-    tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::Common),
-        params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, 0, 1);
+    params.paddingTagC = 0;
+    params.tilingKey.SetTilingKey(kernelSerial,
+        params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 1);
     return true;
 }
 
@@ -588,6 +592,104 @@ bool PaddingStreamkMatmulB32Handler(TilingParams& params, PlatformInfo& platform
     return false;
 }
 
+bool AivMatmulB32Handler(TilingParams &params, PlatformInfo& platformInfo)
+{
+    // AivMatmul is only used when K=1
+    if (params.k != 1) {
+        return false;
+    }
+    uint32_t aivCoreNums = platformInfo.coreNum * 2;
+    constexpr uint32_t SCALAR_BUFFER_ELE_NUM = 256;
+    uint8_t kernelSerial = 9;
+    uint8_t dispatchPolicyTag = 0;
+    if (params.m <= params.n || params.n > 64) {
+        uint32_t nTile = RoundUp(params.n, 16);
+        // The minimum processing size is 128B, and the maximum is 32KB
+        if (nTile * sizeof(float) > 32768) {
+            nTile = 32768 / sizeof(float);
+        } else if (nTile * sizeof(float) < 128) {
+            nTile = 128 / sizeof(float);
+        }
+        auto nCut = CeilDiv(params.n, nTile);
+        auto mCoreNum = CeilDiv(aivCoreNums, nCut);
+        auto mTile = CeilDiv(params.m, mCoreNum);
+        auto ubASize = SCALAR_BUFFER_ELE_NUM * sizeof(float);
+        auto ubBSize = nTile * sizeof(float);
+        auto ubCSize = platformInfo.ubSize - ubASize - ubBSize;
+        // Maximum of 64 lines per calculation
+        auto mTileLimits = ubCSize / ubBSize > 64 ? 64 : ubCSize / ubBSize;
+        if (mTile <= mTileLimits && nTile >= params.n) {
+            dispatchPolicyTag = 1;
+        }
+        if (mTile > mTileLimits) {
+            // When nTile ranges between 8192 and 16384(its maximum value), it indicates that nTile is relatively
+            // large, resulting in fewer tile divisions along the n-direction. To reduce loop iterations and improve
+            // UB utilization, set mTile to 4 * mTileLimits.
+            mTile = nTile >= 8192 ? mTileLimits * 4 : mTileLimits;
+        }
+
+        uint32_t blocks = CeilDiv(params.m, mTile) * CeilDiv(params.n, nTile);
+        uint32_t loopsTimes = CeilDiv(blocks, aivCoreNums);
+        uint32_t nextMTile = mTile;
+        uint32_t nextBlocks = blocks;
+        uint32_t nextLoopsTimes = loopsTimes;
+        while (nextLoopsTimes == loopsTimes && nextMTile > 1) {
+            mTile = nextMTile;
+            nextMTile = nextMTile - 1;
+            nextBlocks = CeilDiv(params.m, nextMTile) * CeilDiv(params.n, nTile);
+            nextLoopsTimes = CeilDiv(nextBlocks, aivCoreNums);
+        }
+        uint32_t nextNTile = nTile;
+        nextLoopsTimes = loopsTimes;
+        while (nextLoopsTimes == loopsTimes && nextNTile > 64) {
+            nTile = nextNTile;
+            nextNTile = nextNTile - 16;
+            nextBlocks = CeilDiv(params.m, mTile) * CeilDiv(params.n, nextNTile);
+            nextLoopsTimes = CeilDiv(nextBlocks, aivCoreNums);
+        }
+        params.m1 = mTile;
+        params.n1 = nTile;
+        params.k1 = 0;
+        params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::AivMatmulKernel),
+            dispatchPolicyTag, 0, 0, 0, 0, 0, 1);
+    } else {
+        uint32_t nTile = RoundUp(params.n, 16);
+        uint32_t mTile = params.m;
+        // if params.m < 4096, the size processed by each AIV might be to small. Therefore, mTile is dirctly set to 128.
+        if (params.m <= 4096) {
+            mTile = 128;
+        } else {
+            mTile = CeilDiv(params.m, aivCoreNums);
+        }
+        mTile = RoundUp(mTile, 16);
+        uint32_t ubScalarSize = SCALAR_BUFFER_ELE_NUM * sizeof(float);
+        uint32_t mTileLimits = (platformInfo.ubSize - ubScalarSize) / sizeof(float) / (1 + nTile * 2) / 16 * 16;
+        if (mTile > mTileLimits) {
+            mTile = mTileLimits;
+        }
+        uint32_t blocks = CeilDiv(params.m, mTile) * CeilDiv(params.n, nTile);
+        uint32_t loopsTimes = CeilDiv(blocks, aivCoreNums);
+        uint32_t nextMTile = mTile;
+        uint32_t nextBlocks = blocks;
+        uint32_t nextLoopsTimes = loopsTimes;
+        while (nextLoopsTimes == loopsTimes && nextMTile > 112) {
+            mTile = nextMTile;
+            nextMTile = nextMTile - 16;
+            nextBlocks = CeilDiv(params.m, nextMTile) * CeilDiv(params.n, nTile);
+            nextLoopsTimes = CeilDiv(nextBlocks, aivCoreNums);
+        }
+        params.m1 = mTile;
+        params.n1 = nTile;
+        params.k1 = 0;
+        dispatchPolicyTag = 2;
+        params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::AivMatmulKernel),
+            dispatchPolicyTag, 0, 0, 0, 0, 0, 1);
+    }
+    uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
+    params.blockDim = taskBlocks > (platformInfo.coreNum * 2) ? platformInfo.coreNum * 2 : taskBlocks;
+    return true;
+}
+
 void SetSwizzleParamsB32(TilingParams &tilingParams)
 {
     if (tilingParams.m > tilingParams.n) {
@@ -617,6 +719,7 @@ void SelectKernelB32(TilingParams& tilingParams, PlatformInfo& platformInfo)
 
     using HandlerPtr = bool (*)(TilingParams& tilingParams, PlatformInfo& platformInfo);
     HandlerPtr handlers[] = {
+        AivMatmulB32Handler,
         SmallMatmulB32Handler,
         PaddingSingleCoreSplitkForSmallKB32Handler,
         PaddingMultiCoreSplitkMatmulB32Handler,
@@ -638,7 +741,7 @@ void SelectKernelB32(TilingParams& tilingParams, PlatformInfo& platformInfo)
         (((uint64_t)tilingParams.m + tilingParams.n) * tilingParams.k + (uint64_t)tilingParams.m * tilingParams.n) * 4 +
         getWorkspaceFuncMap[tilingParams.tilingKey.value](tilingParams);
     if (memSize >= MEM_LIMIT_SIZE) {
-        ExMemLimitFallbackB32Handler(tilingParams, tilingParams.tilingKey);
+        ExMemLimitFallbackB32Handler(tilingParams, platformInfo);
     }
 
     // Restore to the original layout
