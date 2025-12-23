@@ -39,15 +39,12 @@ add_link_options($<$<COMPILE_LANGUAGE:ASCEND>:-Wno-unused-command-line-argument>
 if(DEFINED ENABLE_PRINT AND ENABLE_PRINT)
     add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-print>)
 endif()
-
-determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
+if(NOT DEFINED NPU_MODEL or NPU_MODEL STREQUAL "")
+    determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
+    if(NPU_MODEL STREQUAL "")
+        message(FATAL_ERROR "Failed to determine NPU_MODEL. Please set NPU_MODEL manually by -DNPU_MODEL=Ascendxxxyy.")
+    endif()
 message("NPU MODEL: ${NPU_MODEL}")
-
-if(DEFINED ENABLE_SIMULATOR AND ENABLE_SIMULATOR)
-    message("To run examples in simulator mode, execute the following commands in your terminal:")
-    message("export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib:\$LD_LIBRARY_PATH")
-    message("export LD_PRELOAD=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libruntime_camodel.so:${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libnpu_drv_camodel.so")
-endif()
 
 macro(catlass_example_add_executable NAME OPTYPE)
     set(EXAMPLE_DESTINATION bin)
