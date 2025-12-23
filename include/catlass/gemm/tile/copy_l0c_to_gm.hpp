@@ -603,6 +603,7 @@ template <
     class ArchTag,
     class TensorSrc,
     class TensorDst,
+    ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT,
     class Enable = void
 >
 struct CopyL0CToGmSparseTla {
@@ -618,11 +619,14 @@ template <
 struct CopyL0CToGmSparseTla<Catlass::Arch::AtlasA2,
                    TensorSrc_,
                    tla::Tensor<AscendC::GlobalTensor<ElementDst_>, LayoutDst_, CoordDst_, AscendC::TPosition::GM>,
+                   ScaleGranularity::NO_QUANT,
                    std::enable_if_t<tla::detail::isRowMajor<LayoutDst_>::value>>
 {
     using ArchTag = Catlass::Arch::AtlasA2;
     using ElementDst = ElementDst_;
     using ElementSrc = typename TensorSrc_::Element;
+    static constexpr auto quantPre = CopyL0CToGmQuantMode<ArchTag, ElementSrc, ElementDst,
+        ScaleGranularity::NO_QUANT>::VALUE;
 
     struct Params {};
 
@@ -647,14 +651,11 @@ struct CopyL0CToGmSparseTla<Catlass::Arch::AtlasA2,
             tla::min<int, int>(tla::get<0, 0>(srcShape) * tla::get<0, 1>(srcShape), tla::get<0>(dstShape) - tla::get<0>(coord));
         params.srcStride = tla::get<0, 0>(srcShape) * tla::get<0, 1>(srcShape);
         params.dstStride = tla::get<0>(dstStride);
-        if constexpr (AscendC::IsSameType<ElementDst, half>::value && AscendC::IsSameType<ElementSrc, float>::value) {
-            params.quantPre = QuantMode_t::F322F16;
-        } else if constexpr (AscendC::IsSameType<ElementDst, bfloat16_t>::value && AscendC::IsSameType<ElementSrc, float>::value) {
-            params.quantPre = QuantMode_t::F322BF16;
-        }
+        params.quantPre = quantPre;
 
+        auto srcOffset = srcTensor.layout()(srcTensor.coord);
         auto dstOffset = dstTensor.layout()(coord);
-        AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_ROW_MAJOR>(dstTensor.data()[dstOffset], srcTensor.data(), params);
+        AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_ROW_MAJOR>(dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], params);
     }
 };
 

@@ -669,14 +669,14 @@ struct TileCopySparseTla<Arch::AtlasA2,
                      tla::detail::iszZ<ElementDst, LayoutDst>::value>> {
     static constexpr uint32_t ELE_NUM_PER_C0 = BYTE_PER_C0 / sizeof(ElementSrc);
     static constexpr uint32_t ELE_NUM_PER_FRACTAL = BYTE_PER_FRACTAL / sizeof(ElementSrc);
-    static constexpr uint16_t HW_N0 = 16;                  ///< Hardware configuration parameter for N0
+    static constexpr uint16_t HW_N0 = 16;                  ///< Hardware configuration parameter for N0, reserved for future hardware configuration
     static constexpr uint16_t HW_M0 = 16;                  ///< Hardware configuration parameter for M0
     static constexpr uint64_t M_POS_BIT = 48;              ///< Bit position for M index
     static constexpr uint64_t K_POS_BIT = 32;              ///< Bit position for K index
     static constexpr uint64_t M_STEP_BIT = 16;             ///< Bit step for M index
     static constexpr uint8_t PAD_LIST[4] = {0, 0, 0, 0};   ///< Padding list for data alignment
 
-    // Mehtods
+    // Methods
 
     CATLASS_DEVICE
     TileCopySparseTla() {};
@@ -706,7 +706,7 @@ struct TileCopySparseTla<Arch::AtlasA2,
         loadData3DV2.extConfig = ((uint64_t)tla::get<0>(coord) << M_POS_BIT) | ((uint64_t)tla::get<1>(coord) << K_POS_BIT) |
                                  ((uint64_t)madMAlign << M_STEP_BIT) | (uint64_t)kStep;
 
-        AscendC::LoadData(dstTensor.data()[0], srcTensor.data()[0], loadData3DV2);
+        AscendC::LoadData(dstTensor.data(), srcTensor.data(), loadData3DV2);
     }
 };
 
