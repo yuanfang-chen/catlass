@@ -642,7 +642,7 @@ struct CopyL0CToGmSparseTla<Catlass::Arch::AtlasA2,
         auto dstShape = dstTensor.shape();
         auto srcShape = srcTensor.shape();
         auto dstStride = dstTensor.stride();
-        auto coord = srcTensor.coord();
+        auto coord = dstTensor.coord();
 
         AscendC::FixpipeParamsV220 params;
         params.nSize =
