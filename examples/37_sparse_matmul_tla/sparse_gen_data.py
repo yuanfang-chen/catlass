@@ -16,7 +16,6 @@ import logging
 
 import torch
 import numpy as np
-import tensorflow as tf
 
 IS_TRANS_A = False
 IS_TRANS_B = True
@@ -100,7 +99,7 @@ class SparseMatmulGenData():
             index_bytes = []
             for j in range(0, len(index_row), 4):
                 indices = index_row[j:j + 4]
-                int8_value = sum((index << (2 * k)) for k, index in enumerate(indices))
+                int8_value = sum((index << (2 * bit_pos)) for bit_pos, index in enumerate(indices))
                 index_bytes.append(int8_value)
 
             dense_b[row, :] = dense_row
@@ -209,11 +208,11 @@ class SparseMatmulGenData():
         with open(work_dir + "/input/x1_gm.bin", 'wb') as file:
             file.truncate(file_byte)
 
-        file_byte = self.k * self.n * data_type_bytes_ab / 2
+        file_byte = self.k * self.n * data_type_bytes_ab // 2
         with open(work_dir + "/input/x2_gm.bin", 'wb') as file:
             file.truncate(file_byte)
 
-        file_byte = self.k * self.n * data_type_bytes_ab / 8
+        file_byte = self.k * self.n * data_type_bytes_ab // 8
         with open(work_dir + "/input/index_gm.bin", 'wb') as file:
             file.truncate(file_byte)
 
