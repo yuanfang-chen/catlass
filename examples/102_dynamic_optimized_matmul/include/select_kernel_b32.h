@@ -355,6 +355,53 @@ bool PaddingMultiCoreSplitkMatmulB32Handler(TilingParams& params, PlatformInfo& 
     return false;
 }
 
+uint32_t PaddingSingleCoreSplitkLoadBalance(uint32_t m, uint32_t n, uint32_t m1, uint32_t n1, uint32_t coreNum, bool reuseL1A)
+{
+    struct LogicBlockCompareInfo {
+        uint32_t factor;
+        uint32_t tailLogicBlocks; // blocks - coreNum * (logicBlocksPerCore - 1)
+        uint32_t tailLogicBlockLen; // tail logicColLen or logicRowsLen
+    };
+    // find best m1Factor/n1Factor in range [8, 16]
+    uint32_t minFactor = 8, maxFactor = 16;
+    std::vector<LogicBlockCompareInfo> logicBlocksInfoVec(maxFactor-minFactor+1);
+    auto compareFunc = [](const LogicBlockCompareInfo &it1, const LogicBlockCompareInfo &it2) {
+        if (it1.tailLogicBlocks != it2.tailLogicBlocks) {
+            return it1.tailLogicBlocks < it2.tailLogicBlocks;
+        } else {
+            return it1.tailLogicBlockLen < it2.tailLogicBlockLen;
+        }
+    };
+
+    if (reuseL1A) {
+        for (uint32_t factor = minFactor; factor <= maxFactor; factor++) {
+            uint32_t logicRows = CeilDiv(m, m1);
+            uint32_t logicCols = CeilDiv(n, n1*factor);
+            uint32_t blocks = logicRows * logicCols;
+            uint32_t logicBlocksPerCore = CeilDiv(blocks, coreNum);
+            uint32_t tailLogicBlocks = blocks - coreNum * (logicBlocksPerCore - 1);
+            uint32_t tailLogicBlockLen = CeilDiv(n, n1) - (logicCols - 1) * factor;
+            logicBlocksInfoVec[factor-minFactor] = LogicBlockCompareInfo{factor, tailLogicBlocks, tailLogicBlockLen};
+            // printf("factor=%d tailLogicBlocks=%d tailLogicBlockLen=%d\n", factor, tailLogicBlocks, tailLogicBlockLen);
+        }
+        auto maxIter = std::max_element(logicBlocksInfoVec.begin(), logicBlocksInfoVec.end(), compareFunc);
+        return maxIter->factor;
+    } else {
+        for (uint32_t factor = minFactor; factor <= maxFactor; factor++) {
+            uint32_t logicRows = CeilDiv(m, m1*factor);
+            uint32_t logicCols = CeilDiv(n, n1);
+            uint32_t blocks = logicRows * logicCols;
+            uint32_t logicBlocksPerCore = CeilDiv(blocks, coreNum);
+            uint32_t tailLogicBlocks = blocks - coreNum * (logicBlocksPerCore - 1);
+            uint32_t tailLogicBlockLen = CeilDiv(n, n1) - (logicRows - 1) * factor;
+            logicBlocksInfoVec[factor-minFactor] = LogicBlockCompareInfo{factor, tailLogicBlocks, tailLogicBlockLen};
+            // printf("factor=%d tailLogicBlocks=%d tailLogicBlockLen=%d\n", factor, tailLogicBlocks, tailLogicBlockLen);
+        }
+        auto maxIter = std::max_element(logicBlocksInfoVec.begin(), logicBlocksInfoVec.end(), compareFunc);
+        return maxIter->factor;
+    }
+}
+
 bool ExMemLimitFallbackB32Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
     uint8_t kernelSerial = params.tilingKey.GetKernelSerial();
@@ -391,7 +438,7 @@ bool PaddingSingleCoreSplitkForSmallKB32Handler(TilingParams &params, PlatformIn
     if (n % 256 != 0) { // C unaligned
         if ((m >= 4096 && n >= 4096) || (m >= 2048 && n >= 8192)) {
             params.m1Factor = 1;
-            params.n1Factor = 12;
+            params.n1Factor = PaddingSingleCoreSplitkLoadBalance(m, n, m1, n1, platformInfo.coreNum, true);
             params.swizzleOffset = 12;
             params.swizzleDirection = 0;
             SetTile(params, m1, n1, k1, m0, n0, k0);
@@ -404,7 +451,7 @@ bool PaddingSingleCoreSplitkForSmallKB32Handler(TilingParams &params, PlatformIn
     } else { // C aligned
         if (m >= 2048 && n >= 65536) {
             params.m1Factor = 1;
-            params.n1Factor = 12;
+            params.n1Factor = PaddingSingleCoreSplitkLoadBalance(m, n, m1, n1, platformInfo.coreNum, true);;
             params.swizzleOffset = 1;
             params.swizzleDirection = 1;
             SetTile(params, m1, n1, k1, m0, n0, k0);
@@ -431,6 +478,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
     }
 
     uint32_t m1 = 256, n1 = 128, k1 = 256, m0 = 128, n0 = 128, k0 = 64;
+    uint32_t bestFactor = PaddingSingleCoreSplitkLoadBalance(m, n, m1, n1, platformInfo.coreNum, true);
 
     // -----------------------------------------------------------------------------------------------------------------
     // prefer to reuse L1 A
@@ -452,7 +500,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             // for offset=8..16, find best
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTagB32(params, platformInfo);
-            params.m1Factor = 1, params.n1Factor = 12; // TODO: load to be balenced
+            params.m1Factor = 1, params.n1Factor = bestFactor; // TODO: load to be balenced
             params.swizzleOffset = 1, params.swizzleDirection = 1; // logic block swizzle direction 0
             params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle),
@@ -468,13 +516,13 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             return true;
         }
     } else if (n >= 1024 && (blocks >= 8*platformInfo.coreNum) && layoutTagB == LayoutTag::TagColumnMajor) {
-        uint32_t factor = 12;
+        uint32_t factor = bestFactor;
         uint32_t logicRows = CeilDiv(m, m1);
         uint32_t logicCols = CeilDiv(n, n1*factor);
-        if (logicCols <= 6) {
-            factor = CeilDiv(CeilDiv(n, n1), logicCols); // load balance
-            logicCols = CeilDiv(n, n1*factor);
-        }
+        // if (logicCols <= 6) {
+        //     factor = CeilDiv(CeilDiv(n, n1), logicCols); // load balance
+        //     logicCols = CeilDiv(n, n1*factor);
+        // }
         if (logicRows * logicCols >= platformInfo.coreNum * 2.5) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTagB32(params, platformInfo);
@@ -501,6 +549,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
         return false;
     }
     m1 = 128, n1 = 256, k1 = 256, m0 = 128, n0 = 128, k0 = 64;
+    bestFactor = PaddingSingleCoreSplitkLoadBalance(m, n, m1, n1, platformInfo.coreNum, false);
     // if (n <= 128 && (layoutTagA == LayoutTag::TagRowMajor)) {
     //     n1 = 128, k1 = 640;
     // } else if (n > 256 && n <= 384) {
@@ -517,7 +566,7 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
         if (blocks > 16 * platformInfo.coreNum) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTagB32(params, platformInfo);
-            params.m1Factor = 12, params.n1Factor = 1; // TODO: load to be balenced
+            params.m1Factor = bestFactor, params.n1Factor = 1; // TODO: load to be balenced
             params.swizzleOffset = 1, params.swizzleDirection = 0;
             params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(static_cast<uint8_t>(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle),
@@ -533,13 +582,13 @@ bool PaddingSingleCoreSplitkMatmulB32Handler(TilingParams &params, PlatformInfo 
             return true;
         }
     } else {
-        uint32_t factor = 12;
+        uint32_t factor = bestFactor;
         uint32_t logicRows = CeilDiv(m, m1*factor);
         uint32_t logicCols = CeilDiv(n, n1);
-        if (logicRows <= 6) {
-            factor = CeilDiv(CeilDiv(m, m1), logicRows); // load balance
-            logicRows = CeilDiv(m, m1*factor);
-        }
+        // if (logicRows <= 6) {
+        //     factor = CeilDiv(CeilDiv(m, m1), logicRows); // load balance
+        //     logicRows = CeilDiv(m, m1*factor);
+        // }
         if (logicRows * logicCols >= platformInfo.coreNum * 2.5) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTagB32(params, platformInfo);
