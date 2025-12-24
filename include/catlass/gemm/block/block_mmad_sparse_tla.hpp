@@ -82,6 +82,7 @@ public:
     static constexpr uint16_t ALIGN_NUM = 16;
     static constexpr int32_t DENSE_MATRIX_B_OFFSET = 2;
     static constexpr int32_t INDEX_MATRIX_OFFSET = 8;
+    static constexpr int32_t SHARE_LENS_COUNT = 3;
     static constexpr auto L1_M = tla::get<0>(L1Shape{});
     static constexpr auto L1_N = tla::get<1>(L1Shape{});
     static constexpr auto L1_K = tla::get<2>(L1Shape{});
@@ -155,7 +156,7 @@ public:
 
         auto tpipe = GetTPipePtr();
         uint32_t shareLens[3] = {static_cast<uint32_t>(GetL1UsedSize(dbL1Flag)), cMatrixByteSize, 0};
-        InitShareBufStart(tpipe, 0, shareLens, 3, 0); // 3: shareLens num
+        InitShareBufStart(tpipe, 0, shareLens, SHARE_LENS_COUNT, 0); // 3: shareLens num
 
         tpipe->InitBuffer(qidL1A_, dbL1Flag, aL1MatrixByteSize);
         tpipe->InitBuffer(qidL1B_, dbL1Flag, bL1MatrixByteSize / DENSE_MATRIX_B_OFFSET);
@@ -348,7 +349,7 @@ public:
 private:
 /**
      * @brief Calculate the used size of L1 cache
-     * @param [in] dbL1Flag: flag indicating whether L1 ping pong double buffer is enables
+     * @param [in] dbL1Flag: flag indicating whether L1 ping pong double buffer is enabled
      * @return The size of L1 cache that has been used
      */
     CATLASS_DEVICE
