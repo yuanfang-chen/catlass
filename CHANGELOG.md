@@ -6,7 +6,6 @@
  - 关键特性
    - 将`CMake`最低版本要求从3.22降至3.16
    - 支持[`FixPipe`随路量化](https://gitcode.com/cann/catlass/tree/v1.3.0/include/catlass/gemm/tile/tile_copy.hpp#L373)
-   - 优化内存申请方式：从`TPipe`管理改为[LocalTensor直接申请](https://gitcode.com/cann/catlass/tree/v1.3.0/include/catlass/arch/local_tensor_buffer.hpp)
    - [Matmul泛化工程](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/102_dynamic_optimized_matmul/README.md)新增
      + `PaddingCommonMatmul`
      + `SmallMatmul`
