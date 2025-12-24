@@ -30,8 +30,8 @@ BasicMatmul所涉及的关键模板参数如下:
 | `ElementA` | 左矩阵的数据类型 | `float` \| `fp16_t` \| `bfloat16_t` \| `int8_t` | 
 | `ElementB` | 右矩阵的数据类型 | `float` \| `fp16_t` \| `bfloat16_t` \| `int8_t` | 
 | `ElementC` | 右矩阵的数据类型 | `float` \| `fp16_t` \| `bfloat16_t` \| `int8_t` | 
-| `LayoutA` | 左矩阵的排布方式 | `layout::RowMajor` \| `layout::nZ` \| <br>`layout::ColumnMajor` \| `layout::zN` | 
-| `LayoutB` | 右矩阵的排布方式 | `layout::RowMajor` \| `layout::nZ` \| <br>`layout::ColumnMajor` \| `layout::zN` | 
+| `LayoutA` | 左矩阵的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` | 
+| `LayoutB` | 右矩阵的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` | 
 | `LayoutC` | 结果矩阵的排布方式 | `layout::RowMajor` | 
 
 
@@ -44,7 +44,6 @@ BasicMatmul所涉及的关键模板参数如下:
 | `float` | `float` | `float` \| `fp16_t` \| `bfloat16_t` | 
 | `fp16_t` | `fp16_t` | `float` \| `fp16_t` \| `bfloat16_t` | 
 | `bfloat16_t` | `bfloat16_t` | `float` \| `fp16_t` \| `bfloat16_t` | 
-| `int8_t` | `int8_t` | `int32_t` | 
 
 
 ## 代码组织
