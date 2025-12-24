@@ -347,14 +347,14 @@ public:
                 streamkBlockDec.blockCoord.n() * L1TileShape::N
             };
             MatrixCoord coordC{
-                streamkBlockDec.blockCoord.m() * L1TileShape::K,
+                streamkBlockDec.blockCoord.m() * L1TileShape::M,
                 streamkBlockDec.blockCoord.n() * L1TileShape::N
             };
             int64_t gmOffsetA = params.layoutA.GetOffset(coordA);
             int64_t gmOffsetB = params.layoutB.GetOffset(coordB);
             int64_t gmOffsetC = params.layoutC.GetOffset(coordC);
             MatrixCoord coordNextA{
-                nextStreamkBlockDec.blockCoord.m() * L1TileShape::K,
+                nextStreamkBlockDec.blockCoord.m() * L1TileShape::M,
                 nextStreamkBlockDec.blockCoord.k() * L1TileShape::K
             };
             MatrixCoord coordNextB{
@@ -364,7 +364,7 @@ public:
             int64_t gmOffsetNextA = params.layoutA.GetOffset(coordNextA);
             int64_t gmOffsetNextB = params.layoutB.GetOffset(coordNextB);
 
-            int64_t gmOffsetW = L1TileShape::K * L1TileShape::N * 2 * blockIdx;
+            int64_t gmOffsetW = L1TileShape::M * L1TileShape::N * 2 * blockIdx;
             LayoutC layoutW = LayoutC{
                 streamkBlockDec.actualBlockShape.m(), streamkBlockDec.actualBlockShape.n(), L1TileShape::N
             };
@@ -381,7 +381,7 @@ public:
             // computation must be invoked to process the head k segment of the next block.
             if (streamkBlockDec.isCrossBlock) {
                 MatrixCoord coordA{
-                    streamkBlockDec.streamkBlockCoord.m() * L1TileShape::K,
+                    streamkBlockDec.streamkBlockCoord.m() * L1TileShape::M,
                     streamkBlockDec.streamkBlockCoord.k() * L1TileShape::K
                 };
                 MatrixCoord coordB{
@@ -390,7 +390,7 @@ public:
                 };
                 int64_t gmOffsetA = params.layoutA.GetOffset(coordA);
                 int64_t gmOffsetB = params.layoutB.GetOffset(coordB);
-                int64_t gmOffsetW = L1TileShape::K * L1TileShape::N * (2 * blockIdx + 1);
+                int64_t gmOffsetW = L1TileShape::M * L1TileShape::N * (2 * blockIdx + 1);
                 LayoutC layoutW = LayoutC{
                     streamkBlockDec.streamkActualBlockShape.m(), streamkBlockDec.streamkActualBlockShape.n(),
                     L1TileShape::N

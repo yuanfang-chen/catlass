@@ -63,7 +63,6 @@ static void Run(const Options &options)
     size_t sizeA = lenA * sizeof(ElementA);
     size_t sizeB = lenB * sizeof(ElementB);
     size_t sizeC = lenC * sizeof(ElementC);
-    size_t sizeWorkspace;
 
     std::vector<fp16_t> hostA(lenA);
     std::vector<fp16_t> hostB(lenB);
@@ -115,11 +114,11 @@ static void Run(const Options &options)
     // kernel level
     using MatmulKernel = Gemm::Kernel::StreamkMatmul<BlockMmad, BlockEpilogue, BlockScheduler, RecudeAdd>;
     using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
-    MatmulKernel::Arguments arguments{options.problemShape, deviceA, deviceB, deviceC};
+    MatmulKernel::Arguments arguments{options.problemShape, aicCoreNum, deviceA, deviceB, deviceC};
 
     // run kernel
     MatmulAdapter matmulOp;
-    RunAdapter(matmulOp, aicCoreNum, arguments, stream, aicCoreNum, fftsAddr);
+    RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
 
     // Get output and golden compare
     std::vector<fp16_t> hostC(lenC);
