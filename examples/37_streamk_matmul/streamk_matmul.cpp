@@ -108,11 +108,11 @@ static void Run(const Options &options)
     // Swizzle offset is 3 and direction is 0.
     using BlockScheduler = typename Gemm::Block::StreamkGemmIdentityBlockSwizzle<3, 0>;
     constexpr uint32_t computeLength = 192 * 1024 / sizeof(ElementAccumulator);
-    using RecudeAdd =
+    using ReduceAdd =
         Catlass::Gemm::Kernel::StreamkReduceAdd<ArchTag, BlockScheduler, ElementAccumulator, ElementC, computeLength>;
 
     // kernel level
-    using MatmulKernel = Gemm::Kernel::StreamkMatmul<BlockMmad, BlockEpilogue, BlockScheduler, RecudeAdd>;
+    using MatmulKernel = Gemm::Kernel::StreamkMatmul<BlockMmad, BlockEpilogue, BlockScheduler, ReduceAdd>;
     using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
     MatmulKernel::Arguments arguments{options.problemShape, aicCoreNum, deviceA, deviceB, deviceC};
 

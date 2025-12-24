@@ -137,11 +137,11 @@ template <
 
     using BlockScheduler = typename Catlass::Gemm::Block::DynamicStreamkGemmIdentityBlockSwizzle;
     constexpr uint32_t computeLength = 192 * 1024 / sizeof(ElementAccumulator);
-    using RecudeAdd =
+    using ReduceAdd =
         Catlass::Gemm::Kernel::StreamkReduceAdd<ArchTag, BlockScheduler, ElementAccumulator, ElementC, computeLength>;
     // kernel level
     using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingStreamkMatmul<
-        PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RecudeAdd>;
+        PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, ReduceAdd>;
     typename MatmulKernel::Params params{
         problemShape, l1TileShape, gmA,  layoutA,   gmB,           layoutB,         gmC,
         layoutC,      gmWA,        gmWB, gmReduceW, swizzleOffset, swizzleDirection
