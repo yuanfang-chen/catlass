@@ -350,8 +350,8 @@ public:
                 streamkBlockDec.blockCoord.m() * L1TileShape::K,
                 streamkBlockDec.blockCoord.n() * L1TileShape::N
             };
-            int64_t gmOffsetA = layoutA.GetOffset(coordA);
-            int64_t gmOffsetB = layoutB.GetOffset(coordB);
+            int64_t gmOffsetA = params.layoutA.GetOffset(coordA);
+            int64_t gmOffsetB = params.layoutB.GetOffset(coordB);
             int64_t gmOffsetC = params.layoutC.GetOffset(coordC);
             MatrixCoord coordNextA{
                 nextStreamkBlockDec.blockCoord.m() * L1TileShape::K,
@@ -361,8 +361,8 @@ public:
                 nextStreamkBlockDec.blockCoord.k() * L1TileShape::K,
                 nextStreamkBlockDec.blockCoord.n() * L1TileShape::N
             };
-            int64_t gmOffsetNextA = layoutA.GetOffset(coordNextA);
-            int64_t gmOffsetNextB = layoutB.GetOffset(coordNextB);
+            int64_t gmOffsetNextA = params.layoutA.GetOffset(coordNextA);
+            int64_t gmOffsetNextB = params.layoutB.GetOffset(coordNextB);
 
             int64_t gmOffsetW = L1TileShape::K * L1TileShape::N * 2 * blockIdx;
             LayoutC layoutW = LayoutC{
@@ -371,7 +371,7 @@ public:
 
             // Compute block-scoped matrix multiply-add
             blockMmad(
-                gmA[gmOffsetA], layoutA, gmB[gmOffsetB], layoutB, gmC[gmOffsetC], params.layoutC, gmW[gmOffsetW],
+                gmA[gmOffsetA], params.layoutA, gmB[gmOffsetB], params.layoutB, gmC[gmOffsetC], params.layoutC, gmW[gmOffsetW],
                 layoutW, gmA[gmOffsetNextA], gmB[gmOffsetNextB], streamkBlockDec.actualBlockShape,
                 nextStreamkBlockDec.actualBlockShape, isFirstBlock, hasNextBlock && (!streamkBlockDec.isCrossBlock),
                 streamkBlockDec.isStreamkBlock
@@ -388,15 +388,15 @@ public:
                     streamkBlockDec.streamkBlockCoord.k() * L1TileShape::K,
                     streamkBlockDec.streamkBlockCoord.n() * L1TileShape::N
                 };
-                int64_t gmOffsetA = layoutA.GetOffset(coordA);
-                int64_t gmOffsetB = layoutB.GetOffset(coordB);
+                int64_t gmOffsetA = params.layoutA.GetOffset(coordA);
+                int64_t gmOffsetB = params.layoutB.GetOffset(coordB);
                 int64_t gmOffsetW = L1TileShape::K * L1TileShape::N * (2 * blockIdx + 1);
                 LayoutC layoutW = LayoutC{
                     streamkBlockDec.streamkActualBlockShape.m(), streamkBlockDec.streamkActualBlockShape.n(),
                     L1TileShape::N
                 };
                 blockMmad(
-                    gmA[gmOffsetA], layoutA, gmB[gmOffsetB], layoutB, gmC[gmOffsetC], params.layoutC, gmW[gmOffsetW],
+                    gmA[gmOffsetA], params.layoutA, gmB[gmOffsetB], params.layoutB, gmC[gmOffsetC], params.layoutC, gmW[gmOffsetW],
                     layoutW, gmA[gmOffsetNextA], gmB[gmOffsetNextB], streamkBlockDec.streamkActualBlockShape,
                     nextStreamkBlockDec.actualBlockShape, true, hasNextBlock, streamkBlockDec.isStreamkBlock
                 );

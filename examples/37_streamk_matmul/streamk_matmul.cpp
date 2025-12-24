@@ -52,9 +52,9 @@ static void Run(const Options &options)
     using LayoutA = layout::RowMajor;
     using LayoutB = layout::RowMajor;
     using LayoutC = layout::RowMajor;
-    LayoutA layoutA = LayoutTagA::MakeLayout<ElementA>(m, k);
-    LayoutB layoutB = LayoutTagB::MakeLayout<ElementB>(k, n);
-    LayoutC layoutC = LayoutTagC::MakeLayout<ElementC>(m, n);
+    LayoutA layoutA = LayoutA::MakeLayout<ElementA>(m, k);
+    LayoutB layoutB = LayoutB::MakeLayout<ElementB>(k, n);
+    LayoutC layoutC = LayoutC::MakeLayout<ElementC>(m, n);
 
     size_t lenA = layoutA.Capacity();
     size_t lenB = layoutB.Capacity();
@@ -119,7 +119,7 @@ static void Run(const Options &options)
 
     // run kernel
     MatmulAdapter matmulOp;
-    RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
+    RunAdapter(matmulOp, aicCoreNum, arguments, stream, aicCoreNum, fftsAddr);
 
     // Get output and golden compare
     std::vector<fp16_t> hostC(lenC);

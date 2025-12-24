@@ -240,7 +240,7 @@ public:
                 AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1BEventList[l1ListIdNext]);
             }
             if (shuffleKIdx == lastTileIdx && hasNextBlock) {
-                uint32_t kTileCount = CeilDi<L1TileShape::K>(actualShapeNext.k());
+                uint32_t kTileCount = CeilDiv<L1TileShape::K>(actualShapeNext.k());
                 uint32_t firstTileIdx = startTileIdx % kTileCount;
                 // Get L1 tensor for next stage
                 auto l1ATensor = l1ATensorList[l1ListIdNext];
