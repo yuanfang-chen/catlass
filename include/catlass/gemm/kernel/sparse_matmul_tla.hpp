@@ -19,7 +19,6 @@
 #include "catlass/status.hpp"
 #include "tla/tensor.hpp"
 #include "tla/layout.hpp"
-#include "tla/tensor.hpp"
 #include "catlass/gemm/block/block_scheduler_iterateK.hpp"
 
 namespace Catlass::Gemm::Kernel {
@@ -87,7 +86,6 @@ public:
 
     // mmadOp
     using BlockMmadOp = BlockMmad;
-    using BlockMmadArguments = BlockMmadArguments;
     using BlockMmadParams = BlockMmadArguments;
     using BlockSchedulerArguments = BlockSchedulerArguments;
     using BlockSchedulerParams = BlockSchedulerArguments;
@@ -313,8 +311,7 @@ public:
 
     /**
      * @brief Get the workspace size for the problem
-     * @param [in] shape: problem shape
-     * @param [in] blockNum: number of blocks
+     * @param [in] args: arguments for the problem
      * @return Workspace size
      */
     CATLASS_HOST_DEVICE
@@ -372,7 +369,6 @@ public:
         // Send event when using aiv_1
 
         // Process tiles in ping-pong mode
-        int64_t loopIdx = 0;
         for (int64_t tileIdx = curBlockIdx; tileIdx < tileNum; tileIdx += blockNum) {
             auto blockShape = bs.GetBlockShape(tileIdx);
             auto blockCoord = bs.GetBlockCoord(tileIdx);
