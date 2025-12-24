@@ -1,0 +1,5 @@
+numpy
+pandas
+torch
+torch_npu>=2.7.1rc1
+ml_dtypes>=0.5.3

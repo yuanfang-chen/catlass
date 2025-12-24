@@ -39,6 +39,8 @@ source /usr/local/Ascend/ascend_toolkit/set_env.sh
 ```bash
 # 下载项目源码，以master分支为例
 git clone https://gitcode.com/cann/catlass.git
+# 安装requirements.txt依赖
+pip install -r requirements.txt
 ```
 
 ## 编译执行
