@@ -112,6 +112,26 @@ std::vector<uint64_t> CompareData(const std::vector<ElementResult>& result, cons
     return errorIndices;
 }
 
+// Compare for W4A4/W4A8 MM/GMM
+// Compare data with self-determined absolute and relative error bound.
+template<class ElementResult, class ElementCompare>
+std::vector<uint64_t> CompareData(const std::vector<ElementResult>& result, const std::vector<ElementCompare>& expect,
+    const float &atol, const float &rtol, uint64_t resultNum)
+{
+    std::vector<uint64_t> errorIndices;
+    for (uint64_t i = 0; i < resultNum; ++i) {
+        ElementCompare actualValue = static_cast<ElementCompare>(result[i]);
+        ElementCompare expectValue = expect[i];
+        float absDiff = std::fabs(actualValue - expectValue);
+        float rtolTerm = rtol * std::fabs(expectValue);
+        bool isClose = absDiff <= (atol + rtolTerm);
+        if (!isClose) {
+            errorIndices.push_back(i);
+        }
+    }
+    return errorIndices;
+}
+
 }  // namespace Catlass::golden
 
 #endif  // EXAMPLES_COMMON_GOLDEN_COMPARE_DATA_HPP
