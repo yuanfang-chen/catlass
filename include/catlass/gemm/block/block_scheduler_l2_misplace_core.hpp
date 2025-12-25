@@ -19,17 +19,11 @@
 namespace Catlass::Gemm::Block {
 
 /////////////////////////////////////////////////////////////////////////////////////////////////
-
-enum class L2TilePolicy {
-    L2_TILE_NORMAL = 0,   // calc mn l2 tile block nums based on mL2TileNum_ = nL2TileNum_
-    L2_TILE_TAIL_OPT = 1, // traversal and find tail optimal solution
-};
-
-constexpr uint32_t L2_TILE_THRESHOLD = 104857600;
+constexpr uint32_t L2_TILE_THRESHOLD = 100 * 1024 * 1024;
 constexpr uint32_t L1_MIN_UST_DIM = 4;
 constexpr uint32_t L1_MAX_UST_DIM = 8;
 
-template <L2TilePolicy L2TilePolicy_ = L2TilePolicy::L2_TILE_NORMAL, bool TransA_ = false, bool TransB_ = false>
+template <bool TransA_ = false, bool TransB_ = false>
 struct BlockSchedulerL2MisplaceCore {
     /// Data members
     GemmCoord problemShape;
@@ -54,7 +48,6 @@ struct BlockSchedulerL2MisplaceCore {
 
     static constexpr bool isTransA = TransA_;
     static constexpr bool isTransB = TransB_;
-    static constexpr L2TilePolicy l2TilePolicy = L2TilePolicy_;
 
     CATLASS_DEVICE
     BlockSchedulerL2MisplaceCore() {}
@@ -153,16 +146,7 @@ struct BlockSchedulerL2MisplaceCore {
             return;
         }
 
-        if constexpr (l2TilePolicy == L2TilePolicy::L2_TILE_NORMAL) {
-            float p = (l1M + l1N) * k / (l1M * l1N);
-            // calc x^2 + p * x + (p / 2) ^ 2 = L2_TILE_THRESHOLD / 2mn + (p / 2) ^ 2
-            float sqrt_tmp = sqrt(L2_TILE_THRESHOLD / (2 * l1M * l1N) + p * p / 4);
-            int64_t l2TileNum = static_cast<int64_t>(sqrt_tmp - p / 2);
-            mL2TileNum_ = mTileNum_ >= l2TileNum ? l2TileNum : mTileNum_;
-            nL2TileNum_ = nTileNum_ >= l2TileNum ? l2TileNum : nTileNum_;
-        } else if constexpr (l2TilePolicy == L2TilePolicy::L2_TILE_TAIL_OPT) {
-            InitL2TileTail();
-        }
+        InitL2TileTail();
 
         mL2Num_ = CeilDiv(mTileNum_, mL2TileNum_);
         nL2Num_ = CeilDiv(nTileNum_, nL2TileNum_);
@@ -187,7 +171,7 @@ struct BlockSchedulerL2MisplaceCore {
     }
 
     CATLASS_DEVICE
-    uint32_t GetCoreLoops()
+    uint32_t GetCoreLoops() const
     {
         return loopsMN.row() * loopsMN.column();
     }
@@ -216,7 +200,7 @@ struct BlockSchedulerL2MisplaceCore {
         mTileIdx = mTileIdx + mL2Idx_ * mL2TileNum_;
 
         uint32_t nTileIdx = 0;
-        if (mL2TileNumTmp_ != 0 && nL2TileNumTmp_ != 0) {
+        if (nL2TileNumTmp_ != 0) {
             uint32_t tmp = newBlockIdx_ / MMLcm(mL2TileNumTmp_, nL2TileNumTmp_);
             nTileIdx = (newBlockIdx_ + tmp) % nL2TileNumTmp_;
         }
@@ -243,7 +227,7 @@ struct BlockSchedulerL2MisplaceCore {
         if (m == 0 || n == 0) {
             return 0;
         }
-        uint32_t total = m * n;
+        uint64_t total = m * n;
         uint32_t tmp = 0;
         // calc maximum common divisor m
         while (n != 0) {
@@ -251,26 +235,18 @@ struct BlockSchedulerL2MisplaceCore {
             m = n;
             n = tmp;
         }
-        return total / m;
+        return static_cast<uint32_t>(total / m);
     }
 
     CATLASS_DEVICE bool IsMTail(uint32_t mTileIdx, uint32_t mTileNum)
     {
-        if ((mTileIdx - (mTileNum - 1)) % mTileNum == 0) {
-            return true;
-        }
-        return false;
+        return (mTileIdx - (mTileNum - 1)) % mTileNum == 0;
     }
 
     CATLASS_DEVICE bool IsNTail(uint32_t nTileIdx, uint32_t nTileNum)
-    {    
-        if (nTileIdx == (nTileNum - 1)) {
-            return true;
-        }
-        return false;
+    {  
+        return nTileIdx == (nTileNum - 1);  
     }
-
-
 };
 
 }  // namespace Catlass::Gemm::Block
