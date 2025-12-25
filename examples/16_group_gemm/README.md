@@ -11,107 +11,35 @@
 ## 参数说明
 
 以下是本样例的运行参数：
-<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
-<col style="width: 100px">
-<col style="width: 200px">
-<col style="width: 200px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">参数名</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">约束</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>groupCount</code></td>
-    <td class="tg-0pky">分组数量</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>mList</code></td>
-    <td class="tg-0pky">各组矩阵A的行数列表</td>
-    <td class="tg-0pky">逗号分隔的<code>groupCount</code>个正整数</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>nList</code></td>
-    <td class="tg-0pky">各组矩阵B的列数列表</td>
-    <td class="tg-0pky">逗号分隔的<code>groupCount</code>个正整数</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>kList</code></td>
-    <td class="tg-0pky">各组矩阵A的列数（也即矩阵B的行数）列表</td>
-    <td class="tg-0pky">逗号分隔的<code>groupCount</code>个正整数</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>deviceId</code></td>
-    <td class="tg-0pky">使用的NPU卡ID（默认0）</td>
-    <td class="tg-0pky">在设备的NPU有效范围内</td>
-  </tr>
-</tbody>
-</table>
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `groupCount` | 分组数量 | - |
+| `mList` | 各组矩阵A的行数列表 | 逗号分隔的`groupCount`个正整数 |
+| `nList` | 各组矩阵B的列数列表 | 逗号分隔的`groupCount`个正整数 |
+| `kList` | 各组矩阵A的列数（也即矩阵B的行数）列表 | 逗号分隔的`groupCount`个正整数 |
+| `deviceId` | 使用的NPU卡ID（默认0） | 在设备的NPU有效范围内 |
 
 以下是GroupGemm所涉及的模板参数:
 
-<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
-<col style="width: 100px">
-<col style="width: 200px">
-<col style="width: 200px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">有效范围</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code></td>
-    <td class="tg-0pky">矩阵A的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementB</code></td>
-    <td class="tg-0pky">矩阵B的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementC</code></td>
-    <td class="tg-0pky">输出矩阵及累积的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementBias</code></td>
-    <td class="tg-0pky">偏置与中间向量的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutA</code></td>
-    <td class="tg-0pky">矩阵A的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutB</code></td>
-    <td class="tg-0pky">矩阵B的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutC</code></td>
-    <td class="tg-0pky">输出矩阵的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-</tbody>
-</table>
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 矩阵A的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
+| `ElementB` | 矩阵B的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
+| `ElementC` | 输出矩阵及累积的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
+| `ElementBias` | 偏置与中间向量的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
+| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` |
+| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` |
+| `LayoutC` | 输出矩阵的排布方式 | `layout::RowMajor` |
 
 ## 约束说明
 
 ### 参数类型映射表:
 |ElementA|ElementB|ElementC|
 |-|-|-|
-|<code>int8_t</code>|<code>int8_t</code>|<code>int32_t</code>|
-|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
-|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
-|<code>float</code>|<code>float</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
+|`int8_t`|`int8_t`|`int32_t`|
+|`fp16_t`|`fp16_t`|`fp16_t` / `bfloat16_t` / `float`|
+|`bfloat16_t`|`bfloat16_t`|`fp16_t` / `bfloat16_t` / `float`|
+|`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
 
 1. <strong>列表长度</strong>：<code>mList</code>、<code>nList</code>、<code>kList</code> 长度均需等于 <code>groupCount</code>。
 2. <strong>对齐与 workspace</strong>：内部使用 <code>256</code> 字节对齐为 A/B 准备 workspace，需预留足够显存。

@@ -12,107 +12,35 @@
 ## 参数说明
 
 以下是本样例的运行参数：
-<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
-<col style="width: 100px">
-<col style="width: 200px">
-<col style="width: 200px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">参数名</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">约束</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>problemCount</code></td>
-    <td class="tg-0pky">分组数量</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>m</code></td>
-    <td class="tg-0pky">矩阵乘中左矩阵A的行</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>n</code></td>
-    <td class="tg-0pky">矩阵乘中右矩阵B的列</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>k</code></td>
-    <td class="tg-0pky">矩阵乘中左矩阵A的列（各组k维度之和）</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>deviceId</code></td>
-    <td class="tg-0pky">使用的NPU卡ID（默认0）</td>
-    <td class="tg-0pky">在设备的NPU有效范围内</td>
-  </tr>
-</tbody>
-</table>
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `problemCount` | 分组数量 | - |
+| `m` | 矩阵乘中左矩阵A的行 | - |
+| `n` | 矩阵乘中右矩阵B的列 | - |
+| `k` | 矩阵乘中左矩阵A的列（各组k维度之和） | - |
+| `deviceId` | 使用的NPU卡ID（默认0） | 在设备的NPU有效范围内 |
 
 以下是GroupedMatmulSliceK所涉及的模板参数:
 
-<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
-<col style="width: 100px">
-<col style="width: 200px">
-<col style="width: 200px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">有效范围</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code></td>
-    <td class="tg-0pky">矩阵A的数据类型</td>
-    <td class="tg-0pky"><code>int8_t</code> | <code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementB</code></td>
-    <td class="tg-0pky">矩阵B的数据类型</td>
-    <td class="tg-0pky"><code>int8_t</code> | <code>fp16_t</code> | <code>bfloat16_t</code> | <code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementC</code></td>
-    <td class="tg-0pky">输出矩阵的数据类型</td>
-    <td class="tg-0pky"><code>int32_t</code> | <code>fp16_t</code> | <code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutA</code></td>
-    <td class="tg-0pky">矩阵A的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutB</code></td>
-    <td class="tg-0pky">矩阵B的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code> | <code>layout::ColumnMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutC</code></td>
-    <td class="tg-0pky">输出矩阵的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>groupList</code></td>
-    <td class="tg-0pky">k轴切分的累积列表</td>
-    <td class="tg-0pky">长度为<code>problemCount</code>的升序序列，元素位于<code>[0, k]</code>且最后一个元素等于<code>k</code></td>
-  </tr>
-</tbody>
-</table>
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 矩阵A的数据类型 | `int8_t` | `fp16_t` | `bfloat16_t` | `float` |
+| `ElementB` | 矩阵B的数据类型 | `int8_t` | `fp16_t` | `bfloat16_t` | `float` |
+| `ElementC` | 输出矩阵的数据类型 | `int32_t` | `fp16_t` | `float` |
+| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` |
+| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` |
+| `LayoutC` | 输出矩阵的排布方式 | `layout::RowMajor` |
+| `groupList` | k轴切分的累积列表 | 长度为`problemCount`的升序序列，元素位于`[0, k]`且最后一个元素等于`k` |
 
 ## 约束说明
 
 ### 参数类型映射表:
 |ElementA|ElementB|ElementC|
 |-|-|-|
-|<code>int8_t</code>|<code>int8_t</code>|<code>int32_t</code>|
-|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
-|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
-|<code>float</code>|<code>float</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
+|`int8_t`|`int8_t`|`int32_t`|
+|`fp16_t`|`fp16_t`|`fp16_t` / `bfloat16_t` / `float`|
+|`bfloat16_t`|`bfloat16_t`|`fp16_t` / `bfloat16_t` / `float`|
+|`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
 
 <strong>groupList</strong>：
   - <strong>长度约束</strong>：<code>groupList</code> 的长度必须等于 <code>problemCount</code>。

@@ -11,98 +11,30 @@
 ## 参数说明
 
 ### 运行参数
-<table class="tg" style="undefined;table-layout: fixed; width: 520px"><colgroup>
-<col style="width: 120px">
-<col style="width: 220px">
-<col style="width: 180px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">参数名</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">约束</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>m</code></td>
-    <td class="tg-0pky">矩阵 A 的行数</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>n</code></td>
-    <td class="tg-0pky">矩阵 B 的列数</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>k</code></td>
-    <td class="tg-0pky">矩阵 A 的列数（矩阵 B 的行数）</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>deviceId</code></td>
-    <td class="tg-0pky">NPU 卡 ID（默认 0）</td>
-    <td class="tg-0pky">在设备的 NPU 有效范围内</td>
-  </tr>
-</tbody>
-</table>
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `m` | 矩阵 A 的行数 | - |
+| `n` | 矩阵 B 的列数 | - |
+| `k` | 矩阵 A 的列数（矩阵 B 的行数） | - |
+| `deviceId` | NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
 
 ### 模板参数
-<table class="tg" style="undefined;table-layout: fixed; width: 520px"><colgroup>
-<col style="width: 130px">
-<col style="width: 200px">
-<col style="width: 190px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">有效范围</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code></td>
-    <td class="tg-0pky">矩阵 A 类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementB</code></td>
-    <td class="tg-0pky">矩阵 B 类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementAccumulator</code></td>
-    <td class="tg-0pky">累加类型</td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementD</code></td>
-    <td class="tg-0pky">激活后输出类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutA</code></td>
-    <td class="tg-0pky">矩阵 A 排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutB</code></td>
-    <td class="tg-0pky">矩阵 B 排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutD</code></td>
-    <td class="tg-0pky">输出排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-</tbody>
-</table>
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 矩阵 A 类型 | `fp16_t` |
+| `ElementB` | 矩阵 B 类型 | `fp16_t` |
+| `ElementAccumulator` | 累加类型 | `float` |
+| `ElementD` | 激活后输出类型 | `fp16_t` |
+| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` |
+| `LayoutB` | 矩阵 B 排布 | `layout::RowMajor` |
+| `LayoutD` | 输出排布 | `layout::RowMajor` |
 
 ## 约束说明
 
 ### 参数类型映射表:
 |ElementA|ElementB|ElementD|ElementAccumulator|
 |-|-|-|-|
-|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|
+|`fp16_t`|`fp16_t`|`fp16_t`|`float`|
 
 ## 代码组织
 ```

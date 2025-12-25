@@ -18,145 +18,41 @@
 ## 参数说明
 
 ### 运行参数
-<table class="tg" style="undefined;table-layout: fixed; width: 740px"><colgroup>
-<col style="width: 140px">
-<col style="width: 320px">
-<col style="width: 280px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">参数名</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">约束</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>batch</code></td>
-    <td class="tg-0pky">批大小</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>hi</code></td>
-    <td class="tg-0pky">输入高度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>wi</code></td>
-    <td class="tg-0pky">输入宽度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>cin</code></td>
-    <td class="tg-0pky">输入通道数</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>cout</code></td>
-    <td class="tg-0pky">输出通道数</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>kh</code>/<code>kw</code></td>
-    <td class="tg-0pky">卷积核高度/宽度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>padLeft</code>/<code>padRight</code>/<code>padTop</code>/<code>padBottom</code></td>
-    <td class="tg-0pky">左右/上下 padding</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>strideH</code>/<code>strideW</code></td>
-    <td class="tg-0pky">高度/宽度方向步长</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>dilationH</code>/<code>dilationW</code></td>
-    <td class="tg-0pky">高度/宽度方向 dilation</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>deviceId</code></td>
-    <td class="tg-0pky">NPU 卡 ID（默认 0）</td>
-    <td class="tg-0pky">在设备的 NPU 有效范围内</td>
-  </tr>
-</tbody>
-</table>
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `batch` | 批大小 | - |
+| `hi` | 输入高度 | - |
+| `wi` | 输入宽度 | - |
+| `cin` | 输入通道数 | - |
+| `cout` | 输出通道数 | - |
+| `kh`/`kw` | 卷积核高度/宽度 | - |
+| `padLeft`/`padRight`/`padTop`/`padBottom` | 左右/上下 padding | - |
+| `strideH`/`strideW` | 高度/宽度方向步长 | - |
+| `dilationH`/`dilationW` | 高度/宽度方向 dilation | - |
+| `deviceId` | NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
 
 ### 模板参数
-<table class="tg" style="undefined;table-layout: fixed; width: 620px"><colgroup>
-<col style="width: 140px">
-<col style="width: 230px">
-<col style="width: 250px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">有效范围</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementFmap</code></td>
-    <td class="tg-0pky">输入特征图类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementFilter</code></td>
-    <td class="tg-0pky">卷积核类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementOut</code></td>
-    <td class="tg-0pky">输出类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutFmap</code></td>
-    <td class="tg-0pky">输入排布</td>
-    <td class="tg-0pky"><code>layout::NC1HWC0</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutFilter</code></td>
-    <td class="tg-0pky">卷积核排布</td>
-    <td class="tg-0pky"><code>layout::CI1KHKWCOCI0</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutOut</code></td>
-    <td class="tg-0pky">输出排布</td>
-    <td class="tg-0pky"><code>layout::NC1HWC0</code></td>
-  </tr>
-</tbody>
-</table>
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementFmap` | 输入特征图类型 | `fp16_t` |
+| `ElementFilter` | 卷积核类型 | `fp16_t` |
+| `ElementOut` | 输出类型 | `fp16_t` |
+| `LayoutFmap` | 输入排布 | `layout::NC1HWC0` |
+| `LayoutFilter` | 卷积核排布 | `layout::CI1KHKWCOCI0` |
+| `LayoutOut` | 输出排布 | `layout::NC1HWC0` |
 
 参数类型映射表:
 
-<table class="tg" style="undefined;table-layout: fixed; width: 520px"><colgroup>
-<col style="width: 180px">
-<col style="width: 140px">
-<col style="width: 200px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景</th>
-    <th class="tg-0pky">类型取值</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementFmap</code>/<code>ElementFilter</code>/<code>ElementOut</code></td>
-    <td class="tg-0pky">默认</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-</tbody>
-</table>
+| 模板参数 | 场景 | 类型取值 |
+| --- | --- | --- |
+| `ElementFmap`/`ElementFilter`/`ElementOut` | 默认 | `fp16_t` |
 
 ## 约束说明
 
 ### 参数类型映射表:
 |ElementFmap|ElementFilter|ElementOut|
 |-|-|-|-|
-|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|
+|`fp16_t`|`fp16_t`|`fp16_t`|
 
 ## 代码组织
 ```

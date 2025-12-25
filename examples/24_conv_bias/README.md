@@ -19,179 +19,47 @@
 ## 参数说明
 
 ### 运行参数
-<table class="tg" style="undefined;table-layout: fixed; width: 740px"><colgroup>
-<col style="width: 120px">
-<col style="width: 320px">
-<col style="width: 300px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">参数名</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">约束</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>batch</code></td>
-    <td class="tg-0pky">批大小</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>di</code></td>
-    <td class="tg-0pky">输入深度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>cin1</code></td>
-    <td class="tg-0pky">输入通道分块数（<code>ceilDiv(cin, 16)</code>）</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>hi</code></td>
-    <td class="tg-0pky">输入高度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>wi</code></td>
-    <td class="tg-0pky">输入宽度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>cin0</code></td>
-    <td class="tg-0pky">输入通道分块大小（通常为 16）</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>cout</code></td>
-    <td class="tg-0pky">输出通道数</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>kd</code>/<code>kh</code>/<code>kw</code></td>
-    <td class="tg-0pky">卷积核深度/高度/宽度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>sD</code>/<code>sH</code>/<code>sW</code></td>
-    <td class="tg-0pky">深度/高度/宽度方向步长</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>dD</code>/<code>dH</code>/<code>dW</code></td>
-    <td class="tg-0pky">深度/高度/宽度方向 dilation</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>pD</code>/<code>pH</code>/<code>pW</code></td>
-    <td class="tg-0pky">深度/高度/宽度方向 padding</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>deviceId</code></td>
-    <td class="tg-0pky">使用的 NPU 卡 ID（默认 0）</td>
-    <td class="tg-0pky">在设备的 NPU 有效范围内</td>
-  </tr>
-</tbody>
-</table>
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `batch` | 批大小 | - |
+| `di` | 输入深度 | - |
+| `cin1` | 输入通道分块数（`ceilDiv(cin, 16)`） | - |
+| `hi` | 输入高度 | - |
+| `wi` | 输入宽度 | - |
+| `cin0` | 输入通道分块大小（通常为 16） | - |
+| `cout` | 输出通道数 | - |
+| `kd`/`kh`/`kw` | 卷积核深度/高度/宽度 | - |
+| `sD`/`sH`/`sW` | 深度/高度/宽度方向步长 | - |
+| `dD`/`dH`/`dW` | 深度/高度/宽度方向 dilation | - |
+| `pD`/`pH`/`pW` | 深度/高度/宽度方向 padding | - |
+| `deviceId` | 使用的 NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
 
 ### 模板参数
-<table class="tg" style="undefined;table-layout: fixed; width: 620px"><colgroup>
-<col style="width: 130px">
-<col style="width: 250px">
-<col style="width: 240px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">有效范围</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementFmap</code></td>
-    <td class="tg-0pky">输入特征图数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementFilter</code></td>
-    <td class="tg-0pky">卷积核数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementBias</code></td>
-    <td class="tg-0pky">偏置数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementOut</code></td>
-    <td class="tg-0pky">输出数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutFmap</code></td>
-    <td class="tg-0pky">输入特征图排布</td>
-    <td class="tg-0pky"><code>layout::NDC1HWC0</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutFilter</code></td>
-    <td class="tg-0pky">卷积核排布</td>
-    <td class="tg-0pky"><code>layout::KDC1KHKWN1N0C0</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutOut</code></td>
-    <td class="tg-0pky">输出排布</td>
-    <td class="tg-0pky"><code>layout::NDC1HWC0</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutBias</code></td>
-    <td class="tg-0pky">偏置排布</td>
-    <td class="tg-0pky"><code>layout::VectorLayout</code></td>
-  </tr>
-</tbody>
-</table>
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementFmap` | 输入特征图数据类型 | `fp16_t` |
+| `ElementFilter` | 卷积核数据类型 | `fp16_t` |
+| `ElementBias` | 偏置数据类型 | `fp16_t` |
+| `ElementOut` | 输出数据类型 | `fp16_t` |
+| `LayoutFmap` | 输入特征图排布 | `layout::NDC1HWC0` |
+| `LayoutFilter` | 卷积核排布 | `layout::KDC1KHKWN1N0C0` |
+| `LayoutOut` | 输出排布 | `layout::NDC1HWC0` |
+| `LayoutBias` | 偏置排布 | `layout::VectorLayout` |
 
 参数类型映射表:
 
-<table class="tg" style="undefined;table-layout: fixed; width: 520px"><colgroup>
-<col style="width: 140px">
-<col style="width: 180px">
-<col style="width: 200px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景</th>
-    <th class="tg-0pky">类型取值</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementFmap</code></td>
-    <td class="tg-0pky">默认</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementFilter</code></td>
-    <td class="tg-0pky">默认</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementBias</code></td>
-    <td class="tg-0pky">默认</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementOut</code></td>
-    <td class="tg-0pky">默认</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-</tbody>
-</table>
+| 模板参数 | 场景 | 类型取值 |
+| --- | --- | --- |
+| `ElementFmap` | 默认 | `fp16_t` |
+| `ElementFilter` | 默认 | `fp16_t` |
+| `ElementBias` | 默认 | `fp16_t` |
+| `ElementOut` | 默认 | `fp16_t` |
 
 ## 约束说明
 ### 参数类型映射表:
 |ElementFmap|ElementFilter|ElementBias|ElementOut|
 |-|-|-|-|
-|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|
+|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|
 
 - 本实现采用 W 轴全载、单分支的基础 Conv3D，要求 <code>weightL1Size + inputL1Size + biasL1Size &lt; ArchTag::L1_SIZE</code>，其中：
   - <code>weightL1Size = kh × kw × 512</code>

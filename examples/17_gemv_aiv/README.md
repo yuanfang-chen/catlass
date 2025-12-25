@@ -11,89 +11,29 @@
 ## 参数说明
 
 以下是本样例的运行参数：
-<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
-<col style="width: 120px">
-<col style="width: 200px">
-<col style="width: 180px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">参数名</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">约束</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>m</code></td>
-    <td class="tg-0pky">矩阵A的行数</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>n</code></td>
-    <td class="tg-0pky">矩阵A的列数（同时为向量x长度）</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>deviceId</code></td>
-    <td class="tg-0pky">使用的NPU卡ID（默认0）</td>
-    <td class="tg-0pky">在设备的NPU有效范围内</td>
-  </tr>
-</tbody>
-</table>
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `m` | 矩阵A的行数 | - |
+| `n` | 矩阵A的列数（同时为向量x长度） | - |
+| `deviceId` | 使用的NPU卡ID（默认0） | 在设备的NPU有效范围内 |
 
 以下是GemvAiv所涉及的模板参数:
 
-<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
-<col style="width: 100px">
-<col style="width: 200px">
-<col style="width: 200px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">有效范围</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code></td>
-    <td class="tg-0pky">矩阵A的数据类型</td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementX</code></td>
-    <td class="tg-0pky">输入向量x的数据类型</td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementY</code></td>
-    <td class="tg-0pky">输出向量y的数据类型</td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutA</code></td>
-    <td class="tg-0pky">矩阵A的排布方式</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutX</code></td>
-    <td class="tg-0pky">向量x的排布方式</td>
-    <td class="tg-0pky"><code>layout::VectorLayout</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutY</code></td>
-    <td class="tg-0pky">向量y的排布方式</td>
-    <td class="tg-0pky"><code>layout::VectorLayout</code></td>
-  </tr>
-</tbody>
-</table>
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 矩阵A的数据类型 | `float` |
+| `ElementX` | 输入向量x的数据类型 | `float` |
+| `ElementY` | 输出向量y的数据类型 | `float` |
+| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` |
+| `LayoutX` | 向量x的排布方式 | `layout::VectorLayout` |
+| `LayoutY` | 向量y的排布方式 | `layout::VectorLayout` |
 
 ## 约束说明
 
 ### 参数类型映射表:
 |ElementA|ElementX|ElementY|
 |-|-|-|
-|<code>float</code>|<code>float</code>|<code>float</code>|
+|`float`|`float`|`float`|
 
 ## 代码组织
 ```

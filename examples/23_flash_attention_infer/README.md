@@ -16,189 +16,49 @@
 ## 参数说明
 
 ### 运行参数
-<table class="tg" style="undefined;table-layout: fixed; width: 620px"><colgroup>
-<col style="width: 120px">
-<col style="width: 270px">
-<col style="width: 230px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">参数名</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">约束</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>batch</code></td>
-    <td class="tg-0pky">批大小</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>qSeqlen</code></td>
-    <td class="tg-0pky">Query 序列长度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>kvSeqlen</code></td>
-    <td class="tg-0pky">Key/Value 序列长度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>numHeads</code></td>
-    <td class="tg-0pky">Query 头数</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>kvHeads</code></td>
-    <td class="tg-0pky">Key/Value 头数</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>embeddingSize</code></td>
-    <td class="tg-0pky">单头维度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>isVariedLen</code></td>
-    <td class="tg-0pky">是否为变长场景（0/1）</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>maskType</code></td>
-    <td class="tg-0pky">掩码类型：0 为无掩码，1 为使用外部掩码</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>--device</code></td>
-    <td class="tg-0pky">使用的 NPU 卡 ID（默认 0）</td>
-    <td class="tg-0pky">在设备的 NPU 有效范围内</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>--dtype</code></td>
-    <td class="tg-0pky">计算精度，支持 <code>half</code> 或 <code>bf16</code></td>
-    <td class="tg-0pky">仅限 <code>half</code>、<code>bf16</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>--datapath</code></td>
-    <td class="tg-0pky">输入/校准数据目录（默认 <code>../../examples/23_flash_attention_infer/data</code>）</td>
-    <td class="tg-0pky">目录下需包含 gen_data.py 生成的所有二进制文件</td>
-  </tr>
-</tbody>
-</table>
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `batch` | 批大小 | - |
+| `qSeqlen` | Query 序列长度 | - |
+| `kvSeqlen` | Key/Value 序列长度 | - |
+| `numHeads` | Query 头数 | - |
+| `kvHeads` | Key/Value 头数 | - |
+| `embeddingSize` | 单头维度 | - |
+| `isVariedLen` | 是否为变长场景（0/1） | - |
+| `maskType` | 掩码类型：0 为无掩码，1 为使用外部掩码 | - |
+| `--device` | 使用的 NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
+| `--dtype` | 计算精度，支持 `half` 或 `bf16` | 仅限 `half`、`bf16` |
+| `--datapath` | 输入/校准数据目录（默认 `../../examples/23_flash_attention_infer/data`） | 目录下需包含 gen_data.py 生成的所有二进制文件 |
 
 ### 模板参数
-<table class="tg" style="undefined;table-layout: fixed; width: 620px"><colgroup>
-<col style="width: 130px">
-<col style="width: 250px">
-<col style="width: 240px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">有效范围</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementQ</code></td>
-    <td class="tg-0pky">Q 的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementK</code></td>
-    <td class="tg-0pky">K 的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementV</code></td>
-    <td class="tg-0pky">V 的数据类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementS</code></td>
-    <td class="tg-0pky">注意力得分累加类型</td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementP</code></td>
-    <td class="tg-0pky">softmax 概率类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementO</code></td>
-    <td class="tg-0pky">输出 O 的类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementMask</code></td>
-    <td class="tg-0pky">掩码类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementOTmp</code></td>
-    <td class="tg-0pky">中间 O（累加）类型</td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementUpdate</code></td>
-    <td class="tg-0pky">缩放更新类型</td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutQ</code></td>
-    <td class="tg-0pky">Q 的排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutK</code></td>
-    <td class="tg-0pky">K 的排布</td>
-    <td class="tg-0pky"><code>layout::ColumnMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutV</code></td>
-    <td class="tg-0pky">V 的排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutS</code></td>
-    <td class="tg-0pky">注意力得分排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutP</code></td>
-    <td class="tg-0pky">softmax 概率排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutO</code></td>
-    <td class="tg-0pky">输出 O 排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutMask</code></td>
-    <td class="tg-0pky">掩码排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutOTmp</code></td>
-    <td class="tg-0pky">中间 O 排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutUpdate</code></td>
-    <td class="tg-0pky">缩放更新排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-</tbody>
-</table>
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementQ` | Q 的数据类型 | `fp16_t` | `bfloat16_t` |
+| `ElementK` | K 的数据类型 | `fp16_t` | `bfloat16_t` |
+| `ElementV` | V 的数据类型 | `fp16_t` | `bfloat16_t` |
+| `ElementS` | 注意力得分累加类型 | `float` |
+| `ElementP` | softmax 概率类型 | `fp16_t` | `bfloat16_t` |
+| `ElementO` | 输出 O 的类型 | `fp16_t` | `bfloat16_t` |
+| `ElementMask` | 掩码类型 | `fp16_t` | `bfloat16_t` |
+| `ElementOTmp` | 中间 O（累加）类型 | `float` |
+| `ElementUpdate` | 缩放更新类型 | `float` |
+| `LayoutQ` | Q 的排布 | `layout::RowMajor` |
+| `LayoutK` | K 的排布 | `layout::ColumnMajor` |
+| `LayoutV` | V 的排布 | `layout::RowMajor` |
+| `LayoutS` | 注意力得分排布 | `layout::RowMajor` |
+| `LayoutP` | softmax 概率排布 | `layout::RowMajor` |
+| `LayoutO` | 输出 O 排布 | `layout::RowMajor` |
+| `LayoutMask` | 掩码排布 | `layout::RowMajor` |
+| `LayoutOTmp` | 中间 O 排布 | `layout::RowMajor` |
+| `LayoutUpdate` | 缩放更新排布 | `layout::RowMajor` |
 
 ## 约束说明
 
 ### 参数类型映射表:
 |ElementQ|ElementK|ElementV|ElementP|ElementO|ElementMask|ElementS|ElementOTmp|ElementUpdate|
 |-|-|-|-|-|-|-|-|-|
-|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|<code>float</code>|<code>float</code>|
-|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>float</code>|<code>float</code>|<code>float</code>|
+|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|`float`|`float`|`float`|
+|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`float`|`float`|`float`|
 
 - <code>maskType</code> 为 1 时需要提供 <code>mask.bin</code>，为 0 时不加载掩码。
 - <code>dtype</code> 仅支持 <code>half</code>、<code>bf16</code>，其它取值会直接返回错误。

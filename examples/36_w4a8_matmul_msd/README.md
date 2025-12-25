@@ -13,95 +13,31 @@
 ### 运行参数
 （当前目录仅提供数据生成脚本，算子入口接入时可复用同名参数。）
 
-<table class="tg" style="undefined;table-layout: fixed; width: 600px"><colgroup>
-<col style="width: 150px">
-<col style="width: 230px">
-<col style="width: 220px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">参数名</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">约束</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>kGroupSize</code></td>
-    <td class="tg-0pky">K 轴分组大小</td>
-    <td class="tg-0pky"><code>k % kGroupSize == 0</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>m</code></td>
-    <td class="tg-0pky">矩阵 A 行数</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>n</code></td>
-    <td class="tg-0pky">矩阵 B 列数</td>
-    <td class="tg-0pky">需为偶数，建议 64 对齐以便打包</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>k</code></td>
-    <td class="tg-0pky">矩阵 A 列数/矩阵 B 行数</td>
-    <td class="tg-0pky">需为偶数，建议 16 对齐以便打包</td>
-  </tr>
-</tbody>
-</table>
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `kGroupSize` | K 轴分组大小 | `k % kGroupSize == 0` |
+| `m` | 矩阵 A 行数 | - |
+| `n` | 矩阵 B 列数 | 需为偶数，建议 64 对齐以便打包 |
+| `k` | 矩阵 A 列数/矩阵 B 行数 | 需为偶数，建议 16 对齐以便打包 |
 
 ### 模板参数
 （根据数据格式推导的期望模板定义，实际算子可按需调整）
 
-<table class="tg" style="undefined;table-layout: fixed; width: 620px"><colgroup>
-<col style="width: 150px">
-<col style="width: 220px">
-<col style="width: 250px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">有效范围</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code></td>
-    <td class="tg-0pky">激活解码后类型</td>
-    <td class="tg-0pky"><code>int8_t</code>（由 int4 解码）</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementB</code></td>
-    <td class="tg-0pky">权重解码后类型</td>
-    <td class="tg-0pky"><code>int8_t</code>（由 int4 解码）</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementC</code></td>
-    <td class="tg-0pky">输出/累加类型</td>
-    <td class="tg-0pky"><code>fp16_t</code> 或 <code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutA</code></td>
-    <td class="tg-0pky">激活排布</td>
-    <td class="tg-0pky"><code>layout::nZ</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutB</code></td>
-    <td class="tg-0pky">权重排布</td>
-    <td class="tg-0pky"><code>layout::nZ</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>LayoutC</code></td>
-    <td class="tg-0pky">输出排布</td>
-    <td class="tg-0pky"><code>layout::RowMajor</code></td>
-  </tr>
-</tbody>
-</table>
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 激活解码后类型 | `int8_t`（由 int4 解码） |
+| `ElementB` | 权重解码后类型 | `int8_t`（由 int4 解码） |
+| `ElementC` | 输出/累加类型 | `fp16_t` 或 `float` |
+| `LayoutA` | 激活排布 | `layout::nZ` |
+| `LayoutB` | 权重排布 | `layout::nZ` |
+| `LayoutC` | 输出排布 | `layout::RowMajor` |
 
 ## 约束说明
 
 ### 参数类型映射表:
 |ElementA|ElementB|ElementC|
 |-|-|-|
-|<code>int8_t</code>|<code>int8_t</code>|<code>fp16_t</code>/<code>float</code>|
+|`int8_t`|`int8_t`|`fp16_t`/`float`|
 
 - 不支持转置（<code>transA</code>、<code>transB</code> 必须为 0）。
 - <code>k</code> 与 <code>n</code> 需为偶数，且 <code>k % kGroupSize == 0</code>；建议 <code>k</code> 能被 16 整除、<code>n</code> 能被 64 整除以满足打包。

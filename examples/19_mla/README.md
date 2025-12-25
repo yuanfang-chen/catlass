@@ -11,81 +11,41 @@
 ## 参数说明
 
 以下是本样例的运行参数：
-<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
-<col style="width: 120px">
-<col style="width: 200px">
-<col style="width: 180px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">参数名</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">约束</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>batch</code></td>
-    <td class="tg-0pky">批次大小</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>seqLen</code></td>
-    <td class="tg-0pky">序列长度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>headDim</code></td>
-    <td class="tg-0pky">单头嵌入维度</td>
-    <td class="tg-0pky">-</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>deviceId</code></td>
-    <td class="tg-0pky">使用的NPU卡ID（默认0）</td>
-    <td class="tg-0pky">在设备的NPU有效范围内</td>
-  </tr>
-</tbody>
-</table>
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `batch` | 批次大小 | - |
+| `seqLen` | 序列长度 | - |
+| `headDim` | 单头嵌入维度 | - |
+| `deviceId` | 使用的NPU卡ID（默认0） | 在设备的NPU有效范围内 |
 
 以下是MLA所涉及的模板参数:
 
-<table class="tg" style="undefined;table-layout: fixed; width: 500px"><colgroup>
-<col style="width: 120px">
-<col style="width: 180px">
-<col style="width: 200px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">描述</th>
-    <th class="tg-0pky">有效范围</th>
-  </tr></thead>
-<tbody>
-  <tr><td class="tg-0pky"><code>ElementQ</code></td><td class="tg-0pky">Query 数据类型</td><td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code></td></tr>
-  <tr><td class="tg-0pky"><code>ElementK</code></td><td class="tg-0pky">Key 数据类型</td><td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code></td></tr>
-  <tr><td class="tg-0pky"><code>ElementV</code></td><td class="tg-0pky">Value 数据类型</td><td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code></td></tr>
-  <tr><td class="tg-0pky"><code>ElementScore</code></td><td class="tg-0pky">注意力得分/中间累积类型</td><td class="tg-0pky"><code>float</code></td></tr>
-  <tr><td class="tg-0pky"><code>ElementMask</code></td><td class="tg-0pky">掩码类型</td><td class="tg-0pky"><code>float</code></td></tr>
-  <tr><td class="tg-0pky"><code>ElementO</code></td><td class="tg-0pky">输出结果类型</td><td class="tg-0pky"><code>fp16_t</code> | <code>bfloat16_t</code></td></tr>
-  <tr><td class="tg-0pky"><code>LayoutQ</code></td><td class="tg-0pky">Q 的排布方式</td><td class="tg-0pky"><code>layout::RowMajor</code></td></tr>
-  <tr><td class="tg-0pky"><code>LayoutK</code></td><td class="tg-0pky">K 的排布方式</td><td class="tg-0pky"><code>layout::RowMajor</code></td></tr>
-  <tr><td class="tg-0pky"><code>LayoutV</code></td><td class="tg-0pky">V 的排布方式</td><td class="tg-0pky"><code>layout::RowMajor</code></td></tr>
-  <tr><td class="tg-0pky"><code>LayoutO</code></td><td class="tg-0pky">输出的排布方式</td><td class="tg-0pky"><code>layout::RowMajor</code></td></tr>
-</tbody>
-</table>
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementQ` | Query 数据类型 | `fp16_t` | `bfloat16_t` |
+| `ElementK` | Key 数据类型 | `fp16_t` | `bfloat16_t` |
+| `ElementV` | Value 数据类型 | `fp16_t` | `bfloat16_t` |
+| `ElementScore` | 注意力得分/中间累积类型 | `float` |
+| `ElementMask` | 掩码类型 | `float` |
+| `ElementO` | 输出结果类型 | `fp16_t` | `bfloat16_t` |
+| `LayoutQ` | Q 的排布方式 | `layout::RowMajor` |
+| `LayoutK` | K 的排布方式 | `layout::RowMajor` |
+| `LayoutV` | V 的排布方式 | `layout::RowMajor` |
+| `LayoutO` | 输出的排布方式 | `layout::RowMajor` |
 
 ### 参数类型映射表:
 |ElementQ|ElementK|ElementV|ElementScore|ElementO|
 |-|-|-|-|-|
-|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|<code>fp16_t</code>|
-|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>float</code>|<code>bfloat16_t</code>|
+|`fp16_t`|`fp16_t`|`fp16_t`|`float`|`fp16_t`|
+|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`float`|`bfloat16_t`|
 
 ## 约束说明
 
 ### 参数类型映射表:
 |ElementQ|ElementK|ElementV|ElementScore|ElementO|
 |-|-|-|-|-|
-|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|<code>fp16_t</code>|
-|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>float</code>|<code>bfloat16_t</code>|
+|`fp16_t`|`fp16_t`|`fp16_t`|`float`|`fp16_t`|
+|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`float`|`bfloat16_t`|
 
 ## 代码组织
 ```
