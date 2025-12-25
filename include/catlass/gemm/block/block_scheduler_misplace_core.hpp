@@ -17,18 +17,14 @@
 #include "catlass/matrix_coord.hpp"
 
 namespace Catlass::Gemm::Block {
-
 /////////////////////////////////////////////////////////////////////////////////////////////////
-
 struct BlockSchedulerMisplaceCore {
     /// Data members
-
     GemmCoord problemShape;
     MatrixCoord tileMN;
     MatrixCoord loopsMN;
 
     /// Methods
-
     CATLASS_DEVICE
     BlockSchedulerMisplaceCore() {}
 
@@ -45,7 +41,7 @@ struct BlockSchedulerMisplaceCore {
         : problemShape(problemShape_), tileMN(tileMN_), loopsMN(loopsMN_) {}
 
     CATLASS_DEVICE
-    uint32_t GetCoreLoops()
+    uint32_t GetCoreLoops() const
     {
         return loopsMN.row() * loopsMN.column();
     }
@@ -71,10 +67,9 @@ struct BlockSchedulerMisplaceCore {
         uint32_t batchTileIdx = tileIdx / (loopsMN.row() * loopsMN.column());
         mTileIdx = mTileIdx - batchTileIdx * loopsMN.row();
         uint32_t nTileIdx = 0;
-        if (loopsMN.row() != 0 && loopsMN.column() != 0) {
-            uint32_t tmp = tileIdx / MMLcm(loopsMN.row(), loopsMN.column());
-            nTileIdx = (tileIdx + tmp) % loopsMN.column();
-        }
+        uint32_t tmp = tileIdx / MMLcm(loopsMN.row(), loopsMN.column());
+        nTileIdx = (tileIdx + tmp) % loopsMN.column();
+        
         return {mTileIdx, nTileIdx, 0};
     }
 
@@ -84,7 +79,7 @@ struct BlockSchedulerMisplaceCore {
         if (m == 0 || n == 0) {
             return 0;
         }
-        uint32_t total = m * n;
+        uint64_t total = m * n;
         uint32_t tmp = 0;
         // calc maximum common divisor m
         while (n != 0) {
@@ -92,23 +87,17 @@ struct BlockSchedulerMisplaceCore {
             m = n;
             n = tmp;
         }
-        return total / m;
+        return static_cast<uint32_t>(total / m);
     }
 
     CATLASS_DEVICE bool IsMTail(uint32_t mTileIdx, uint32_t mTileNum)
     {
-        if ((mTileIdx - (mTileNum - 1)) % mTileNum == 0) {
-            return true;
-        }
-        return false;
+        return (mTileIdx - (mTileNum - 1)) % mTileNum == 0;
     }
 
     CATLASS_DEVICE bool IsNTail(uint32_t nTileIdx, uint32_t nTileNum)
-    {    
-        if (nTileIdx == (nTileNum - 1)) {
-            return true;
-        }
-        return false;
+    {  
+        return nTileIdx == (nTileNum - 1);
     }
     
 };
