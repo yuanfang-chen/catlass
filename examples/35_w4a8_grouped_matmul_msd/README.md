@@ -4,7 +4,7 @@
 
 - 算子场景：分组矩阵乘，输入和权重均为 4bit 量化表示，结合多尺度（per-group & per-token）反量化系数恢复精度。
 - 计算流程概述：
-  1. 根据 <code>groupList</code> 将输入按 M 轴切分为 <code>g</code> 个子问题。
+  1. 根据 `groupList` 将输入按 M 轴切分为 `g` 个子问题。
   2. 将激活/权重 int4 解码为 int8，再乘以融合的 per-group & per-channel scale，以及 per-token scale。
   3. 完成每组矩阵乘并累加 bias，输出按组拼接。
 
@@ -47,9 +47,9 @@
 |-|-|-|
 |`int8_t`|`int8_t`|`fp16_t`|
 
-- 不支持转置（<code>transA</code>、<code>transB</code> 必须为 0）。
-- <code>k</code> 与 <code>n</code> 需为偶数；<code>k % kGroupSize == 0</code>；建议 <code>k</code> 能被 16 整除、<code>n</code> 能被 64 整除以满足 NZ 打包。
-- <code>groupList</code> 长度为 <code>g</code>、升序，最后一个元素等于 <code>m</code>。
+- 不支持转置（`transA`、`transB` 必须为 0）。
+- `k` 与 `n` 需为偶数；`k % kGroupSize == 0`；建议 `k` 能被 16 整除、`n` 能被 64 整除以满足 NZ 打包。
+- `groupList` 长度为 `g`、升序，最后一个元素等于 `m`。
 
 ## 代码组织
 ```
@@ -65,10 +65,4 @@
 ```
 python3 gen_data.py 4 64 256 128 512
 ```
-• 4：分组数 g  
-• 64：kGroupSize  
-• 256：m 轴  
-• 128：n 轴  
-• 512：k 轴  
-
-生成的 <code>data</code> 目录包含 <code>inputA.dat</code>、<code>inputB.dat</code>、<code>inputBias.dat</code>、<code>inputScale.dat</code>、<code>inputPerTokenScale.dat</code> 及 <code>expected.dat</code> 等文件，可用于算子校验。
+生成的 `data` 目录包含 `inputA.dat`、`inputB.dat`、`inputBias.dat`、`inputScale.dat`、`inputPerTokenScale.dat` 及 `expected.dat` 等文件，可用于算子校验。

@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：基于单核切 K 的矩阵乘 \(C = A \times B\)，在单核内对 K 轴分片以减小 L1 占用。
+- 算子功能：基于单核切 K 的矩阵乘 $C = A \times B$，在单核内对 K 轴分片以减小 L1 占用。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
@@ -60,11 +60,6 @@ bash scripts/build.sh 34_single_core_splitk_matmul
 cd output/bin
 ./34_single_core_splitk_matmul 256 512 1024 0
 ```
-• 256：矩阵 m 轴  
-• 512：矩阵 n 轴  
-• 1024：矩阵 k 轴  
-• 0：Device ID（可选，默认 0）
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

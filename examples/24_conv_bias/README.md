@@ -3,11 +3,11 @@
 ## 功能说明
 
 - 算子功能：实现 3D 卷积并在输出上直接叠加偏置。
-- 计算公式：假定输入 \(\text{input}\) 的形状为 \((N, C_{in}, D_i, H_i, W_i)\)，卷积核 \(\text{weight}\) 的形状为 \((C_{out}, C_{in}, K_d, K_h, K_w)\)，输出 \(\text{output}\) 的形状为 \((N, C_{out}, D_o, H_o, W_o)\)。
+- 计算公式：假定输入 $\text{input}$ 的形状为 $(N, C_{in}, D_i, H_i, W_i)$，卷积核 $\text{weight}$ 的形状为 $(C_{out}, C_{in}, K_d, K_h, K_w)$，输出 $\text{output}$ 的形状为 $(N, C_{out}, D_o, H_o, W_o)$。
   $$
     \text{output}(n, c_{out}) = \text{bias}(c_{out}) + \sum_{c=0}^{C_{in}-1} \text{weight}(c_{out}, c) \star \text{input}(n, c)
   $$
-  其中 \(\star\) 为互相关运算，输出尺寸为：
+  其中 $\star$ 为互相关运算，输出尺寸为：
   $$
   \begin{aligned}
     D_o &= \left\lfloor\frac{D_i + 2 \cdot padding[0] - dilation[0] \cdot (K_d - 1) - 1}{stride[0]}\right\rfloor + 1 \\
@@ -61,13 +61,13 @@
 |-|-|-|-|
 |`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|
 
-- 本实现采用 W 轴全载、单分支的基础 Conv3D，要求 <code>weightL1Size + inputL1Size + biasL1Size &lt; ArchTag::L1_SIZE</code>，其中：
-  - <code>weightL1Size = kh × kw × 512</code>
-  - <code>hoInL1Max = 16 / W_o + 2</code>
-  - <code>hiInL1Max = min(H_i, (hoInL1Max - 1) × stride[1] + 1 + (kh - 1) × dilation[1])</code>
-  - <code>inputL1Size = hiInL1Max × W_i × 32</code>
-  - <code>biasL1Size = 64</code>
-- 运行时输入 shape 需与 <code>gen_data.py</code> 生成数据保持一致。
+- 本实现采用 W 轴全载、单分支的基础 Conv3D，要求 `weightL1Size + inputL1Size + biasL1Size &lt; ArchTag::L1_SIZE`，其中：
+  - `weightL1Size = kh × kw × 512`
+  - `hoInL1Max = 16 / W_o + 2`
+  - `hiInL1Max = min(H_i, (hoInL1Max - 1) × stride[1] + 1 + (kh - 1) × dilation[1])`
+  - `inputL1Size = hiInL1Max × W_i × 32`
+  - `biasL1Size = 64`
+- 运行时输入 shape 需与 `gen_data.py` 生成数据保持一致。
 
 ## 代码组织
 ```
@@ -83,13 +83,6 @@
 ```
 python3 examples/24_conv_bias/gen_data.py 32 64 1 32 48 128 1 1 1 1 1 1 1 1 1 0 0 0 float16
 ```
-• 32/64/1/32/48/128：依次为 batch、cin、di、hi、wi、cout  
-• 1 1 1：kd、kh、kw  
-• 1 1 1：stride  
-• 1 1 1：dilation  
-• 0 0 0：padding  
-• float16：数据类型
-
 2. 编译样例并生成可执行文件。
 ```
 bash scripts/build.sh 24_conv_bias

@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：采用按 k 轴分块的方式执行矩阵乘法，完成 \(C = A \times B\) 计算并在内部对分块结果进行归约。
+- 算子功能：采用按 k 轴分块的方式执行矩阵乘法，完成 $C = A \times B$ 计算并在内部对分块结果进行归约。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
@@ -58,14 +58,6 @@ bash scripts/build.sh 09_splitk_matmul
 cd output/bin
 ./09_splitk_matmul 256 512 1024 0
 ```
-• 256：矩阵m轴
-
-• 512：n轴
-
-• 1024：k轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

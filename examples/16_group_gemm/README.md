@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：在一次调用中处理多组矩阵乘需求，依次求解 \(C_i = A_i \times B_i\)。
+- 算子功能：在一次调用中处理多组矩阵乘需求，依次求解 $C_i = A_i \times B_i$。
 - 计算公式：
   $$
     C_i = A_i \times B_i \quad (i = 0, 1, ..., \text{groupCount}-1)
@@ -41,8 +41,8 @@
 |`bfloat16_t`|`bfloat16_t`|`fp16_t` / `bfloat16_t` / `float`|
 |`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
 
-1. <strong>列表长度</strong>：<code>mList</code>、<code>nList</code>、<code>kList</code> 长度均需等于 <code>groupCount</code>。
-2. <strong>对齐与 workspace</strong>：内部使用 <code>256</code> 字节对齐为 A/B 准备 workspace，需预留足够显存。
+1. **列表长度**：`mList`、`nList`、`kList` 长度均需等于 `groupCount`。
+2. **对齐与 workspace**：内部使用 `256` 字节对齐为 A/B 准备 workspace，需预留足够显存。
 
 ## 代码组织
 ```
@@ -63,16 +63,6 @@ bash scripts/build.sh 16_group_gemm
 cd output/bin
 ./16_group_gemm 2 128,256 256,128 512,768 0
 ```
-• 2：分组数量（groupCount）
-
-• 128,256：各组 m 轴
-
-• 256,128：各组 n 轴
-
-• 512,768：各组 k 轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

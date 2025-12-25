@@ -40,9 +40,9 @@
 |-|-|-|-|-|
 |`int8_t`|`int8_t`|`fp16_t`|`fp16_t`|`float`|
 
-- 可执行文件仅支持 <code>trans_a</code>、<code>trans_b</code> 均为 0 的场景，如需转置需修改源码中对应布局。
-- 输入数据需要通过 <code>gen_data.py</code> 生成，包含 <code>input/a_8.bin</code>、<code>input/b_8.bin</code> 以及 <code>output/expected_data.bin</code>。
-- 算子内部固定使用 <code>mScalar=2</code>、<code>nScalar=2</code> 与 <code>splitkLength=1024</code> 进行分片。
+- 可执行文件仅支持 `trans_a`、`trans_b` 均为 0 的场景，如需转置需修改源码中对应布局。
+- 输入数据需要通过 `gen_data.py` 生成，包含 `input/a_8.bin`、`input/b_8.bin` 以及 `output/expected_data.bin`。
+- 算子内部固定使用 `mScalar=2`、`nScalar=2` 与 `splitkLength=1024` 进行分片。
 
 ## 代码组织
 ```
@@ -58,11 +58,6 @@
 ```
 python3 gen_data.py 256 512 1024 0 0
 ```
-• 256：m 轴  
-• 512：n 轴  
-• 1024：k 轴  
-• 0 / 0：trans_a、trans_b
-
 2. 编译样例代码。
 ```
 bash scripts/build.sh 29_a2_fp8_e4m3_matmul

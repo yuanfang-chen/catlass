@@ -43,18 +43,6 @@ bash scripts/build.sh 102_dynamic_optimized_matmul
 cd output/bin
 ./102_dynamic_optimized_matmul 256 512 1024 0 1 0
 ```
-• 256：矩阵 m 轴
-
-• 512：矩阵 n 轴
-
-• 1024：矩阵 k 轴
-
-• 0：LayoutA（0 表示 RowMajor，1 表示 ColumnMajor）
-
-• 1：LayoutB（0 表示 RowMajor，1 表示 ColumnMajor）
-
-• 0：Device ID（可选，默认为 0）
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

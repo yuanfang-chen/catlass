@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：支持带缩放与累加的矩阵乘法，计算 \(C = \alpha \times A \times B + \beta \times X\)。
+- 算子功能：支持带缩放与累加的矩阵乘法，计算 $C = \alpha \times A \times B + \beta \times X$。
 - 计算公式：
   $$
     C_{m,n} = \alpha \sum_{k} A_{m,k} \times B_{k,n} + \beta \times X_{m,n}
@@ -41,9 +41,9 @@
 |`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
 
 ### padding 与缩放系数
-1. <strong>对齐要求</strong>：工作区对齐系数需大于 0，本样例固定为 <code>128</code> 字节。
-2. <strong>workspace</strong>：当 A/B 需要 padding 时，需预留对齐后大小的 workspace（步长按对齐值上取整）。
-3. <strong>缩放系数</strong>：<code>\alpha</code> 与 <code>\beta</code> 为任意实数标量。
+1. **对齐要求**：工作区对齐系数需大于 0，本样例固定为 `128` 字节。
+2. **workspace**：当 A/B 需要 padding 时，需预留对齐后大小的 workspace（步长按对齐值上取整）。
+3. **缩放系数**：`\alpha` 与 `\beta` 为任意实数标量。
 
 ## 代码组织
 ```
@@ -64,14 +64,6 @@ bash scripts/build.sh 15_gemm
 cd output/bin
 ./15_gemm 256 512 1024 0
 ```
-• 256：矩阵m轴
-
-• 512：n轴
-
-• 1024：k轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

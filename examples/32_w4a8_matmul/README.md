@@ -38,7 +38,7 @@
 |`int8_t`|`int4b_t`|`int8_t`|`fp16_t`|
 
 - 仅支持非转置场景；权重/激活维度建议为偶数以避免 int4 打包填充。
-- 数据需由 <code>gen_data.py</code> 生成，输入文件 <code>inputA.dat</code>（int8）、<code>inputB.dat</code>（int4 打包）以及 <code>expected.dat</code> 必须与运行形状匹配。
+- 数据需由 `gen_data.py` 生成，输入文件 `inputA.dat`（int8）、`inputB.dat`（int4 打包）以及 `expected.dat` 必须与运行形状匹配。
 
 ## 代码组织
 ```
@@ -54,10 +54,6 @@
 ```
 python3 gen_data.py 256 512 1024
 ```
-• 256：m 轴  
-• 512：n 轴  
-• 1024：k 轴
-
 2. 编译样例代码。
 ```
 bash scripts/build.sh 32_w4a8_matmul

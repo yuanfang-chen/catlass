@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：演示在预加载 <code>zN/nZ</code> 排布下的矩阵乘法，计算 \(C = A \times B\)。
+- 算子功能：演示在预加载 `zN/nZ` 排布下的矩阵乘法，计算 $C = A \times B$。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
@@ -55,14 +55,6 @@ bash scripts/build.sh 21_basic_matmul_preload_zN
 cd output/bin
 ./21_basic_matmul_preload_zN 256 512 1024 0
 ```
-• 256：矩阵m轴
-
-• 512：n轴
-
-• 1024：k轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

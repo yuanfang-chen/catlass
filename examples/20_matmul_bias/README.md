@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：执行矩阵乘法并叠加列偏置，计算 \(C = A \times B + \text{bias}\)。
+- 算子功能：执行矩阵乘法并叠加列偏置，计算 $C = A \times B + \text{bias}$。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n} + \text{bias}_n
@@ -57,14 +57,6 @@ bash scripts/build.sh 20_matmul_bias
 cd output/bin
 ./20_matmul_bias 256 512 1024 0
 ```
-• 256：矩阵m轴
-
-• 512：n轴
-
-• 1024：k轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

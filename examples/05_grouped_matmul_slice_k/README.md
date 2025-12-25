@@ -2,12 +2,12 @@
 
 ## 功能说明
 
-- 算子功能：按 k 轴切分输入，完成每一组的矩阵乘法计算 \(C_i = A \times B_i\)，并将结果按批次写入输出。
+- 算子功能：按 k 轴切分输入，完成每一组的矩阵乘法计算 $C_i = A \times B_i$，并将结果按批次写入输出。
 - 计算公式：
   $$
     C_i = A \times B_i \quad (i = 0, 1, ..., \text{problemCount}-1)
   $$
-  其中各组的 k 维长度由 <code>groupList</code> 决定，m 与 n 维度在各组保持一致。
+  其中各组的 k 维长度由 `groupList` 决定，m 与 n 维度在各组保持一致。
 
 ## 参数说明
 
@@ -42,10 +42,10 @@
 |`bfloat16_t`|`bfloat16_t`|`fp16_t` / `bfloat16_t` / `float`|
 |`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
 
-<strong>groupList</strong>：
-  - <strong>长度约束</strong>：<code>groupList</code> 的长度必须等于 <code>problemCount</code>。
-  - <strong>数值范围约束</strong>：每个元素位于 <code>[0, k]</code>，并按升序排列。
-  - <strong>累积和约束</strong>：<code>groupList</code> 是 k 轴切分的累积列表，最后一个元素必须等于 <code>k</code>。第 i 组的 k 维范围是从 <code>groupList[i-1]</code>（第一组为 0）到 <code>groupList[i]</code>。
+**groupList**：
+  - **长度约束**：`groupList` 的长度必须等于 `problemCount`。
+  - **数值范围约束**：每个元素位于 `[0, k]`，并按升序排列。
+  - **累积和约束**：`groupList` 是 k 轴切分的累积列表，最后一个元素必须等于 `k`。第 i 组的 k 维范围是从 `groupList[i-1]`（第一组为 0）到 `groupList[i]`。
 
 ## 代码组织
 ```
@@ -66,16 +66,6 @@ bash scripts/build.sh 05_grouped_matmul_slice_k
 cd output/bin
 ./05_grouped_matmul_slice_k 128 512 1024 2048 0
 ```
-• 128：分组数量（problemCount）
-
-• 512：矩阵m轴
-
-• 1024：n轴
-
-• 2048：k轴（各组k维度之和）
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

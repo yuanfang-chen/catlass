@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：结合 TLA 布局与优化的 padding/调度策略执行矩阵乘法，计算 \(C = A \times B\)。
+- 算子功能：结合 TLA 布局与优化的 padding/调度策略执行矩阵乘法，计算 $C = A \times B$。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
@@ -40,8 +40,8 @@
 |`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
 
 ### padding 与 workspace 约束
-1. <strong>对齐要求</strong>：padding 对齐系数需大于 0，本样例固定使用 <code>256</code> 字节对齐。
-2. <strong>工作区尺寸</strong>：当 A 或 B 需要 padding 时，需预留对应 workspace（大小由对齐后步长决定）。
+1. **对齐要求**：padding 对齐系数需大于 0，本样例固定使用 `256` 字节对齐。
+2. **工作区尺寸**：当 A 或 B 需要 padding 时，需预留对应 workspace（大小由对齐后步长决定）。
 
 ## 代码组织
 ```
@@ -62,14 +62,6 @@ bash scripts/build.sh 14_optimized_matmul_tla
 cd output/bin
 ./14_optimized_matmul_tla 128 512 1024 0
 ```
-• 128：矩阵m轴
-
-• 512：n轴
-
-• 1024：k轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

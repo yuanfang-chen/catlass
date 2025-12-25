@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：完成 Flash Attention 推理，整体流程为 \(P=\mathrm{softmax}(Q \times K^\top)\)，再计算 \(O=P \times V\) 并按需要进行掩码和缩放。
+- 算子功能：完成 Flash Attention 推理，整体流程为 $P=\mathrm{softmax}(Q \times K^\top)$，再计算 $O=P \times V$ 并按需要进行掩码和缩放。
 - 计算公式：
   $$
     \begin{aligned}
@@ -60,9 +60,9 @@
 |`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|`float`|`float`|`float`|
 |`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`float`|`float`|`float`|
 
-- <code>maskType</code> 为 1 时需要提供 <code>mask.bin</code>，为 0 时不加载掩码。
-- <code>dtype</code> 仅支持 <code>half</code>、<code>bf16</code>，其它取值会直接返回错误。
-- 运行前需确保 <code>--datapath</code> 目录下存在 <code>gen_data.py</code> 生成的 <code>q/k/v</code>、<code>mask</code>、<code>block_table</code> 等文件。
+- `maskType` 为 1 时需要提供 `mask.bin`，为 0 时不加载掩码。
+- `dtype` 仅支持 `half`、`bf16`，其它取值会直接返回错误。
+- 运行前需确保 `--datapath` 目录下存在 `gen_data.py` 生成的 `q/k/v`、`mask`、`block_table` 等文件。
 
 ## 代码组织
 ```
@@ -81,17 +81,6 @@
 ```
 python3 gen_data.py 1 177 512 1 1 128 0 1 half 1 0 2048 0 0
 ```
-• 1：batch  
-• 177：qSeqlen  
-• 512：kvSeqlen  
-• 1：numHeads  
-• 1：kvHeads  
-• 128：embeddingSize  
-• 0：isVariedLen（0 表示等长）  
-• 1：maskType（使用掩码）  
-• half：dtype  
-• 1 / 0 / 2048 / 0 / 0：其余生成脚本参数保持默认示例
-
 2. 编译样例并生成可执行文件。
 ```
 bash scripts/build.sh 23_flash_attention_infer

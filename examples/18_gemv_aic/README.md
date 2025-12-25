@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：执行矩阵-向量乘（AIC 路径），计算 \(y = A \times x\)。
+- 算子功能：执行矩阵-向量乘（AIC 路径），计算 $y = A \times x$。
 - 计算公式：
   $$
     y_m = \sum_{n} A_{m,n} \times x_n
@@ -55,12 +55,6 @@ bash scripts/build.sh 18_gemv_aic
 cd output/bin
 ./18_gemv_aic 256 512 0
 ```
-• 256：矩阵m轴
-
-• 512：n轴（向量 x 长度）
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

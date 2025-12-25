@@ -68,14 +68,6 @@ bash scripts/build.sh 19_mla
 cd output/bin
 ./19_mla 1 128 128 0
 ```
-• 1：batch
-
-• 128：seqLen
-
-• 128：headDim
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

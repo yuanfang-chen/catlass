@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：完成矩阵乘并对结果应用 GELU 激活，计算 \(D = \mathrm{GELU}(A \times B)\)。
+- 算子功能：完成矩阵乘并对结果应用 GELU 激活，计算 $D = \mathrm{GELU}(A \times B)$。
 - 计算公式：
   $$
     D_{m,n} = \mathrm{GELU}\left(\sum_{k} A_{m,k} \times B_{k,n}\right)
@@ -55,11 +55,6 @@ bash scripts/build.sh 27_matmul_gelu
 cd output/bin
 ./27_matmul_gelu 256 512 1024 0
 ```
-• 256：矩阵 m 轴  
-• 512：矩阵 n 轴  
-• 1024：矩阵 k 轴  
-• 0：Device ID（可选，默认 0）
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

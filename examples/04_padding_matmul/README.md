@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：对输入矩阵按指定对齐方式进行 padding 后完成矩阵乘法，计算 \(C = A \times B\)。
+- 算子功能：对输入矩阵按指定对齐方式进行 padding 后完成矩阵乘法，计算 $C = A \times B$。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
@@ -40,8 +40,8 @@
 |`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
 
 ### padding与对齐
-1. <strong>对齐要求</strong>：padding 对齐系数需大于 0，本样例固定为 <code>256</code> 字节。
-2. <strong>工作区尺寸</strong>：对齐后 workspace 的步长会按对齐值上取整，请预留足够的显存以容纳 padding 后的 A、B 工作区。
+1. **对齐要求**：padding 对齐系数需大于 0，本样例固定为 `256` 字节。
+2. **工作区尺寸**：对齐后 workspace 的步长会按对齐值上取整，请预留足够的显存以容纳 padding 后的 A、B 工作区。
 
 ## 代码组织
 ```
@@ -62,14 +62,6 @@ bash scripts/build.sh 04_padding_matmul
 cd output/bin
 ./04_padding_matmul 256 512 1024 0
 ```
-• 256：矩阵m轴
-
-• 512：n轴
-
-• 1024：k轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

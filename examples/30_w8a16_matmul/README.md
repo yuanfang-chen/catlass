@@ -38,7 +38,7 @@
 |-|-|-|-|
 |`int8_t`|`fp16_t`|`fp16_t`|`fp16_t`|
 
-- 当前实现仅支持 RowMajor/ColumnMajor 排布；权重输入必须为 int8 量化格式，反量化参数固定为 <code>deqScalar=1.5</code>、<code>deqZeroPoint=0.1</code>（如需修改需调整源码）。
+- 当前实现仅支持 RowMajor/ColumnMajor 排布；权重输入必须为 int8 量化格式，反量化参数固定为 `deqScalar=1.5`、`deqZeroPoint=0.1`（如需修改需调整源码）。
 - 反量化采用 per-tensor（单尺度）模式；若输入为 ColumnMajor，会自动选择更优 tile 形状以保证性能。
 
 ## 代码组织
@@ -60,11 +60,6 @@ bash scripts/build.sh 30_w8a16_matmul
 cd output/bin
 ./30_w8a16_matmul 256 512 1024 0
 ```
-• 256：矩阵 m 轴  
-• 512：矩阵 n 轴  
-• 1024：矩阵 k 轴  
-• 0：Device ID（可选，默认 0）
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

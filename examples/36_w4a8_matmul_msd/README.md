@@ -5,7 +5,7 @@
 - 算子场景：权重与激活均为 4bit 量化的数据，利用多尺度（per-group & per-token）反量化系数恢复精度后执行矩阵乘。
 - 计算流程概述：
   1. 将激活/权重 int4 解码为 int8。
-  2. 按 <code>kGroupSize</code> 切分 K 轴，结合 per-group & per-channel scale 以及 per-token scale 进行反量化。
+  2. 按 `kGroupSize` 切分 K 轴，结合 per-group & per-channel scale 以及 per-token scale 进行反量化。
   3. 完成矩阵乘并累加 bias，输出融合后的结果。
 
 ## 参数说明
@@ -39,8 +39,8 @@
 |-|-|-|
 |`int8_t`|`int8_t`|`fp16_t`/`float`|
 
-- 不支持转置（<code>transA</code>、<code>transB</code> 必须为 0）。
-- <code>k</code> 与 <code>n</code> 需为偶数，且 <code>k % kGroupSize == 0</code>；建议 <code>k</code> 能被 16 整除、<code>n</code> 能被 64 整除以满足打包。
+- 不支持转置（`transA`、`transB` 必须为 0）。
+- `k` 与 `n` 需为偶数，且 `k % kGroupSize == 0`；建议 `k` 能被 16 整除、`n` 能被 64 整除以满足打包。
 
 ## 代码组织
 ```
@@ -56,9 +56,4 @@
 ```
 python3 gen_data.py 64 256 128 512
 ```
-• 64：kGroupSize  
-• 256：m 轴  
-• 128：n 轴  
-• 512：k 轴  
-
-生成的 <code>data</code> 目录包含 <code>inputA.dat</code>、<code>inputB.dat</code>、<code>inputBias.dat</code>、<code>inputScale.dat</code>、<code>inputPerTokenScale.dat</code> 与 <code>expected.dat</code>，可用于后续算子校验。
+生成的 `data` 目录包含 `inputA.dat`、`inputB.dat`、`inputBias.dat`、`inputScale.dat`、`inputPerTokenScale.dat` 与 `expected.dat`，可用于后续算子校验。

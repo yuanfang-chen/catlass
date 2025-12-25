@@ -45,10 +45,10 @@
 
 ### groupList约束
 
- <strong>groupList</strong>：
-  - <strong>长度约束</strong>：<code>groupList</code> 的长度必须等于 <code>problemCount</code>。
-  - <strong>数值范围约束</strong>：每个元素位于 <code>[0, k]</code>，并按升序排列。
-  - <strong>累积和约束</strong>：<code>groupList</code> 是 k 轴切分的累积列表，最后一个元素必须等于 <code>k</code>。第 i 组的 k 维范围是从 <code>groupList[i-1]</code>（第一组为 0）到 <code>groupList[i]</code>。
+ **groupList**：
+  - **长度约束**：`groupList` 的长度必须等于 `problemCount`。
+  - **数值范围约束**：每个元素位于 `[0, k]`，并按升序排列。
+  - **累积和约束**：`groupList` 是 k 轴切分的累积列表，最后一个元素必须等于 `k`。第 i 组的 k 维范围是从 `groupList[i-1]`（第一组为 0）到 `groupList[i]`。
 
 ## 代码组织
 ```
@@ -69,17 +69,6 @@ bash scripts/build.sh 08_grouped_matmul
 cd output/bin
 ./08_grouped_matmul 128 512 1024 2048 0
 ```
-• 128：分组数量（problemCount）
-
-• 512：矩阵m轴
-
-• 1024：n轴
-
-• 2048：k轴（各组k维度之和）
-
-• 0：Device ID，可选，默认为0
-
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

@@ -3,11 +3,11 @@
 ## 功能说明
 
 - 算子功能：实现带填充、步长和 dilation 的二维卷积。
-- 计算公式：输入 \(\text{input}\) 形状为 \((N, C_{in}, H_i, W_i)\)，卷积核 \(\text{weight}\) 形状为 \((C_{out}, C_{in}, K_h, K_w)\)，输出 \(\text{output}\) 形状为 \((N, C_{out}, H_o, W_o)\)。
+- 计算公式：输入 $\text{input}$ 形状为 $(N, C_{in}, H_i, W_i)$，卷积核 $\text{weight}$ 形状为 $(C_{out}, C_{in}, K_h, K_w)$，输出 $\text{output}$ 形状为 $(N, C_{out}, H_o, W_o)$。
   $$
     \text{output}(n, c_{out}) = \sum_{c=0}^{C_{in}-1} \text{weight}(c_{out}, c) \star \text{input}(n, c)
   $$
-  其中 \(\star\) 为互相关运算，输出尺寸为：
+  其中 $\star$ 为互相关运算，输出尺寸为：
   $$
   \begin{aligned}
     H_o &= \left\lfloor\frac{H_i + padTop + padBottom - dilation_h \times (K_h - 1) - 1}{stride_h}\right\rfloor + 1 \\
@@ -73,8 +73,6 @@ bash scripts/build.sh 33_basic_conv2d
 cd output/bin
 ./33_basic_conv2d 2 33 43 112 80 3 3 2 2 2 2 2 2 1 1 0
 ```
-• 参数依次为 batch、hi、wi、cin、cout、kh、kw、padLeft、padRight、padTop、padBottom、strideH、strideW、dilationH、dilationW、deviceId  
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

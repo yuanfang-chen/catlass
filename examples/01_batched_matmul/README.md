@@ -2,12 +2,12 @@
 
 ## 功能说明
 
-- 算子功能：在同一批次中完成多组矩阵乘法计算，依次求解 \(C_i = A_i \times B_i\)。
+- 算子功能：在同一批次中完成多组矩阵乘法计算，依次求解 $C_i = A_i \times B_i$。
 - 计算公式：
   $$
     C_i = A_i \times B_i \quad (i = 0, 1, ..., \text{problemCount}-1)
   $$
-  其中 \(A_i\)、\(B_i\) 与输出 \(C_i\) 分别对应每个批次的输入与结果。
+  其中 $A_i$、$B_i$ 与输出 $C_i$ 分别对应每个批次的输入与结果。
 
 ## 参数说明
 
@@ -61,16 +61,6 @@ bash scripts/build.sh 01_batched_matmul
 cd output/bin
 ./01_batched_matmul 128 512 1024 2048 0
 ```
-• 128：批次数量（problemCount）
-
-• 512：矩阵m轴
-
-• 1024：n轴
-
-• 2048：k轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

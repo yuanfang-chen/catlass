@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：执行 <code>int8</code> 矩阵乘法并按 token 去量化，输出 <code>fp16</code> 结果。
+- 算子功能：执行 `int8` 矩阵乘法并按 token 去量化，输出 `fp16` 结果。
 - 计算公式：
   $$
     C = \operatorname{Dequant}(A \times B, \text{scale}, \text{perTokenScale})
@@ -40,8 +40,8 @@
 |`int8_t`|`int8_t`|`int32_t`|`fp16_t`|`fp16_t`|`fp16_t`|
 
 ### scale 与 perTokenScale 约束
-1. <strong>scale</strong>：长度为 <code>n</code>，与输出列数一致。
-2. <strong>perTokenScale</strong>：长度为 <code>m</code>，按行（token）缩放。
+1. **scale**：长度为 `n`，与输出列数一致。
+2. **perTokenScale**：长度为 `m`，按行（token）缩放。
 
 ## 代码组织
 ```
@@ -62,14 +62,6 @@ bash scripts/build.sh 12_quant_matmul
 cd output/bin
 ./12_quant_matmul 256 512 1024 0
 ```
-• 256：矩阵m轴
-
-• 512：n轴
-
-• 1024：k轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

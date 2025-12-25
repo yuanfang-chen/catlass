@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：完成矩阵乘并对结果应用 ReLU 激活，计算 \(D = \mathrm{ReLU}(A \times B)\)。
+- 算子功能：完成矩阵乘并对结果应用 ReLU 激活，计算 $D = \mathrm{ReLU}(A \times B)$。
 - 计算公式：
   $$
     D_{m,n} = \max\left(0,\; \sum_{k} A_{m,k} \times B_{k,n}\right)
@@ -33,8 +33,8 @@
 |ElementA|ElementB|ElementC|
 |-|-|-|
 |`fp16_t`|`fp16_t`|`float`|
-- 当 <code>LayoutA</code> 或 <code>LayoutB</code> 为 <code>layout::RowMajor</code>/<code>layout::ColumnMajor</code> 时，会按 512 字节对齐（块状 Padding）将输入搬入 L1，以满足硬件对齐要求；<code>layout::zN</code>/<code>layout::nZ</code> 不进行额外 Padding。
-- 若 <code>LayoutA</code> 与 <code>LayoutB</code> 同为 <code>layout::ColumnMajor</code>，算子自动选择更优的 tile 形状（<code>L1TileShape=256×128×256</code>）以提升性能。
+- 当 `LayoutA` 或 `LayoutB` 为 `layout::RowMajor`/`layout::ColumnMajor` 时，会按 512 字节对齐（块状 Padding）将输入搬入 L1，以满足硬件对齐要求；`layout::zN`/`layout::nZ` 不进行额外 Padding。
+- 若 `LayoutA` 与 `LayoutB` 同为 `layout::ColumnMajor`，算子自动选择更优的 tile 形状（`L1TileShape=256×128×256`）以提升性能。
 
 ## 代码组织
 ```
@@ -55,11 +55,6 @@ bash scripts/build.sh 26_matmul_relu
 cd output/bin
 ./26_matmul_relu 256 512 1024 0
 ```
-• 256：矩阵 m 轴  
-• 512：矩阵 n 轴  
-• 1024：矩阵 k 轴  
-• 0：Device ID（可选，默认 0）
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

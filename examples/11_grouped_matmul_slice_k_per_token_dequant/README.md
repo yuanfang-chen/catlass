@@ -2,12 +2,12 @@
 
 ## 功能说明
 
-- 算子功能：在 k 轴切分的分组场景下执行 <code>int8</code> 矩阵乘法，并按 token 去量化得到 <code>bfloat16</code> 输出。
+- 算子功能：在 k 轴切分的分组场景下执行 `int8` 矩阵乘法，并按 token 去量化得到 `bfloat16` 输出。
 - 计算公式：
   $$
     C_i = \operatorname{Dequant}(A_i \times B_i, \text{scale}_i, \text{perTokenScale}_i) \quad (i = 0, 1, ..., \text{problemCount}-1)
   $$
-  各组的 k 维长度由 <code>groupList</code> 决定。
+  各组的 k 维长度由 `groupList` 决定。
 
 ## 参数说明
 
@@ -45,12 +45,12 @@
 
 
 ### groupList 与 scale 约束
-1. <strong>groupList</strong>：
-   - <strong>长度约束</strong>：<code>groupList</code> 的长度必须等于 <code>problemCount</code>。
-   - <strong>数值范围约束</strong>：每个元素位于 <code>[0, k]</code>，并按升序排列。
-   - <strong>累积和约束</strong>：<code>groupList</code> 是 k 轴切分的累积列表，最后一个元素必须等于 <code>k</code>。第 i 组的 k 维范围是从 <code>groupList[i-1]</code>（第一组为 0）到 <code>groupList[i]</code>。
-2. <strong>scale</strong>：长度为 <code>problemCount x n</code>，对应每组的列方向缩放。
-3. <strong>perTokenScale</strong>：长度为 <code>problemCount x m</code>，按 token（行）缩放。
+1. **groupList**：
+   - **长度约束**：`groupList` 的长度必须等于 `problemCount`。
+   - **数值范围约束**：每个元素位于 `[0, k]`，并按升序排列。
+   - **累积和约束**：`groupList` 是 k 轴切分的累积列表，最后一个元素必须等于 `k`。第 i 组的 k 维范围是从 `groupList[i-1]`（第一组为 0）到 `groupList[i]`。
+2. **scale**：长度为 `problemCount x n`，对应每组的列方向缩放。
+3. **perTokenScale**：长度为 `problemCount x m`，按 token（行）缩放。
 
 ## 代码组织
 ```
@@ -71,16 +71,6 @@ bash scripts/build.sh 11_grouped_matmul_slice_k_per_token_dequant
 cd output/bin
 ./11_grouped_matmul_slice_k_per_token_dequant 128 512 1024 2048 0
 ```
-• 128：分组数量（problemCount）
-
-• 512：矩阵m轴
-
-• 1024：n轴
-
-• 2048：k轴（各组k维度之和）
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：对输入矩阵进行必要的 padding，并结合 split-k 策略完成矩阵乘法，计算 \(C = A \times B\)。
+- 算子功能：对输入矩阵进行必要的 padding，并结合 split-k 策略完成矩阵乘法，计算 $C = A \times B$。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
@@ -35,8 +35,8 @@
 |-|-|-|
 |`fp16_t`|`fp16_t`|`float`|
 ### padding 与 split-k
-1. <strong>对齐要求</strong>：内部对 A/B 使用 <code>256</code> 字节对齐的 workspace 进行 padding。
-2. <strong>workspace</strong>：需预留 padding 后的 A/B 工作区与 split-k 归约所需的临时空间。
+1. **对齐要求**：内部对 A/B 使用 `256` 字节对齐的 workspace 进行 padding。
+2. **workspace**：需预留 padding 后的 A/B 工作区与 split-k 归约所需的临时空间。
 
 ## 代码组织
 ```
@@ -57,14 +57,6 @@ bash scripts/build.sh 22_padding_splitk_matmul
 cd output/bin
 ./22_padding_splitk_matmul 256 512 1024 0
 ```
-• 256：矩阵m轴
-
-• 512：n轴
-
-• 1024：k轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

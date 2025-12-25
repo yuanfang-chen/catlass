@@ -59,11 +59,6 @@ bash scripts/build.sh 31_small_matmul
 cd output/bin
 ./31_small_matmul 256 1024 256 0
 ```
-• 256：矩阵 m 轴  
-• 1024：矩阵 n 轴  
-• 256：矩阵 k 轴  
-• 0：Device ID（可选，默认 0）
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.

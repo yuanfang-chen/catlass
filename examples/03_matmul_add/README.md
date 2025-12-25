@@ -2,12 +2,12 @@
 
 ## 功能说明
 
-- 算子功能：完成矩阵乘法并进行逐元素加法，计算 \(D = A \times B + X\)。
+- 算子功能：完成矩阵乘法并进行逐元素加法，计算 $D = A \times B + X$。
 - 计算公式：
   $$
     D_{m,n} = \sum_{k} A_{m,k} \times B_{k,n} + X_{m,n}
   $$
-  其中 <code>X</code> 与输出矩阵 <code>D</code> 在形状与排布上保持一致。
+  其中 `X` 与输出矩阵 `D` 在形状与排布上保持一致。
 
 ## 参数说明
 
@@ -61,14 +61,6 @@ bash scripts/build.sh 03_matmul_add
 cd output/bin
 ./03_matmul_add 128 512 1024 0
 ```
-• 128：矩阵m轴
-
-• 512：n轴
-
-• 1024：k轴
-
-• 0：Device ID，可选，默认为0
-
 执行结果如下，说明样例执行成功。
 ```
 Compare success.
