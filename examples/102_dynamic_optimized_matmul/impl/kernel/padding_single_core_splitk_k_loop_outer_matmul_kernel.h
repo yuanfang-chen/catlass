@@ -192,7 +192,7 @@ void LaunchPaddingSingleCoreSplitkKLoopOuterMatmulKernel(aclrtStream &stream, ui
         // Optimal bandwidth for 512 Byte aligned reads
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, 512 / sizeof(ElementA));
     } else if constexpr (paddingTagA == PaddingTag::PADDING_NZ) {
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k);
+        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k) * 2;
     }
 
     dWB = dW + sizeWA;
@@ -202,7 +202,7 @@ void LaunchPaddingSingleCoreSplitkKLoopOuterMatmulKernel(aclrtStream &stream, ui
         // Optimal bandwidth for 512 Byte aligned reads
         sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, 512 / sizeof(ElementB));
     } else if constexpr (paddingTagB == PaddingTag::PADDING_NZ) {
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n);
+        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n) * 2;
     }
 
     dWC = dW + sizeWA + sizeWB;
@@ -233,7 +233,7 @@ size_t PaddingSingleCoreSplitkKLoopOuterMatmulKernelGetWorkspaceSize(TilingParam
         // Optimal bandwidth for 512 Byte aligned reads
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, 512 / sizeof(ElementA));
     } else if constexpr (paddingTagA == PaddingTag::PADDING_NZ) {
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k);
+        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k) * 2;
     }
 
     if constexpr (paddingTagB == PaddingTag::PADDING_BLOCK_ND) {
@@ -242,7 +242,7 @@ size_t PaddingSingleCoreSplitkKLoopOuterMatmulKernelGetWorkspaceSize(TilingParam
         // Optimal bandwidth for 512 Byte aligned reads
         sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, 512 / sizeof(ElementB));
     } else if constexpr (paddingTagB == PaddingTag::PADDING_NZ) {
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n);
+        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n) * 2;
     }
 
     if constexpr (paddingTagC == PaddingTag::NO_PADDING && !std::is_same_v<ElementAccumulator, ElementC>) {
