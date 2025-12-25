@@ -119,83 +119,22 @@
 </tbody>
 </table>
 
-参数类型映射表（仅展示Element类型）:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 700px"><colgroup>
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景1</th>
-    <th class="tg-0pky">场景2</th>
-    <th class="tg-0pky">场景3</th>
-    <th class="tg-0pky">场景4</th>
-    <th class="tg-0pky">场景5</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementB</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementC</code></td>
-    <td class="tg-0pky"><code>int32_t</code></td>
-    <td class="tg-0pky"><code>int32_t</code></td>
-    <td class="tg-0pky"><code>int32_t</code></td>
-    <td class="tg-0pky"><code>int32_t</code></td>
-    <td class="tg-0pky"><code>int32_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementD</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementScale</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementPerTokenScale</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-  </tr>
-</tbody>
-</table>
 
 ## 约束说明
 
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|ElementD|ElementScale|ElementPerTokenScale|
+|-|-|-|-|-|-|
+|<code>int8_t</code>|<code>int8_t</code>|<code>int32_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|
+
+
 ### groupList 与 scale 约束
-1. <strong>groupList</strong>：长度等于 <code>problemCount</code>，升序且最后一个元素为 <code>k</code>。
-2. <strong>scale</strong>：长度为 <code>problemCount \times n</code>，对应每组的列方向缩放。
-3. <strong>perTokenScale</strong>：长度为 <code>problemCount \times m</code>，按 token（行）缩放。
+1. <strong>groupList</strong>：
+   - <strong>长度约束</strong>：<code>groupList</code> 的长度必须等于 <code>problemCount</code>。
+   - <strong>数值范围约束</strong>：每个元素位于 <code>[0, k]</code>，并按升序排列。
+   - <strong>累积和约束</strong>：<code>groupList</code> 是 k 轴切分的累积列表，最后一个元素必须等于 <code>k</code>。第 i 组的 k 维范围是从 <code>groupList[i-1]</code>（第一组为 0）到 <code>groupList[i]</code>。
+2. <strong>scale</strong>：长度为 <code>problemCount x n</code>，对应每组的列方向缩放。
+3. <strong>perTokenScale</strong>：长度为 <code>problemCount x m</code>，按 token（行）缩放。
 
 ## 代码组织
 ```

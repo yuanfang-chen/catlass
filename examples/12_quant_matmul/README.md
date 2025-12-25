@@ -108,78 +108,12 @@
 </tbody>
 </table>
 
-参数类型映射表（仅展示Element类型）:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 700px"><colgroup>
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景1</th>
-    <th class="tg-0pky">场景2</th>
-    <th class="tg-0pky">场景3</th>
-    <th class="tg-0pky">场景4</th>
-    <th class="tg-0pky">场景5</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementB</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementC</code></td>
-    <td class="tg-0pky"><code>int32_t</code></td>
-    <td class="tg-0pky"><code>int32_t</code></td>
-    <td class="tg-0pky"><code>int32_t</code></td>
-    <td class="tg-0pky"><code>int32_t</code></td>
-    <td class="tg-0pky"><code>int32_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementD</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementScale</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementPerTokenScale</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-</tbody>
-</table>
-
 ## 约束说明
+
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|ElementD|ElementScale|ElementPerTokenScale|
+|-|-|-|-|-|-|
+|<code>int8_t</code>|<code>int8_t</code>|<code>int32_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|
 
 ### scale 与 perTokenScale 约束
 1. <strong>scale</strong>：长度为 <code>n</code>，与输出列数一致。

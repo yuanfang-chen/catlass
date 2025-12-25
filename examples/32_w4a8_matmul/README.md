@@ -103,44 +103,11 @@
 </tbody>
 </table>
 
-参数类型映射表:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 560px"><colgroup>
-<col style="width: 200px">
-<col style="width: 160px">
-<col style="width: 200px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景</th>
-    <th class="tg-0pky">类型取值</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code></td>
-    <td class="tg-0pky">激活量化</td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementPrologueB</code></td>
-    <td class="tg-0pky">权重量化</td>
-    <td class="tg-0pky"><code>AscendC::int4b_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementB</code></td>
-    <td class="tg-0pky">解码后</td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementC</code></td>
-    <td class="tg-0pky">输出</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-</tbody>
-</table>
-
 ## 约束说明
+### 参数类型映射表:
+|ElementA|ElementPrologueB|ElementB|ElementC|
+|-|-|-|-|
+|<code>int8_t</code>|<code>int4b_t</code>|<code>int8_t</code>|<code>fp16_t</code>|
 
 - 仅支持非转置场景；权重/激活维度建议为偶数以避免 int4 打包填充。
 - 数据需由 <code>gen_data.py</code> 生成，输入文件 <code>inputA.dat</code>（int8）、<code>inputB.dat</code>（int4 打包）以及 <code>expected.dat</code> 必须与运行形状匹配。

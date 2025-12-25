@@ -96,34 +96,12 @@
 </tbody>
 </table>
 
-参数类型映射表:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 520px"><colgroup>
-<col style="width: 200px">
-<col style="width: 150px">
-<col style="width: 170px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景</th>
-    <th class="tg-0pky">类型取值</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code>/<code>ElementB</code></td>
-    <td class="tg-0pky">量化输入</td>
-    <td class="tg-0pky"><code>int8_t</code>（由 int4 解码）</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementC</code></td>
-    <td class="tg-0pky">输出</td>
-    <td class="tg-0pky"><code>fp16_t</code> 或 <code>float</code></td>
-  </tr>
-</tbody>
-</table>
-
 ## 约束说明
+
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|<code>int8_t</code>|<code>int8_t</code>|<code>fp16_t</code>/<code>float</code>|
 
 - 不支持转置（<code>transA</code>、<code>transB</code> 必须为 0）。
 - <code>k</code> 与 <code>n</code> 需为偶数，且 <code>k % kGroupSize == 0</code>；建议 <code>k</code> 能被 16 整除、<code>n</code> 能被 64 整除以满足打包。

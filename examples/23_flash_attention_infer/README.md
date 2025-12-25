@@ -192,69 +192,13 @@
 </tbody>
 </table>
 
-参数类型映射表:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 720px"><colgroup>
-<col style="width: 120px">
-<col style="width: 300px">
-<col style="width: 300px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景1（FP16）</th>
-    <th class="tg-0pky">场景2（BF16）</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementQ</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementK</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementV</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementP</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementO</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementMask</code></td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-    <td class="tg-0pky"><code>bfloat16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementS</code></td>
-    <td class="tg-0pky"><code>float</code></td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementOTmp</code></td>
-    <td class="tg-0pky"><code>float</code></td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementUpdate</code></td>
-    <td class="tg-0pky"><code>float</code></td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-</tbody>
-</table>
-
 ## 约束说明
+
+### 参数类型映射表:
+|ElementQ|ElementK|ElementV|ElementP|ElementO|ElementMask|ElementS|ElementOTmp|ElementUpdate|
+|-|-|-|-|-|-|-|-|-|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|<code>float</code>|<code>float</code>|
+|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>float</code>|<code>float</code>|<code>float</code>|
 
 - <code>maskType</code> 为 1 时需要提供 <code>mask.bin</code>，为 0 时不加载掩码。
 - <code>dtype</code> 仅支持 <code>half</code>、<code>bf16</code>，其它取值会直接返回错误。

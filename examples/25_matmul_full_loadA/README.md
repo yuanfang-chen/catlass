@@ -93,29 +93,12 @@
 </tbody>
 </table>
 
-参数类型映射表:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 420px"><colgroup>
-<col style="width: 160px">
-<col style="width: 120px">
-<col style="width: 140px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景</th>
-    <th class="tg-0pky">类型取值</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code>/<code>ElementB</code>/<code>ElementC</code></td>
-    <td class="tg-0pky">默认</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-</tbody>
-</table>
-
 ## 约束说明
+
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|
 
 - 仅在 A 分块能完全放入 L1 时启用全载，否则直接退出。判定公式：
   - <code>L1UsedSpace = L1TileShape::M \times k \times sizeof(fp16) + L1TileShape::K \times L1TileShape::N \times 2 \times sizeof(fp16)</code>

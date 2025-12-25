@@ -73,37 +73,19 @@
 </tbody>
 </table>
 
-参数类型映射表（仅展示Element类型）:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 700px"><colgroup>
-<col style="width: 120px">
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-<col style="width: 110px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景1</th>
-    <th class="tg-0pky">场景2</th>
-    <th class="tg-0pky">场景3</th>
-    <th class="tg-0pky">场景4</th>
-    <th class="tg-0pky">场景5</th>
-  </tr></thead>
-<tbody>
-  <tr><td class="tg-0pky"><code>ElementQ</code></td><td class="tg-0pky"><code>fp16_t</code></td><td class="tg-0pky"><code>bfloat16_t</code></td><td class="tg-0pky"><code>fp16_t</code></td><td class="tg-0pky"><code>bfloat16_t</code></td><td class="tg-0pky"><code>fp16_t</code></td></tr>
-  <tr><td class="tg-0pky"><code>ElementK</code></td><td class="tg-0pky"><code>fp16_t</code></td><td class="tg-0pky"><code>bfloat16_t</code></td><td class="tg-0pky"><code>fp16_t</code></td><td class="tg-0pky"><code>bfloat16_t</code></td><td class="tg-0pky"><code>fp16_t</code></td></tr>
-  <tr><td class="tg-0pky"><code>ElementV</code></td><td class="tg-0pky"><code>fp16_t</code></td><td class="tg-0pky"><code>bfloat16_t</code></td><td class="tg-0pky"><code>fp16_t</code></td><td class="tg-0pky"><code>bfloat16_t</code></td><td class="tg-0pky"><code>fp16_t</code></td></tr>
-  <tr><td class="tg-0pky"><code>ElementScore</code></td><td class="tg-0pky"><code>float</code></td><td class="tg-0pky"><code>float</code></td><td class="tg-0pky"><code>float</code></td><td class="tg-0pky"><code>float</code></td><td class="tg-0pky"><code>float</code></td></tr>
-  <tr><td class="tg-0pky"><code>ElementO</code></td><td class="tg-0pky"><code>fp16_t</code></td><td class="tg-0pky"><code>bfloat16_t</code></td><td class="tg-0pky"><code>fp16_t</code></td><td class="tg-0pky"><code>bfloat16_t</code></td><td class="tg-0pky"><code>fp16_t</code></td></tr>
-</tbody>
-</table>
+### 参数类型映射表:
+|ElementQ|ElementK|ElementV|ElementScore|ElementO|
+|-|-|-|-|-|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|<code>fp16_t</code>|
+|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>float</code>|<code>bfloat16_t</code>|
 
 ## 约束说明
 
-无。
+### 参数类型映射表:
+|ElementQ|ElementK|ElementV|ElementScore|ElementO|
+|-|-|-|-|-|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|<code>fp16_t</code>|
+|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>float</code>|<code>bfloat16_t</code>|
 
 ## 代码组织
 ```

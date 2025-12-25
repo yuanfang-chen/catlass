@@ -97,36 +97,14 @@
 </tbody>
 </table>
 
-参数类型映射表:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 420px"><colgroup>
-<col style="width: 170px">
-<col style="width: 110px">
-<col style="width: 140px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景</th>
-    <th class="tg-0pky">类型取值</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code>/<code>ElementB</code>/<code>ElementD</code></td>
-    <td class="tg-0pky">默认</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementAccumulator</code></td>
-    <td class="tg-0pky">默认</td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-</tbody>
-</table>
 
 ## 约束说明
 
-无。
+### 参数类型映射表:
+|ElementA|ElementB|ElementD|ElementAccumulator|
+|-|-|-|-|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|
+
 
 ## 代码组织
 ```

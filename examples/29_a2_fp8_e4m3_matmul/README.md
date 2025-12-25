@@ -113,39 +113,12 @@
 </tbody>
 </table>
 
-参数类型映射表:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 640px"><colgroup>
-<col style="width: 180px">
-<col style="width: 180px">
-<col style="width: 280px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景</th>
-    <th class="tg-0pky">类型取值</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementPrologueA</code>/<code>ElementPrologueB</code></td>
-    <td class="tg-0pky">FP8 输入</td>
-    <td class="tg-0pky"><code>int8_t</code>（E4M3 编码）</td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code>/<code>ElementB</code></td>
-    <td class="tg-0pky">伪量化后</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementC</code></td>
-    <td class="tg-0pky">累加</td>
-    <td class="tg-0pky"><code>float</code></td>
-  </tr>
-</tbody>
-</table>
-
 ## 约束说明
+
+### 参数类型映射表:
+|ElementPrologueA|ElementPrologueB|ElementA|ElementB|ElementC|
+|-|-|-|-|-|
+|<code>int8_t</code>|<code>int8_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|
 
 - 可执行文件仅支持 <code>trans_a</code>、<code>trans_b</code> 均为 0 的场景，如需转置需修改源码中对应布局。
 - 输入数据需要通过 <code>gen_data.py</code> 生成，包含 <code>input/a_8.bin</code>、<code>input/b_8.bin</code> 以及 <code>output/expected_data.bin</code>。

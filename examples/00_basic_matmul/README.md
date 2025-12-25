@@ -96,57 +96,18 @@
 
 </tbody>
 </table>
-参数类型映射表:
 
-<table class="tg" style="undefined;table-layout: fixed; width: 1000px"><colgroup>
-<col style="width: 100px">
-<col style="width: 100px">
-<col style="width: 100px">
-<col style="width: 100px">
-<col style="width: 100px">
-<col style="width: 100px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景1</th>
-    <th class="tg-0pky">场景2</th>
-    <th class="tg-0pky">场景3</th>
-    <th class="tg-0pky">场景4</th>
-    <th class="tg-0pky">场景5</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code></td>
-    <td class="tg-0pky"><code> float </code> </td>
-    <td class="tg-0pky"><code> int8_t </code> </td>
-    <td class="tg-0pky"><code> fp16_t </code> </td>
-    <td class="tg-0pky"><code> fp16_t </code> </td>
-    <td class="tg-0pky"><code> bfloat16_t </code> </td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementB</code></td>
-    <td class="tg-0pky"><code> float </code> </td>
-    <td class="tg-0pky"><code> int8_t </code> </td>
-    <td class="tg-0pky"><code> fp16_t </code> </td>
-    <td class="tg-0pky"><code> fp16_t </code> </td>
-    <td class="tg-0pky"><code> bfloat16_t </code> </td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementC</code></td>
-    <td class="tg-0pky"><code> float </code> </td>
-    <td class="tg-0pky"><code> int32_t </code> </td>
-    <td class="tg-0pky"><code> fp16_t </code> </td>
-    <td class="tg-0pky"><code> float </code> </td>
-    <td class="tg-0pky"><code> bfloat16_t </code> </td>
-  </tr>
-</tbody>
-</table>
 
 
 ## 约束说明
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|<code>int8_t</code>|<code>int8_t</code>|<code>int32_t</code>|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
+|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
+|<code>float</code>|<code>float</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
 
-无
 
 ## 代码组织
 ```

@@ -103,34 +103,12 @@
 </tbody>
 </table>
 
-参数类型映射表:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 560px"><colgroup>
-<col style="width: 200px">
-<col style="width: 160px">
-<col style="width: 200px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景</th>
-    <th class="tg-0pky">类型取值</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementPrologueB</code></td>
-    <td class="tg-0pky">量化输入</td>
-    <td class="tg-0pky"><code>int8_t</code></td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code>/<code>ElementB</code>/<code>ElementC</code></td>
-    <td class="tg-0pky">反量化 + 计算</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-</tbody>
-</table>
-
 ## 约束说明
+
+### 参数类型映射表:
+|ElementPrologueB|ElementA|ElementB|ElementC|
+|-|-|-|-|
+|<code>int8_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|
 
 - 当前实现仅支持 RowMajor/ColumnMajor 排布；权重输入必须为 int8 量化格式，反量化参数固定为 <code>deqScalar=1.5</code>、<code>deqZeroPoint=0.1</code>（如需修改需调整源码）。
 - 反量化采用 per-tensor（单尺度）模式；若输入为 ColumnMajor，会自动选择更优 tile 形状以保证性能。

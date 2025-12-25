@@ -116,7 +116,10 @@
 
 ## 约束说明
 
-无。
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|
 
 ## 代码组织
 ```

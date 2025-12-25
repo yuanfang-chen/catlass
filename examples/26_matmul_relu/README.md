@@ -92,30 +92,11 @@
 </tbody>
 </table>
 
-参数类型映射表:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 420px"><colgroup>
-<col style="width: 170px">
-<col style="width: 110px">
-<col style="width: 140px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景</th>
-    <th class="tg-0pky">类型取值</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code>/<code>ElementB</code>/<code>ElementC</code></td>
-    <td class="tg-0pky">默认</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-</tbody>
-</table>
-
 ## 约束说明
-
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>float</code>|
 - 当 <code>LayoutA</code> 或 <code>LayoutB</code> 为 <code>layout::RowMajor</code>/<code>layout::ColumnMajor</code> 时，会按 512 字节对齐（块状 Padding）将输入搬入 L1，以满足硬件对齐要求；<code>layout::zN</code>/<code>layout::nZ</code> 不进行额外 Padding。
 - 若 <code>LayoutA</code> 与 <code>LayoutB</code> 同为 <code>layout::ColumnMajor</code>，算子自动选择更优的 tile 形状（<code>L1TileShape=256×128×256</code>）以提升性能。
 

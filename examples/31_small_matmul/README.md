@@ -2,7 +2,7 @@
 
 ## 功能说明
 
-- 算子功能：面向小形状场景的矩阵乘 \(C = A \times B\)，减少标量开销并保持单核高效执行。
+- 算子功能：面向小形状场景的矩阵乘 C = A × B，减少标量开销并保持单核高效执行。
 - 计算公式：
   $$
     C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
@@ -92,31 +92,17 @@
 </tbody>
 </table>
 
-参数类型映射表:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 420px"><colgroup>
-<col style="width: 170px">
-<col style="width: 110px">
-<col style="width: 140px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景</th>
-    <th class="tg-0pky">类型取值</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code>/<code>ElementB</code>/<code>ElementC</code></td>
-    <td class="tg-0pky">默认</td>
-    <td class="tg-0pky"><code>fp16_t</code></td>
-  </tr>
-</tbody>
-</table>
-
 ## 约束说明
 
-- 仅适用于小形状：需满足 <code>ceilDiv(m, 128) \times ceilDiv(n, 256) \leq \text{aicCoreNum}</code>，且 <code>k \leq 256</code>。
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|
+
+- 仅适用于小形状，需满足以下约束：
+  $$
+  \lceil m / 128 \rceil \times \lceil n / 256 \rceil \leq \text{aicCoreNum}, \quad k \leq 256
+  $$
 
 ## 代码组织
 ```

@@ -130,6 +130,11 @@
 
 ## 约束说明
 
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|<code>int8_t</code>|<code>int8_t</code>|<code>fp16_t</code>|
+
 - 不支持转置（<code>transA</code>、<code>transB</code> 必须为 0）。
 - <code>k</code> 与 <code>n</code> 需为偶数；<code>k % kGroupSize == 0</code>；建议 <code>k</code> 能被 16 整除、<code>n</code> 能被 64 整除以满足 NZ 打包。
 - <code>groupList</code> 长度为 <code>g</code>、升序，最后一个元素等于 <code>m</code>。

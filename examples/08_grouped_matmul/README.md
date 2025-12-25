@@ -106,68 +106,23 @@
 
 </tbody>
 </table>
-参数类型映射表:
-
-<table class="tg" style="undefined;table-layout: fixed; width: 1000px"><colgroup>
-<col style="width: 100px">
-<col style="width: 100px">
-<col style="width: 100px">
-<col style="width: 100px">
-<col style="width: 100px">
-<col style="width: 100px">
-</colgroup>
-<thead>
-  <tr>
-    <th class="tg-0pky">模板参数</th>
-    <th class="tg-0pky">场景1</th>
-    <th class="tg-0pky">场景2</th>
-    <th class="tg-0pky">场景3</th>
-    <th class="tg-0pky">场景4</th>
-    <th class="tg-0pky">场景5</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td class="tg-0pky"><code>ElementA</code></td>
-    <td class="tg-0pky"><code> float </code> </td>
-    <td class="tg-0pky"><code> int8_t </code> </td>
-    <td class="tg-0pky"><code> fp16_t </code> </td>
-    <td class="tg-0pky"><code> fp16_t </code> </td>
-    <td class="tg-0pky"><code> bfloat16_t </code> </td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementB</code></td>
-    <td class="tg-0pky"><code> float </code> </td>
-    <td class="tg-0pky"><code> int8_t </code> </td>
-    <td class="tg-0pky"><code> fp16_t </code> </td>
-    <td class="tg-0pky"><code> fp16_t </code> </td>
-    <td class="tg-0pky"><code> bfloat16_t </code> </td>
-  </tr>
-  <tr>
-    <td class="tg-0pky"><code>ElementC</code></td>
-    <td class="tg-0pky"><code> float </code> </td>
-    <td class="tg-0pky"><code> int32_t </code> </td>
-    <td class="tg-0pky"><code> fp16_t </code> </td>
-    <td class="tg-0pky"><code> float </code> </td>
-    <td class="tg-0pky"><code> bfloat16_t </code> </td>
-  </tr>
-</tbody>
-</table>
-
 
 ## 约束说明
 
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|<code>int8_t</code>|<code>int8_t</code>|<code>int32_t</code>|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
+|<code>bfloat16_t</code>|<code>bfloat16_t</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
+|<code>float</code>|<code>float</code>|<code>fp16_t</code> / <code>bfloat16_t</code> / <code>float</code>|
+
 ### groupList约束
 
-1. **长度约束**：
-   - `groupList` 的长度必须等于 `problemCount`
-
-2. **数值范围约束**：
-   - `groupList` 中的每个元素必须在 `[0, k]` 范围内
-   - `groupList` 必须是一个升序序列（即 `groupList[i] <= groupList[i+1]`）
-
-3. **累积和约束**：
-   - `groupList` 的最后一个元素必须等于 `k`（各组k维度之和）
-   - 第i组的k维度为：`currentK = (i == 0) ? groupList[0] : (groupList[i] - groupList[i-1])`
+ <strong>groupList</strong>：
+  - <strong>长度约束</strong>：<code>groupList</code> 的长度必须等于 <code>problemCount</code>。
+  - <strong>数值范围约束</strong>：每个元素位于 <code>[0, k]</code>，并按升序排列。
+  - <strong>累积和约束</strong>：<code>groupList</code> 是 k 轴切分的累积列表，最后一个元素必须等于 <code>k</code>。第 i 组的 k 维范围是从 <code>groupList[i-1]</code>（第一组为 0）到 <code>groupList[i]</code>。
 
 ## 代码组织
 ```

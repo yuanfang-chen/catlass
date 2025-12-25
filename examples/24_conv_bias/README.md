@@ -188,12 +188,16 @@
 </table>
 
 ## 约束说明
+### 参数类型映射表:
+|ElementFmap|ElementFilter|ElementBias|ElementOut|
+|-|-|-|-|
+|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|<code>fp16_t</code>|
 
 - 本实现采用 W 轴全载、单分支的基础 Conv3D，要求 <code>weightL1Size + inputL1Size + biasL1Size &lt; ArchTag::L1_SIZE</code>，其中：
-  - <code>weightL1Size = kh \times kw \times 512</code>
+  - <code>weightL1Size = kh × kw × 512</code>
   - <code>hoInL1Max = 16 / W_o + 2</code>
-  - <code>hiInL1Max = \min\big(H_i,\; (hoInL1Max - 1) \times stride[1] + 1 + (kh - 1) \times dilation[1]\big)</code>
-  - <code>inputL1Size = hiInL1Max \times W_i \times 32</code>
+  - <code>hiInL1Max = min(H_i, (hoInL1Max - 1) × stride[1] + 1 + (kh - 1) × dilation[1])</code>
+  - <code>inputL1Size = hiInL1Max × W_i × 32</code>
   - <code>biasL1Size = 64</code>
 - 运行时输入 shape 需与 <code>gen_data.py</code> 生成数据保持一致。
 
