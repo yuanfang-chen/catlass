@@ -80,6 +80,7 @@ struct BlockGemm {
 #include "catlass/gemm/block/block_mmad_pingpong_tla.hpp"
 #include "catlass/gemm/block/block_mmad_preload_tla.hpp"
 #include "catlass/gemm/block/block_mmad_preload_async_with_callback.hpp"
+#include "catlass/gemm/block/block_mmad_preload_async_with_callback_bias.hpp"
 #include "catlass/gemm/block/block_mmad_gemm.hpp"
 #include "catlass/gemm/block/block_mmad_pingpong_bias.hpp"
 #include "catlass/gemm/block/block_mmad_fai_qk_head_tail.hpp"
