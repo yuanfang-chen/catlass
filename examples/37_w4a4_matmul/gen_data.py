@@ -40,10 +40,8 @@ def pack_4bit_to_bytes(data):
     return packed
 
 # golden函数
-def msd_cpu(x, weight, bias, groupList, scale, perTokenScale):
+def msd_cpu(x, weight, groupList, scale, perTokenScale):
     g, k, n = weight.shape
-    assert g == bias.shape[0]
-    assert n == bias.shape[1]
     assert scale.shape[0] == g
     assert scale.shape[1] == n
     xSplit = np.split(x, groupList, axis=0)
@@ -54,7 +52,6 @@ def msd_cpu(x, weight, bias, groupList, scale, perTokenScale):
         xi = xSplit[i].reshape(-1, k).astype(np.int32)
         mmi = np.matmul(xi.astype(np.float32), weight[i, ...].astype(np.float32)).astype(atomic)
         mmi = mmi.astype(np.float32) * scale[i].reshape(1, -1)
-        mmi = mmi + bias[i].reshape(1, n)
         mmi = mmi * perTokenScaleSplit[i]
         mmOut.append(mmi)
     golden = np.concatenate(mmOut, axis=0)
@@ -74,11 +71,10 @@ def gen_testcase(path: str, param: OpParam) -> None:
     weight = np.random.randint(-8, 8, [g, k, n]).astype(np.int8)
     scale = np.random.normal(0, 0.01, [g, 1, n]).astype(np.float32)
     perTokenScale = np.random.normal(0, 0.01, [m, 1]).astype(np.float32)
-    bias = np.zeros([1, n]).astype(np.float32)
 
     # cpu计算golden
     scaleFloat32 = scale.reshape(g, n)
-    golden = msd_cpu(x, weight, bias, [m], scaleFloat32, perTokenScale).reshape(-1, n)
+    golden = msd_cpu(x, weight, [m], scaleFloat32, perTokenScale).reshape(-1, n)
 
     # 随路转换需要uint64类型的融合scale
     scaleFloat32.dtype = np.uint32
@@ -99,7 +95,6 @@ def gen_testcase(path: str, param: OpParam) -> None:
     # 存储输入输出和golden
     xInt4.tofile(os.path.join(path, "inputA.dat"))
     weightInt4.tofile(os.path.join(path, "inputB.dat"))
-    bias.tofile(os.path.join(path, "inputBias.dat"))
     scaleUint64.tofile(os.path.join(path, "inputScale.dat"))
     perTokenScale.tofile(os.path.join(path, "inputPerTokenScale.dat"))
     golden.tofile(os.path.join(path, "expected.dat"))

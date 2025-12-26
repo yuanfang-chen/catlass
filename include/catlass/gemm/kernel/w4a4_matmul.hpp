@@ -11,6 +11,8 @@
 #ifndef CATLASS_GEMM_KERNEL_W4A4_MATMUL_MSD_PER_CHANNEL_HPP
 #define CATLASS_GEMM_KERNEL_W4A4_MATMUL_MSD_PER_CHANNEL_HPP
 
+#include <iostream>
+
 #include "catlass/catlass.hpp"
 #include "catlass/arch/cross_core_sync.hpp"
 #include "catlass/arch/resource.hpp"
@@ -48,8 +50,6 @@ public:
     using ElementAccumulator = typename BlockMmad::ElementAccumulator;
 
     using BlockEpilogue = BlockEpilogue_;
-    using ElementBias = typename BlockEpilogue::ElementBias;
-    using LayoutBias = typename BlockEpilogue::LayoutBias;
     using ElementPerTokenScale = typename BlockEpilogue::ElementPerTokenScale;
     using LayoutPerTokenScale = typename BlockEpilogue::LayoutPerTokenScale;
     using ElementD = typename BlockEpilogue::ElementD;
@@ -76,8 +76,6 @@ public:
         LayoutB layoutB;
         __gm__ ElementScale *ptrScale;
         LayoutScale layoutScale;
-        __gm__ ElementBias *ptrBias;
-        LayoutBias layoutBias;
         __gm__ ElementPerTokenScale *ptrPerTokenScale;
         LayoutPerTokenScale layoutPerTokenScale;
         __gm__ ElementD *ptrD;
@@ -94,7 +92,6 @@ public:
             GM_ADDR ptrA_, LayoutA layoutA_,
             GM_ADDR ptrB_, LayoutB layoutB_,
             GM_ADDR ptrScale_, LayoutScale layoutScale_,
-            GM_ADDR ptrBias_, LayoutBias layoutBias_,
             GM_ADDR ptrPerTokenScale_, LayoutPerTokenScale layoutPerTokenScale_,
             GM_ADDR ptrD_, LayoutD layoutD_,
             GM_ADDR ptrWorkspace_
@@ -102,7 +99,6 @@ public:
             ptrA(reinterpret_cast<__gm__ ElementA *>(ptrA_)), layoutA(layoutA_),
             ptrB(reinterpret_cast<__gm__ ElementB *>(ptrB_)), layoutB(layoutB_),
             ptrScale(reinterpret_cast<__gm__ ElementScale *>(ptrScale_)), layoutScale(layoutScale_),
-            ptrBias(reinterpret_cast<__gm__ ElementBias *>(ptrBias_)), layoutBias(layoutBias_),
             ptrPerTokenScale(reinterpret_cast<__gm__ ElementPerTokenScale *>(ptrPerTokenScale_)),
             layoutPerTokenScale(layoutPerTokenScale_),
             ptrD(reinterpret_cast<__gm__ ElementD *>(ptrD_)), layoutD(layoutD_),
@@ -120,8 +116,6 @@ public:
         LayoutB layoutB;
         uint8_t *ptrScale;
         LayoutScale layoutScale;
-        uint8_t *ptrBias;
-        LayoutBias layoutBias;
         uint8_t *ptrPerTokenScale;
         LayoutPerTokenScale layoutPerTokenScale;
         uint8_t *ptrD;
@@ -152,7 +146,6 @@ public:
             args.ptrA, args.layoutA,
             args.ptrB, args.layoutB,
             args.ptrScale, args.layoutScale,
-            args.ptrBias, args.layoutBias,
             args.ptrPerTokenScale, args.layoutPerTokenScale,
             args.ptrD, args.layoutD, workspace};
         return params;
@@ -292,13 +285,11 @@ public:
 
         GemmCoord problemShape{params.problemShape.m(), params.problemShape.n(), params.problemShape.k()};
 
-        LayoutBias layoutBias = params.layoutBias;
         LayoutPerTokenScale layoutPerTokenScale =
             params.layoutPerTokenScale.GetTileLayout(problemShape.template GetCoordByAxis<0>());
         LayoutD layoutD = params.layoutD.GetTileLayout(problemShape.GetCoordMN());
 
         EpilogueParams epilogueParams{
-            params.ptrBias, layoutBias,
             params.ptrPerTokenScale, layoutPerTokenScale,
             params.ptrD, layoutD
         };

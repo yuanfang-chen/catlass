@@ -1,19 +1,20 @@
-# W4A8_Matmul_MSD_Per_Channel Example Readme
+# W4A4Matmul Example Readme
 
 ## 功能说明
 
-- 算子功能：完成Int4（AscendC::int4b_t）类型的矩阵乘计算，包含perToken和perChannel级别的反量化系数以及偏置量
+- 算子功能：完成Int4（`AscendC::int4b_t`）类型的矩阵乘计算，包含per-token和per-channel级别的反量化系数
 
 - 计算公式
 
 $$
 
-\text{out} = \left[
-    (x @ \text{weight} \times \text{perChannelScale}) + bias
-    \right\] \times \text{perTokenScale}
+
+\text{out} = \left\[
+    (x \times \text{perTokenScale}) @ (\text{weight} \times \text{perChannelScale})
+    \right\] 
 
 $$
-其中x是矩阵乘的左矩阵，weight是右矩阵。
+其中`x`是矩阵乘的左矩阵，`weight`是右矩阵。
 
 ## 参数说明
 
@@ -25,7 +26,7 @@ $$
 | `k` | 矩阵乘中左矩阵A的列<br>（也即右矩阵的行数） | - | 
 | `deviceId` | 使用的NPU卡ID（默认0） | 在设备NPU有效范围内 | 
 
-- 在`int8_t`格式下，左矩阵的形为`(m/2, k)`，右矩阵形为`(k, n/2)`
+- `AscendC::int4b_t`底层处理方式是，在`1Byte`内表示两个`AscendC::int4b_t`类型数据，如以`1Byte`为基本类型视图，则左矩阵形为`(m/2, k)`，右矩阵形为`(k, n/2)`
 - 更多约束详见约束说明
 
 样例涉及的关键模板参数如下:
@@ -36,7 +37,7 @@ $$
 | `ElementB` | 右矩阵的数据类型 | `AscendC::int4b_t` |
 | `ElementD` | 结果矩阵的数据类型 | `bfloat16_t` | 
 | `LayoutA` | 左矩阵的排布方式 | `layout::RowMajor` | 
-| `LayoutB` | 右矩阵的排布方式 | `layout::zN`  `layout::nZ` | 
+| `LayoutB` | 右矩阵的排布方式 | `layout::zN` | 
 | `LayoutD` | 结果矩阵的排布方式 | `layout::RowMajor` | 
 
 ## 约束说明
@@ -44,20 +45,20 @@ $$
 - 当`LayoutB`为`layout::zN`时：
     - n需要能够整除64
     - k需要能够整除16
-- 当`LayoutB`为`layout::nZ`时：
+<!-- - 当`LayoutB`为`layout::nZ`时：
     - n需要能够整除16
-    - k需要能够整除64
+    - k需要能够整除64 -->
 
 ## 代码组织
 ```
-├── 37_w4a4_matmul_msd_per_channel
+├── 37_w4a4_matmul
 │   ├── CMakeLists.txt # CMake编译文件
 │   ├── gen_data.py
-│   ├── w4a4_matmul_per_channel_msd.cpp
+│   ├── w4a4_matmul.cpp
 │   └── README.md
 ```
 ## 功能介绍
-- 提供了W4A4量化模式下Matmul的实现，采用MSD方案(底层Int4硬件支持)；使用per channel和per token量化
+- 提供了W4A4量化模式下矩阵乘实现，使用per channel和per token量化
 
 ## 使用示例
 - 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)   
@@ -69,17 +70,17 @@ $$
 以下是一个完整的shell脚本示例
 ```
 # 编译算子
-bash scripts/build.sh 37_w4a4_matmul_per_channel_msd
+bash scripts/build.sh 37_w4a4_matmul
 
 # 生成测试数据
-cd examples/37_w4a4_matmul_per_channel_msd/
+cd examples/37_w4a4_matmul/
 # python gen_data.py <M> <N> <K>
 python gen_data.py 256 512 1024
 cd ../..
 
 # 进行测试
 cd output/bin/
-./37_w4a4_matmul_per_channel_msd 256 512 1024 0
+./37_w4a4_matmul 256 512 1024 0
 ```
 
 执行结果如下，说明精度比对成功。
