@@ -121,18 +121,15 @@ struct TileCopyPerTokenDequant {
 template <
     class ArchTag,
     class CType,
-    class BiasType,
     class PerTokenScaleType,
     class DType
 >
 struct TileCopyW4A4GmmMSD {
     using ElementC = typename CType::Element;
-    using ElementBias = typename BiasType::Element;
     using ElementPerTokenScale = typename PerTokenScaleType::Element;
     using ElementD = typename DType::Element;
 
     using CopyGmToUbC = CopyGm2Ub<ArchTag, CType>;
-    using CopyGmToUbBias = CopyGm2Ub<ArchTag, BiasType>;
     using CopyGmToUbPerTokenScale = CopyGm2Ub<ArchTag, PerTokenScaleType>;
     using CopyUbToGmD = CopyUb2Gm<ArchTag, DType>;
 };

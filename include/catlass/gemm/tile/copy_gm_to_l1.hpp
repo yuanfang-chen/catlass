@@ -2074,7 +2074,6 @@ struct CopyGmToL1<ArchTag, Gemm::GemmType<Element, layout::VectorLayout, AscendC
     }
 };
 
-// For copying fused per channel/group dequant scale from GM to L1.
 // Copy one line at a time.
 template <class ArchTag, class Element>
 struct CopyGmToL1<ArchTag, Gemm::GemmType<Element, layout::RowMajor, AscendC::TPosition::GM>,
