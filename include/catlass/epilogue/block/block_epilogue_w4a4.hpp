@@ -220,9 +220,6 @@ public:
             AscendC::Cast(/*float*/ ubCFp32, /*half*/ ubC, AscendC::RoundMode::CAST_NONE, calcNum);
             AscendC::PipeBarrier<PIPE_V>();
 
-            // tileRowBroadcastAdd(ubAddBiasRes, ubCFp32, ubBias, calcTileShape);
-            // AscendC::PipeBarrier<PIPE_V>();
-
             tileBroadcastOneBlk(ubPerTokenScaleBrcb, ubPerTokenScale);
             AscendC::PipeBarrier<PIPE_V>();
 
