@@ -426,10 +426,6 @@ struct CopyL1ToL0B<ArchTag, Gemm::GemmType<Element, layout::zN, AscendC::TPositi
     }
 };
 
-<<<<<<< HEAD
-/// Partial specialization for `AscendC::int4b_t`, zN in and nZ out.
-=======
->>>>>>> b161c3a (优化gm->l1, l1->l0a/l0b搬运的对齐计算; 支持RowMajor/ColumnMajor/zN/nZ下的int4b_t矩阵乘法)
 template <class ArchTag>
 struct CopyL1ToL0B<ArchTag, Gemm::GemmType<AscendC::int4b_t, layout::zN, AscendC::TPosition::A1>> {
     using Element = AscendC::int4b_t;
