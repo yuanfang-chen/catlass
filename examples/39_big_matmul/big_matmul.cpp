@@ -33,7 +33,7 @@ using namespace Catlass;
 
 using Options = GemmOptions;
 
-static void Run(const Options &options, bool isL2) {
+static void Run(const Options &options) {
     aclrtStream stream{nullptr};
 
     ACL_CHECK(aclInit(nullptr));
@@ -90,75 +90,39 @@ static void Run(const Options &options, bool isL2) {
 
     using BlockMmad = Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType>;
     using BlockEpilogue = void;
+    using BlockScheduler = typename Gemm::Block::BlockSchedulerL2MisplaceCore<
+        tla::detail::isRowMajor<LayoutA>::value, tla::detail::isRowMajor<LayoutB>::value>;
 
-    if (isL2) {
-        using BlockScheduler = typename Catlass::Gemm::Block::BlockSchedulerL2MisplaceCore<false, false>;
+    // kernel level
+    using MatmulKernel = Gemm::Kernel::BasicMatmul<BlockMmad, BlockEpilogue, BlockScheduler>;
 
-        // kernel level
-        using MatmulKernel = Gemm::Kernel::BasicMatmul<BlockMmad, BlockEpilogue, BlockScheduler>;
+    using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
+    MatmulKernel::Arguments arguments{options.problemShape, deviceA, deviceB, deviceC};
+    MatmulAdapter matmulOp;
+    matmulOp.CanImplement(arguments);
+    size_t sizeWorkspace = matmulOp.GetWorkspaceSize(arguments);
+    uint8_t *deviceWorkspace = nullptr;
+    if (sizeWorkspace > 0) {
+        ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceWorkspace), sizeWorkspace, ACL_MEM_MALLOC_HUGE_FIRST));
+    }
+    matmulOp.Initialize(arguments, deviceWorkspace);
+    matmulOp(stream, aicCoreNum);
+    ACL_CHECK(aclrtSynchronizeStream(stream));
+    if (sizeWorkspace > 0) {
+        ACL_CHECK(aclrtFree(deviceWorkspace));
+    }
 
-        using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
-        MatmulKernel::Arguments arguments{options.problemShape, deviceA, deviceB, deviceC};
-        MatmulAdapter matmulOp;
-        matmulOp.CanImplement(arguments);
-        size_t sizeWorkspace = matmulOp.GetWorkspaceSize(arguments);
-        uint8_t *deviceWorkspace = nullptr;
-        if (sizeWorkspace > 0) {
-            ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceWorkspace), sizeWorkspace, ACL_MEM_MALLOC_HUGE_FIRST));
-        }
-        matmulOp.Initialize(arguments, deviceWorkspace);
-        matmulOp(stream, aicCoreNum);
-        ACL_CHECK(aclrtSynchronizeStream(stream));
-        if (sizeWorkspace > 0) {
-            ACL_CHECK(aclrtFree(deviceWorkspace));
-        }
+    std::vector<fp16_t> hostC(lenC);
+    ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
-        std::vector<fp16_t> hostC(lenC);
-        ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
+    std::vector<float> hostGolden(lenC);
+    golden::ComputeMatmul(options.problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
 
-        std::vector<float> hostGolden(lenC);
-        golden::ComputeMatmul(options.problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
-
-        std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k);
-        if (errorIndices.empty()) {
-            std::cout << "Compare success." << std::endl;
-        } else {
-            std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
-        }
+    std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k);
+    if (errorIndices.empty()) {
+        std::cout << "Compare success." << std::endl;
     } else {
-        using BlockScheduler = typename Gemm::Block::BlockSchedulerL2MisplaceCore<Gemm::Block::L2TilePolicy::L2_TILE_NORMAL>;
-
-        // kernel level
-        using MatmulKernel = Gemm::Kernel::BasicMatmul<BlockMmad, BlockEpilogue, BlockScheduler>;
-
-        using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
-        MatmulKernel::Arguments arguments{options.problemShape, deviceA, deviceB, deviceC};
-        MatmulAdapter matmulOp;
-        matmulOp.CanImplement(arguments);
-        size_t sizeWorkspace = matmulOp.GetWorkspaceSize(arguments);
-        uint8_t *deviceWorkspace = nullptr;
-        if (sizeWorkspace > 0) {
-            ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceWorkspace), sizeWorkspace, ACL_MEM_MALLOC_HUGE_FIRST));
-        }
-        matmulOp.Initialize(arguments, deviceWorkspace);
-        matmulOp(stream, aicCoreNum);
-        ACL_CHECK(aclrtSynchronizeStream(stream));
-        if (sizeWorkspace > 0) {
-            ACL_CHECK(aclrtFree(deviceWorkspace));
-        }
-
-        std::vector<fp16_t> hostC(lenC);
-        ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
-
-        std::vector<float> hostGolden(lenC);
-        golden::ComputeMatmul(options.problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
-
-        std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k);
-        if (errorIndices.empty()) {
-            std::cout << "Compare success." << std::endl;
-        } else {
-            std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
-        }
+        std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
     }
 
     ACL_CHECK(aclrtFree(deviceA));
@@ -175,7 +139,7 @@ int main(int argc, const char **argv) {
     if (options.Parse(argc, argv) != 0) {
         return -1;
     }
-    Run(options, false);
-	Run(options, true);
+    Run(options);
+
     return 0;
 }
