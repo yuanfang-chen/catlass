@@ -92,6 +92,19 @@ std::vector<T> GenerateGroupList(uint32_t m, uint32_t problemCount)
     return groupList;
 }
 
+// Generate an ascending random sequence as tokenRanks
+template <typename T = int32_t>
+std::vector<T> GenerateTokenRanks(uint32_t m, uint32_t tokenCount)
+{
+    std::vector<T> tokenRanks(m);
+    std::srand(std::time(nullptr));
+    for (int i = 0; i < m; ++i) {
+        tokenRanks[i] = rand() % tokenCount;
+    }
+
+    return tokenRanks;
+}
+
 } // namespace Catlass::golden
 
 #endif // EXAMPLES_COMMON_GOLDEN_FILL_DATA_HPP

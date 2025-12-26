@@ -84,6 +84,13 @@ struct EpilogueAtlasA2PerTokenDequant {
     using ArchTag = Arch::AtlasA2;
     static constexpr uint32_t UB_STAGES = UB_STAGES_;
 };
+
+// For AtlasA2, per token dequant and moe combine
+template <uint32_t UB_STAGES_>
+struct EpilogueAtlasA2PerTokenDequantMoeCombine {
+    using ArchTag = Arch::AtlasA2;
+    static constexpr uint32_t UB_STAGES = UB_STAGES_;
+};
 ////////////////////////////
 /// new add
 // For AtlasA2, GEMM

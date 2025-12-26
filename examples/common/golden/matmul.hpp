@@ -341,6 +341,108 @@ void ComputeGroupedMatmulSliceKPerTokenDequant(
     }
 }
 
+// grouped_matmul_slice_m_dequant_moe_combine
+template <
+    class ElementGroupList, class ElementTokenRanks, class ElementScale, class ElementResidual,
+    class LayoutB, class LayoutScale, class LayoutPerTokenScale
+>
+void ComputeGroupedMatmulPerTokenDequantMoeCombine(
+    const GemmCoord &problemShape, uint32_t problemCount,
+    const std::vector<ElementGroupList> &groupList,
+    const std::vector<ElementTokenRanks> &tokenRanks, float residualScale,
+    const std::vector<int8_t> &dataA, const layout::RowMajor &layoutA,
+    const std::vector<int8_t> &dataB, const LayoutB &layoutB,
+    const std::vector<ElementResidual> &dataResidual,
+    const std::vector<ElementScale> &dataScale, const LayoutScale &,
+    const std::vector<ElementScale> &dataPerTokenScale, const LayoutPerTokenScale &,
+    const std::vector<ElementScale> &dataLogits,
+    std::vector<float> &dataGolden, const layout::RowMajor &layoutGolden
+)
+{
+    for (uint32_t i = 0; i < dataGolden.size(); ++i) {
+        dataGolden[i] = static_cast<float>(dataResidual[i]) * residualScale;
+    }
+    std::vector<float> perTokenScaleWithLogits(dataLogits.size());
+    for (uint32_t i = 0; i < dataLogits.size(); ++i) {
+        perTokenScaleWithLogits[i] = static_cast<float>(dataPerTokenScale[i]) * static_cast<float>(dataLogits[i]);
+    }
+    size_t groupOffsetB = 0;
+    size_t groupOffsetScale = 0;
+    uint32_t startRow = 0;
+    for (uint32_t inGroupId = 0; inGroupId < problemCount; ++inGroupId) {
+        for (uint32_t i = startRow; i < groupList[inGroupId]; ++i) {
+            uint32_t token_rank = static_cast<uint32_t>(tokenRanks[i]);
+            for (uint32_t j = 0; j < problemShape.n(); ++j) {
+                size_t offsetGolden = layoutGolden.GetOffset(MakeCoord(token_rank, j));
+                size_t offsetAccu = i * problemShape.n() + j;
+                int32_t accumulator = 0;
+                for (uint32_t k = 0; k < problemShape.k(); ++k) {
+                    size_t offsetA = layoutA.GetOffset(MakeCoord(i, k));
+                    size_t offsetB = groupOffsetB + layoutB.GetOffset(MakeCoord(k, j));
+                    accumulator += static_cast<int32_t>(dataA[offsetA]) * static_cast<int32_t>(dataB[offsetB]);
+                }
+                dataGolden[offsetGolden] += static_cast<float>(accumulator) *
+                    static_cast<float>(dataScale[groupOffsetScale + j]) *
+                    static_cast<float>(perTokenScaleWithLogits[i]);
+            }
+        }
+        groupOffsetB += static_cast<size_t>(problemShape.k()) * problemShape.n();
+        groupOffsetScale += static_cast<size_t>(problemShape.n());
+        startRow = groupList[inGroupId];
+    }
+}
+
+template <
+    class ElementGroupList, class ElementTokenRanks, class ElementScale, class ElementResidual,
+    class LayoutB, class LayoutScale, class LayoutPerTokenScale
+>
+void ComputeGroupedMatmulPerTokenDequantMoeCombineBias(
+    const GemmCoord &problemShape, uint32_t problemCount,
+    const std::vector<ElementGroupList> &groupList,
+    const std::vector<ElementTokenRanks> &tokenRanks, float residualScale,
+    const std::vector<int8_t> &dataA, const layout::RowMajor &layoutA,
+    const std::vector<int8_t> &dataB, const LayoutB &layoutB,
+    const std::vector<int32_t> &dataBias,
+    const std::vector<ElementResidual> &dataResidual,
+    const std::vector<ElementScale> &dataScale, const LayoutScale &,
+    const std::vector<ElementScale> &dataPerTokenScale, const LayoutPerTokenScale &,
+    const std::vector<ElementScale> &dataLogits,
+    std::vector<float> &dataGolden, const layout::RowMajor &layoutGolden
+)
+{
+    for (uint32_t i = 0; i < dataGolden.size(); ++i) {
+        dataGolden[i] = static_cast<float>(dataResidual[i]) * residualScale;
+    }
+    std::vector<float> perTokenScaleWithLogits(dataLogits.size());
+    for (uint32_t i = 0; i < dataLogits.size(); ++i) {
+        perTokenScaleWithLogits[i] = static_cast<float>(dataPerTokenScale[i]) * static_cast<float>(dataLogits[i]);
+    }
+    size_t groupOffsetB = 0;
+    size_t groupOffsetScale = 0;
+    uint32_t startRow = 0;
+    for (uint32_t inGroupId = 0; inGroupId < problemCount; ++inGroupId) {
+        for (uint32_t i = startRow; i < groupList[inGroupId]; ++i) {
+            uint32_t token_rank = static_cast<uint32_t>(tokenRanks[i]);
+            for (uint32_t j = 0; j < problemShape.n(); ++j) {
+                size_t offsetGolden = layoutGolden.GetOffset(MakeCoord(token_rank, j));
+                size_t offsetAccu = i * problemShape.n() + j;
+                int32_t accumulator = dataBias[groupOffsetScale + j];
+                for (uint32_t k = 0; k < problemShape.k(); ++k) {
+                    size_t offsetA = layoutA.GetOffset(MakeCoord(i, k));
+                    size_t offsetB = groupOffsetB + layoutB.GetOffset(MakeCoord(k, j));
+                    accumulator += static_cast<int32_t>(dataA[offsetA]) * static_cast<int32_t>(dataB[offsetB]);
+                }
+                dataGolden[offsetGolden] += static_cast<float>(accumulator) *
+                    static_cast<float>(dataScale[groupOffsetScale + j]) *
+                    static_cast<float>(perTokenScaleWithLogits[i]);
+            }
+        }
+        groupOffsetB += static_cast<size_t>(problemShape.k()) * problemShape.n();
+        groupOffsetScale += static_cast<size_t>(problemShape.n());
+        startRow = groupList[inGroupId];
+    }
+}
+
 template<class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementGolden, class LayoutGolden, class ElementBias>
 void ComputeMatmulBias(
     const GemmCoord &problemShape,

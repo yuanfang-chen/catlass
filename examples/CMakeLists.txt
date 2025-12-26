@@ -129,6 +129,7 @@ foreach(EXAMPLE
     33_basic_conv2d
     34_single_core_splitk_matmul
     102_dynamic_optimized_matmul
+    501_grouped_matmul_slice_m_dequant_moe_combine
 )
     add_subdirectory(${EXAMPLE})
 endforeach()
