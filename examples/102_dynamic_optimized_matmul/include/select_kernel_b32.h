@@ -393,7 +393,7 @@ uint32_t PaddingSingleCoreSplitkLoadBalance(uint32_t m, uint32_t n, uint32_t m1,
             uint32_t blocks = logicRows * logicCols;
             uint32_t logicBlocksPerCore = CeilDiv(blocks, coreNum);
             uint32_t tailLogicBlocks = blocks - coreNum * (logicBlocksPerCore - 1);
-            uint32_t tailLogicBlockLen = CeilDiv(n, n1) - (logicRows - 1) * factor;
+            uint32_t tailLogicBlockLen = CeilDiv(m, m1) - (logicRows - 1) * factor;
             logicBlocksInfoVec[factor-minFactor] = LogicBlockCompareInfo{factor, tailLogicBlocks, tailLogicBlockLen};
             // printf("factor=%d tailLogicBlocks=%d tailLogicBlockLen=%d\n", factor, tailLogicBlocks, tailLogicBlockLen);
         }
