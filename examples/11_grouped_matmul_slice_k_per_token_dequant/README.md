@@ -30,8 +30,8 @@
 | `ElementD` | 去量化后的输出类型 | `bfloat16_t` |
 | `ElementScale` | 列方向 scale 的数据类型 | `bfloat16_t` |
 | `ElementPerTokenScale` | 行方向 per-token scale 的数据类型 | `bfloat16_t` |
-| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` | `layout::nZ` | `layout::zN` |
-| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` | `layout::nZ` | `layout::zN` |
+| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` \| `layout::nZ` \| `layout::zN` |
+| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` \| `layout::nZ` \| `layout::zN` |
 | `LayoutD` | 输出矩阵的排布方式 | `layout::RowMajor` |
 | `groupList` | k轴切分的累积列表 | 长度为`problemCount`的升序序列，元素位于`[0, k]`且最后一个元素等于`k` |
 

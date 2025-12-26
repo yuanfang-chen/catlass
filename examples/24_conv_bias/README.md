@@ -63,7 +63,7 @@
 
 - 本实现采用 W 轴全载、单分支的基础 Conv3D，要求 `weightL1Size + inputL1Size + biasL1Size &lt; ArchTag::L1_SIZE`，其中：
   - `weightL1Size = kh × kw × 512`
-  - `hoInL1Max = 16 / W_o + 2`
+  - `hoInL1Max = 16 \| W_o + 2`
   - `hiInL1Max = min(H_i, (hoInL1Max - 1) × stride[1] + 1 + (kh - 1) × dilation[1])`
   - `inputL1Size = hiInL1Max × W_i × 32`
   - `biasL1Size = 64`

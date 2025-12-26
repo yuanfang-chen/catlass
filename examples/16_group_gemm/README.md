@@ -23,12 +23,12 @@
 
 | 模板参数 | 描述 | 有效范围 |
 | --- | --- | --- |
-| `ElementA` | 矩阵A的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
-| `ElementB` | 矩阵B的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
-| `ElementC` | 输出矩阵及累积的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
-| `ElementBias` | 偏置与中间向量的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
-| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` |
-| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` |
+| `ElementA` | 矩阵A的数据类型 | `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementB` | 矩阵B的数据类型 | `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementC` | 输出矩阵及累积的数据类型 | `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementBias` | 偏置与中间向量的数据类型 | `fp16_t` \| `bfloat16_t` \| `float` |
+| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` |
+| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` |
 | `LayoutC` | 输出矩阵的排布方式 | `layout::RowMajor` |
 
 ## 约束说明
@@ -37,9 +37,9 @@
 |ElementA|ElementB|ElementC|
 |-|-|-|
 |`int8_t`|`int8_t`|`int32_t`|
-|`fp16_t`|`fp16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`bfloat16_t`|`bfloat16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
+|`fp16_t`|`fp16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`bfloat16_t`|`bfloat16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`float`|`float`|`fp16_t` \| `bfloat16_t` \| `float`|
 
 1. **列表长度**：`mList`、`nList`、`kList` 长度均需等于 `groupCount`。
 2. **对齐与 workspace**：内部使用 `256` 字节对齐为 A/B 准备 workspace，需预留足够显存。

@@ -33,13 +33,13 @@
 ### 模板参数
 | 模板参数 | 描述 | 有效范围 |
 | --- | --- | --- |
-| `ElementQ` | Q 的数据类型 | `fp16_t` | `bfloat16_t` |
-| `ElementK` | K 的数据类型 | `fp16_t` | `bfloat16_t` |
-| `ElementV` | V 的数据类型 | `fp16_t` | `bfloat16_t` |
+| `ElementQ` | Q 的数据类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementK` | K 的数据类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementV` | V 的数据类型 | `fp16_t` \| `bfloat16_t` |
 | `ElementS` | 注意力得分累加类型 | `float` |
-| `ElementP` | softmax 概率类型 | `fp16_t` | `bfloat16_t` |
-| `ElementO` | 输出 O 的类型 | `fp16_t` | `bfloat16_t` |
-| `ElementMask` | 掩码类型 | `fp16_t` | `bfloat16_t` |
+| `ElementP` | softmax 概率类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementO` | 输出 O 的类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementMask` | 掩码类型 | `fp16_t` \| `bfloat16_t` |
 | `ElementOTmp` | 中间 O（累加）类型 | `float` |
 | `ElementUpdate` | 缩放更新类型 | `float` |
 | `LayoutQ` | Q 的排布 | `layout::RowMajor` |

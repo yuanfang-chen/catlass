@@ -40,17 +40,17 @@ BasicMatmul所涉及的关键模板参数如下:
 |ElementA|ElementB|ElementC|
 |-|-|-|
 |`int8_t`|`int8_t`|`int32_t`|
-|`fp16_t`|`fp16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`bfloat16_t`|`bfloat16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
+|`fp16_t`|`fp16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`bfloat16_t`|`bfloat16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`float`|`float`|`fp16_t` \| `bfloat16_t` \| `float`|
 
 左、右矩阵及结果矩阵的类型应满足下述类型映射条件。
 
-| `ElementA` | `ElementB` | `ElementC` | 
+| `ElementA` \| `ElementB` \| `ElementC` | 
 | ----- | ----- | ---------- | 
-| `float` | `float` | `float` \| `fp16_t` \| `bfloat16_t` | 
-| `fp16_t` | `fp16_t` | `float` \| `fp16_t` \| `bfloat16_t` | 
-| `bfloat16_t` | `bfloat16_t` | `float` \| `fp16_t` \| `bfloat16_t` | 
+| `float` \| `float` \| `float` \| `fp16_t` \| `bfloat16_t` | 
+| `fp16_t` \| `fp16_t` \| `float` \| `fp16_t` \| `bfloat16_t` | 
+| `bfloat16_t` \| `bfloat16_t` \| `float` \| `fp16_t` \| `bfloat16_t` | 
 
 
 ## 代码组织

@@ -22,12 +22,12 @@
 
 | 模板参数 | 描述 | 有效范围 |
 | --- | --- | --- |
-| `ElementQ` | Query 数据类型 | `fp16_t` | `bfloat16_t` |
-| `ElementK` | Key 数据类型 | `fp16_t` | `bfloat16_t` |
-| `ElementV` | Value 数据类型 | `fp16_t` | `bfloat16_t` |
+| `ElementQ` | Query 数据类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementK` | Key 数据类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementV` | Value 数据类型 | `fp16_t` \| `bfloat16_t` |
 | `ElementScore` | 注意力得分/中间累积类型 | `float` |
 | `ElementMask` | 掩码类型 | `float` |
-| `ElementO` | 输出结果类型 | `fp16_t` | `bfloat16_t` |
+| `ElementO` | 输出结果类型 | `fp16_t` \| `bfloat16_t` |
 | `LayoutQ` | Q 的排布方式 | `layout::RowMajor` |
 | `LayoutK` | K 的排布方式 | `layout::RowMajor` |
 | `LayoutV` | V 的排布方式 | `layout::RowMajor` |

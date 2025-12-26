@@ -22,12 +22,12 @@
 
 | 模板参数 | 描述 | 有效范围 |
 | --- | --- | --- |
-| `ElementA` | 矩阵A的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
-| `ElementB` | 矩阵B的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
-| `ElementC` | 输出矩阵和中间累积的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
-| `ElementX` | 加数 X 的数据类型 | `fp16_t` | `bfloat16_t` | `float` |
-| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` | `layout::nZ` | `layout::zN` |
-| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` | `layout::nZ` | `layout::zN` |
+| `ElementA` | 矩阵A的数据类型 | `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementB` | 矩阵B的数据类型 | `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementC` | 输出矩阵和中间累积的数据类型 | `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementX` | 加数 X 的数据类型 | `fp16_t` \| `bfloat16_t` \| `float` |
+| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` \| `layout::nZ` \| `layout::zN` |
+| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` \| `layout::nZ` \| `layout::zN` |
 | `LayoutC` | 输出矩阵的排布方式 | `layout::RowMajor` |
 
 ## 约束说明
@@ -36,9 +36,9 @@
 |ElementA|ElementB|ElementC|
 |-|-|-|
 |`int8_t`|`int8_t`|`int32_t`|
-|`fp16_t`|`fp16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`bfloat16_t`|`bfloat16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
+|`fp16_t`|`fp16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`bfloat16_t`|`bfloat16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`float`|`float`|`fp16_t` \| `bfloat16_t` \| `float`|
 
 ### padding 与缩放系数
 1. **对齐要求**：工作区对齐系数需大于 0，本样例固定为 `128` 字节。

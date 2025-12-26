@@ -25,11 +25,11 @@
 
 | 模板参数 | 描述 | 有效范围 |
 | --- | --- | --- |
-| `ElementA` | 左矩阵的数据类型 | `int8_t` | ` fp16_t` | ` bfloat16_t` | ` float ` |
-| `ElementB` | 右矩阵的数据类型 | `int8_t` | ` fp16_t` | ` bfloat16_t` | ` float ` |
-| `ElementC` | 结果矩阵的数据类型 | `int32_t` | ` fp16_t` | ` float ` |
-| `LayoutA` | 左矩阵的排布方式 | `layout::RowMajor` | ` layout::ColumnMajor` | ` layout::nZ ` | ` layout::zN ` |
-| `LayoutB` | 右矩阵的排布方式 | `layout::RowMajor` | ` layout::ColumnMajor` | ` layout::nZ ` | ` layout::zN ` |
+| `ElementA` | 左矩阵的数据类型 | `int8_t` \| ` fp16_t` \| ` bfloat16_t` \| ` float ` |
+| `ElementB` | 右矩阵的数据类型 | `int8_t` \| ` fp16_t` \| ` bfloat16_t` \| ` float ` |
+| `ElementC` | 结果矩阵的数据类型 | `int32_t` \| ` fp16_t` \| ` float ` |
+| `LayoutA` | 左矩阵的排布方式 | `layout::RowMajor` \| ` layout::ColumnMajor` \| ` layout::nZ ` \| ` layout::zN ` |
+| `LayoutB` | 右矩阵的排布方式 | `layout::RowMajor` \| ` layout::ColumnMajor` \| ` layout::nZ ` \| ` layout::zN ` |
 | `LayoutC` | 结果矩阵的排布方式 | `layout::RowMajor` |
 | `groupList` | 分组k维度的累积列表，用于切分k维度 | 长度为`problemCount`的升序序列，每个元素在`[0, k]`范围内，最后一个元素等于`k` |
 
@@ -39,9 +39,9 @@
 |ElementA|ElementB|ElementC|
 |-|-|-|
 |`int8_t`|`int8_t`|`int32_t`|
-|`fp16_t`|`fp16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`bfloat16_t`|`bfloat16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
+|`fp16_t`|`fp16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`bfloat16_t`|`bfloat16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`float`|`float`|`fp16_t` \| `bfloat16_t` \| `float`|
 
 ### groupList约束
 

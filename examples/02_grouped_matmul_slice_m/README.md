@@ -24,11 +24,11 @@
 
 | 模板参数 | 描述 | 有效范围 |
 | --- | --- | --- |
-| `ElementA` | 矩阵A的数据类型 | `int8_t` | `fp16_t` | `bfloat16_t` | `float` |
-| `ElementB` | 矩阵B的数据类型 | `int8_t` | `fp16_t` | `bfloat16_t` | `float` |
-| `ElementC` | 输出矩阵的数据类型 | `int32_t` | `fp16_t` | `float` |
-| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` |
-| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` |
+| `ElementA` | 矩阵A的数据类型 | `int8_t` \| `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementB` | 矩阵B的数据类型 | `int8_t` \| `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementC` | 输出矩阵的数据类型 | `int32_t` \| `fp16_t` \| `float` |
+| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` |
+| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` |
 | `LayoutC` | 输出矩阵的排布方式 | `layout::RowMajor` |
 | `groupList` | m轴切分的累积列表 | 长度为`problemCount`的升序序列，元素位于`[0, m]`且最后一个元素等于`m` |
 
@@ -38,9 +38,9 @@
 |ElementA|ElementB|ElementC|
 |-|-|-|
 |`int8_t`|`int8_t`|`int32_t`|
-|`fp16_t`|`fp16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`bfloat16_t`|`bfloat16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
+|`fp16_t`|`fp16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`bfloat16_t`|`bfloat16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`float`|`float`|`fp16_t` \| `bfloat16_t` \| `float`|
 
 
  **groupList**：

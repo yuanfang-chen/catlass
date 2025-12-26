@@ -26,9 +26,9 @@
 | `ElementPrologueB` | B 的量化存储类型 | `int8_t` |
 | `ElementB` | 反量化后 B 的计算类型 | `fp16_t` |
 | `ElementC` | 输出矩阵类型 | `fp16_t` |
-| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` | `layout::ColumnMajor` |
+| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` \| `layout::ColumnMajor` |
 | `LayoutPrologueB` | B 的量化数据排布 | `layout::RowMajor` |
-| `LayoutB` | 反量化后 B 排布 | `layout::RowMajor` | `layout::ColumnMajor` |
+| `LayoutB` | 反量化后 B 排布 | `layout::RowMajor` \| `layout::ColumnMajor` |
 | `LayoutC` | 输出排布 | `layout::RowMajor` |
 
 ## 约束说明

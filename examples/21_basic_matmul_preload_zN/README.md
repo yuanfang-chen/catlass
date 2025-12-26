@@ -26,7 +26,7 @@
 | `ElementB` | 矩阵B的数据类型 | `fp16_t` |
 | `ElementC` | 输出矩阵的数据类型 | `fp16_t` |
 | `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` |
-| `LayoutB` | 矩阵B的排布方式 | `layout::zN` | `layout::nZ` |
+| `LayoutB` | 矩阵B的排布方式 | `layout::zN` \| `layout::nZ` |
 | `LayoutC` | 输出矩阵的排布方式 | `layout::RowMajor` |
 
 ## 约束说明

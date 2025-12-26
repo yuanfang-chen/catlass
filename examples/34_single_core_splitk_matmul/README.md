@@ -24,8 +24,8 @@
 | `ElementA` | 矩阵 A 类型 | `fp16_t` |
 | `ElementB` | 矩阵 B 类型 | `fp16_t` |
 | `ElementC` | 输出矩阵类型 | `fp16_t` |
-| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` | `layout::ColumnMajor` | `layout::zN` | `layout::nZ` |
-| `LayoutB` | 矩阵 B 排布 | `layout::RowMajor` | `layout::ColumnMajor` | `layout::zN` | `layout::nZ` |
+| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` \| `layout::ColumnMajor` \| `layout::zN` \| `layout::nZ` |
+| `LayoutB` | 矩阵 B 排布 | `layout::RowMajor` \| `layout::ColumnMajor` \| `layout::zN` \| `layout::nZ` |
 | `LayoutC` | 输出排布 | `layout::RowMajor` |
 
 参数类型映射表:

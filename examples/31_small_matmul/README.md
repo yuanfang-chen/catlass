@@ -24,8 +24,8 @@
 | `ElementA` | 矩阵 A 类型 | `fp16_t` |
 | `ElementB` | 矩阵 B 类型 | `fp16_t` |
 | `ElementC` | 输出矩阵类型 | `fp16_t` |
-| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` | `layout::ColumnMajor` |
-| `LayoutB` | 矩阵 B 排布 | `layout::RowMajor` | `layout::ColumnMajor` |
+| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` \| `layout::ColumnMajor` |
+| `LayoutB` | 矩阵 B 排布 | `layout::RowMajor` \| `layout::ColumnMajor` |
 | `LayoutC` | 输出排布 | `layout::RowMajor` |
 
 ## 约束说明
@@ -37,7 +37,7 @@
 
 - 仅适用于小形状，需满足以下约束：
   $$
-  \lceil m / 128 \rceil \times \lceil n / 256 \rceil \leq \text{aicCoreNum}, \quad k \leq 256
+  \lceil m \| 128 \rceil \times \lceil n \| 256 \rceil \leq \text{aicCoreNum}, \quad k \leq 256
   $$
 
 ## 代码组织

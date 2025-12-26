@@ -30,8 +30,8 @@
 | `ElementD` | 去量化后的输出类型 | `fp16_t` |
 | `ElementScale` | 列方向 scale 的数据类型 | `float` |
 | `ElementPerTokenScale` | 行方向 per-token scale 的数据类型 | `float` |
-| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` |
-| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` | `layout::ColumnMajor` |
+| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` |
+| `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` \| `layout::ColumnMajor` |
 | `LayoutD` | 输出矩阵的排布方式 | `layout::RowMajor` |
 | `groupList` | m轴切分的累积列表 | 长度为`problemCount`的升序序列，元素位于`[0, m]`且最后一个元素等于`m` |
 
@@ -41,9 +41,9 @@
 |ElementA|ElementB|ElementC|
 |-|-|-|
 |`int8_t`|`int8_t`|`int32_t`|
-|`fp16_t`|`fp16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`bfloat16_t`|`bfloat16_t`|`fp16_t` / `bfloat16_t` / `float`|
-|`float`|`float`|`fp16_t` / `bfloat16_t` / `float`|
+|`fp16_t`|`fp16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`bfloat16_t`|`bfloat16_t`|`fp16_t` \| `bfloat16_t` \| `float`|
+|`float`|`float`|`fp16_t` \| `bfloat16_t` \| `float`|
 
 ### groupList 与 scale 约束
 1. **groupList**：
