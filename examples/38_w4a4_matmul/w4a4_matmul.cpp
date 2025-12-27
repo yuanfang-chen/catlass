@@ -189,7 +189,7 @@ void Run(Options const &options)
 
     // --------- Kernel
     using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
-    using MatmulKernel = Gemm::Kernel::W4A4MatmulMSDPerChannel<BlockMmad, BlockEpilogue,
+    using MatmulKernel = Gemm::Kernel::W4A4Matmul<BlockMmad, BlockEpilogue,
         BlockScheduler, workspaceStages, ElementScale, LayoutScale>;
     // call a kernel
     using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
@@ -207,18 +207,7 @@ void Run(Options const &options)
     };
     
     if (matmulOp.CanImplement(arguments) == Status::kInvalid) {
-        if constexpr (std::is_same_v<LayoutB, layout::zN>) {
-            std::cerr << "matmulOp cannot be implemented, " <<
-                "please mind that n must be divisible by 64 " << 
-                "while k must be divisible by 16" << std::endl;
-        }
-
-        if constexpr (std::is_same_v<LayoutB, layout::nZ>) {
-            std::cerr << "matmulOp cannot be implemented, " <<
-                "please mind that k must be divisible by 64 " << 
-                "while n must be divisible by 16" << std::endl;
-        }
-        
+        std::cerr << "Matmul op cannot be implemented." << std::endl;
         return;
     }
 
@@ -245,7 +234,7 @@ void Run(Options const &options)
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
     ACL_CHECK(aclrtFree(deviceD));
 
-    std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hExpected, 0.005, 0.005, static_cast<size_t>(m)*n);
+    std::vector<uint64_t> errorIndices = golden::CompareDataBfloat16(hostD, hExpected, k);
     if (errorIndices.empty()) {
         std::cout << "Compare success." << std::endl;
     } else {
