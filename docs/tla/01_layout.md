@@ -36,7 +36,7 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 ### Layout
 
-`Layout` 本质上就是由2个 `IntTuple` 组成， `Shape` 和 `Stride` 。 `Shape` 定义了 `Tensor` 的形状，`Stride` 定义了元素间的距离。
+`Layout` 本质上就是由3个 `IntTuple` 组成： `Shape`、 `Stride` 和 `OriginShape`。 `Shape` 定义了 `Tensor` 的名义形状（nominal shape），用于内存布局计算；`Stride` 定义了元素间的距离；`OriginShape` 定义了 `Tensor` 的实际逻辑形状（actual logical shape），用于处理边界情况（如 tail tile）。
 
 ## Layout 使用
 
@@ -52,6 +52,8 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 * `stride(Layout)`: 返回 `Layout` 的 `Stride` 。
 
+* `origin_shape(Layout)`: 返回 `Layout` 的 `OriginShape` 。
+
 此外，为了方便使用，还定义了一些函数：
 
 * `get<I0,I1,...,IN>(x) := get<IN>(...(get<I1>(get<I0>(x)))...)`： 获取第 `I0` 个单元的第 `I1` 个单元的 ... 的第 `IN` 个单元。
@@ -62,6 +64,8 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 * `shape<I...>(x)  := shape(get<I...>(x))`： 获取第 `I...` 个单元的形状。
 
+* `origin_shape<I...>(x)  := origin_shape(get<I...>(x))`： 获取第 `I...` 个单元的实际逻辑形状。
+
 * ...
 
 ### Layout 构造
@@ -70,14 +74,24 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 **注：在昇腾CUBE核内部，存在 `zN` 、 `nZ` 、 `zZ` 、 `nN` 格式，因此目前昇腾算子模板库中只定义与使用`行优先`、`列优先`和前述4种格式**。
 
 ```c++
+// 使用两个参数构造（origin_shape 默认为空，会自动从 shape 提取）
 Layout w2xh4 = MakeLayout(MakeShape(Int<2>{}, 4),
                           MakeStride(Int<12>{}, Int<1>{}));
+
+// 使用三个参数显式指定 origin_shape
+Layout w2xh4_with_origin = MakeLayout(MakeShape(Int<2>{}, 4),
+                                      MakeStride(Int<12>{}, Int<1>{}),
+                                      MakeShape(2, 4));
 
 Layout w32xh48 = MakeLayout(MakeShape(MakeShape(16,2), MakeShape(16,3)),
                             MakeStride(MakeStride(16,256), MakeStride(1,512)));
 ```
 
  `MakeLayout` 函数返回 `Layout`。  `MakeShape` 函数返回 `Shape`。  `MakeStride` 函数返回 `Stride`。
+
+**注意**：`MakeLayout` 支持两种调用方式：
+- 两个参数：`MakeLayout(shape, stride)` - `origin_shape` 会自动从 `shape` 提取
+- 三个参数：`MakeLayout(shape, stride, origin_shape)` - 显式指定 `origin_shape`
 
 上述layout格式如下
 
@@ -167,3 +181,29 @@ Layout a0  = MakeLayoutTile(a, MakeShape(4, 4)); // ((4,1),(4,1)):((4,16),(1,32)
 ```
 
 `MakeLayoutTile`接口改变了原本layout的shape，不改变stride。
+
+**注意**：`MakeLayoutTile` 支持两种调用方式：
+- 两个参数：`MakeLayoutTile(layout, shapeNominal)` - `origin_shape` 默认为 `shapeNominal`
+- 三个参数：`MakeLayoutTile(layout, shapeNominal, originShape)` - 显式指定 `origin_shape`，用于处理 tail tile 的情况
+
+```cpp
+// 示例：创建一个 tile layout，名义尺寸为 (16, 16)，但实际逻辑尺寸为 (10, 12)
+Layout tileLayout = MakeLayoutTile(originalLayout, 
+                                   MakeShape(16, 16),      // 名义尺寸
+                                   MakeShape(10, 12));     // 实际逻辑尺寸
+```
+
+### Origin Shape 说明
+
+`OriginShape` 用于区分名义尺寸（nominal shape）和实际逻辑尺寸（actual logical shape）：
+
+- **Shape（名义尺寸）**：用于内存布局计算，可能包含 padding/对齐后的尺寸。它描述了数据在内存中的实际布局结构。
+- **OriginShape（实际逻辑尺寸）**：实际逻辑尺寸，用于处理边界情况（tail tile）。它描述了数据的逻辑维度。
+
+**示例**：
+- 假设有一个 100x100 的矩阵，使用 zN 布局
+- `origin_shape = (100, 100)` - 逻辑尺寸：100行x100列
+- `shape = ((16, 7), (16, 7))` - 内存布局：fractal结构，16行x7个fractal块（行方向），16列x7个fractal块（列方向）
+- 实际内存中可能有 padding，所以是 16*7=112，而不是 100
+
+这种设计使得在 block 层和 kernel 层可以自动处理边界情况，无需手动计算 actual size。
