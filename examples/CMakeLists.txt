@@ -130,6 +130,8 @@ foreach(EXAMPLE
     34_single_core_splitk_matmul
     102_dynamic_optimized_matmul
     501_grouped_matmul_slice_m_dequant_moe_combine
+    502_quant_grouped_matmul_slice_k_reducesum
+    503_quant_grouped_matmul_slice_m_reducesum
 )
     add_subdirectory(${EXAMPLE})
 endforeach()

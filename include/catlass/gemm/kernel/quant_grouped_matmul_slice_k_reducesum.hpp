@@ -1,0 +1,431 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+#ifndef CATLASS_GEMM_KERNEL_QUANT_GROUPED_MATMUL_SLICE_K_REDUCESUM_HPP
+#define CATLASS_GEMM_KERNEL_QUANT_GROUPED_MATMUL_SLICE_K_REDUCESUM_HPP
+
+#include "catlass/catlass.hpp"
+#include "catlass/arch/cross_core_sync.hpp"
+#include "catlass/arch/resource.hpp"
+#include "catlass/coord.hpp"
+#include "catlass/detail/callback.hpp"
+#include "catlass/gemm_coord.hpp"
+#include "catlass/matrix_coord.hpp"
+
+namespace Catlass::Gemm::Kernel {
+
+template<
+    class ArchTag_,
+    class Element_
+>
+struct MemFill {
+public:
+    using ArchTag = ArchTag_;
+    using Element = Element_;
+
+    CATLASS_DEVICE
+    MemFill(Arch::Resource<ArchTag> &resource)
+    {
+        ubBuffer = resource.ubBuf.template GetBufferByByte<Element>(0);
+    }
+
+    CATLASS_DEVICE
+    void operator()(AscendC::GlobalTensor<Element> const &dst,
+                    uint32_t elementCount, Element fillValue)
+    {
+        if (AscendC::GetBlockIdx() != 0) {
+            return;
+        }
+        const uint32_t maxBurstSize = MAX_BURST_BYTES / sizeof(Element);
+        const uint32_t ubBufferSize = ubBuffer.GetSize() > maxBurstSize ? maxBurstSize : ubBuffer.GetSize();
+        const uint32_t batchCount = elementCount / ubBufferSize;
+        const uint32_t tailElements = elementCount % ubBufferSize;
+
+        // duplicate fillValue to ubBuffer for datacopy later
+        AscendC::Duplicate<Element>(ubBuffer, fillValue, ubBufferSize);
+        AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
+        AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
+        uint32_t currentOffset = 0;
+
+        // fill the main block by datacopy
+        if (batchCount > 0) {
+            for (int index = 0; index < batchCount; ++index) {
+                AscendC::DataCopyPad(dst[currentOffset], ubBuffer,
+                    AscendC::DataCopyExtParams(1, static_cast<uint32_t>(ubBufferSize * sizeof(Element)), 0, 0, 0));
+                currentOffset += ubBufferSize;
+            }
+        }
+        
+        // fill the tail block by datacopy
+        if (tailElements != 0) {
+            AscendC::DataCopyPad(dst[currentOffset], ubBuffer,
+                AscendC::DataCopyExtParams(1, static_cast<uint32_t>(tailElements * sizeof(Element)), 0, 0, 0));
+        }
+    }
+
+    CATLASS_DEVICE
+    ~MemFill() {}
+
+private:
+    static const size_t MAX_BURST_BYTES = 255 * 32;
+    AscendC::LocalTensor<Element> ubBuffer;
+};
+
+template <
+    class BlockMmad_,
+    class BlockEpilogue_,
+    class BlockScheduler_,
+    class ElementGroupList_
+>
+class GroupedMatmulSliceKPerTokenDequant {
+public:
+    using BlockMmad = BlockMmad_;
+    using ArchTag = typename BlockMmad::ArchTag;
+    using L1TileShape = typename BlockMmad::L1TileShape;
+    using ElementA = typename BlockMmad::ElementA;
+    using LayoutA = typename BlockMmad::LayoutA;
+    using ElementB = typename BlockMmad::ElementB;
+    using LayoutB = typename BlockMmad::LayoutB;
+    using ElementC = typename BlockMmad::ElementC;
+    using LayoutC = typename BlockMmad::LayoutC;
+    using ElementAccumulator = typename BlockMmad::ElementAccumulator;
+
+    using BlockEpilogue = BlockEpilogue_;
+    using ElementScale = typename BlockEpilogue::ElementScale;
+    using LayoutScale = typename BlockEpilogue::LayoutScale;
+    using ElementPerTokenScale = typename BlockEpilogue::ElementPerTokenScale;
+    using LayoutPerTokenScale = typename BlockEpilogue::LayoutPerTokenScale;
+    using ElementD = typename BlockEpilogue::ElementD;
+    using LayoutD = typename BlockEpilogue::LayoutD;
+    using EpilogueParams = typename BlockEpilogue::Params;
+
+    using ElementGroupList = ElementGroupList_;
+
+    using MemFill0 = MemFill<ArchTag, ElementD>;
+
+    using BlockScheduler = BlockScheduler_;
+    static constexpr uint32_t MAX_TENSOR_COUNT = 256;
+
+    friend class AicFinishSync;
+    friend class AivWaitSync;
+
+    struct AicFinishSync {
+        using MatmulKernel = GroupedMatmulSliceKPerTokenDequant<BlockMmad, BlockEpilogue, BlockScheduler, ElementGroupList>;
+
+        CATLASS_DEVICE
+        void operator()() const
+        {
+            Arch::CrossCoreSetFlagWithReverse<0x2, PIPE_FIX>(ptr->flagAicFinishStore);
+        }
+
+        MatmulKernel *ptr;
+    };
+
+    struct AivWaitSync {
+        using MatmulKernel = GroupedMatmulSliceKPerTokenDequant<BlockMmad, BlockEpilogue, BlockScheduler, ElementGroupList>;
+
+        CATLASS_DEVICE
+        void operator()() const
+        {
+            Arch::CrossCoreWaitFlagWithReverse<0x2, PIPE_MTE3>(ptr->flagAicFinishStore);
+        }
+
+        MatmulKernel *ptr;
+    };
+
+    /// Parameters structure
+    struct Params {
+        // Data members
+        GemmCoord problemShape;
+        uint32_t problemCount;
+        __gm__ ElementGroupList *ptrGroupList;
+        __gm__ ElementA *ptrA;
+        LayoutA layoutA;
+        __gm__ ElementB *ptrB;
+        LayoutB layoutB;
+        __gm__ ElementScale *ptrScale;
+        LayoutScale layoutScale;
+        __gm__ ElementPerTokenScale *ptrPerTokenScale;
+        LayoutPerTokenScale layoutPerTokenScale;
+        __gm__ ElementD *ptrD;
+        LayoutD layoutD;
+        GM_ADDR ptrWorkspace;
+
+        // Methods
+        CATLASS_HOST_DEVICE
+        Params() {}
+
+        CATLASS_HOST_DEVICE
+        Params(
+            GemmCoord const &problemShape_, uint32_t problemCount_, GM_ADDR ptrGroupList_,
+            GM_ADDR ptrA_, LayoutA const &layoutA_,
+            GM_ADDR ptrB_, LayoutB const &layoutB_,
+            GM_ADDR ptrScale_, LayoutScale const &layoutScale_,
+            GM_ADDR ptrPerTokenScale_, LayoutPerTokenScale const &layoutPerTokenScale_,
+            GM_ADDR ptrD_, LayoutD const &layoutD_,
+            GM_ADDR ptrWorkspace_
+        ) : problemShape(problemShape_),
+            problemCount(problemCount_), ptrGroupList(reinterpret_cast<__gm__ ElementGroupList *>(ptrGroupList_)),
+            ptrA(reinterpret_cast<__gm__ ElementA *>(ptrA_)), layoutA(layoutA_),
+            ptrB(reinterpret_cast<__gm__ ElementB *>(ptrB_)), layoutB(layoutB_),
+            ptrScale(reinterpret_cast<__gm__ ElementScale *>(ptrScale_)), layoutScale(layoutScale_),
+            ptrPerTokenScale(reinterpret_cast<__gm__ ElementPerTokenScale *>(ptrPerTokenScale_)),
+            layoutPerTokenScale(layoutPerTokenScale_),
+            ptrD(reinterpret_cast<__gm__ ElementD *>(ptrD_)), layoutD(layoutD_),
+            ptrWorkspace(ptrWorkspace_)
+        {
+        }
+    };
+
+    struct Arguments {
+        GemmCoord problemShape;
+        uint32_t problemCount;
+        uint8_t *ptrGroupList;
+        uint8_t *ptrA;
+        uint8_t *ptrB;
+        uint8_t *ptrScale;
+        uint8_t *ptrPerTokenScale;
+        uint8_t *ptrD;
+    };
+
+    static bool CanImplement(const Arguments &args)
+    {
+        return true;
+    }
+
+    static size_t GetWorkspaceSize(const Arguments &args)
+    {
+        uint32_t m = args.problemShape.m();
+        uint32_t n = args.problemShape.n();
+        size_t lenD = static_cast<size_t>(m) * n * args.problemCount;
+        size_t lenWorkspace = lenD;
+        size_t sizeWorkspace = lenWorkspace * sizeof(uint32_t);
+        return sizeWorkspace;
+    }
+
+    static Params ToUnderlyingArguments(const Arguments &args, uint8_t *workspace)
+    {
+        uint32_t m = args.problemShape.m();
+        uint32_t n = args.problemShape.n();
+        uint32_t k = args.problemShape.k();
+        LayoutA layoutA{m, k};
+        LayoutB layoutB{k, n};
+        LayoutD layoutD{m, n};
+        LayoutScale layoutScale{n};
+        LayoutPerTokenScale layoutPerTokenScale{m};
+        Params params{args.problemShape, args.problemCount, args.ptrGroupList,
+            args.ptrA, layoutA,
+            args.ptrB, layoutB,
+            args.ptrScale, layoutScale,
+            args.ptrPerTokenScale, layoutPerTokenScale,
+            args.ptrD, layoutD, workspace};
+        return params;
+    }
+
+    // Methods
+    CATLASS_DEVICE
+    GroupedMatmulSliceKPerTokenDequant() {}
+
+    template <int32_t CORE_TYPE = g_coreType>
+    CATLASS_DEVICE
+    void operator()(Params const &params);
+
+    template <>
+    CATLASS_DEVICE
+    void operator()<AscendC::AIC>(Params const &params)
+    {
+        Catlass::Arch::CrossCoreWaitFlag(flagAivFinishMemFill);
+        
+        BlockScheduler blockScheduler;
+        BlockMmad blockMmad(resource);
+
+        // Represent the full gm
+        AscendC::GlobalTensor<ElementA> gmA;
+        gmA.SetGlobalBuffer(params.ptrA);
+        AscendC::GlobalTensor<ElementB> gmB;
+        gmB.SetGlobalBuffer(params.ptrB);
+        AscendC::GlobalTensor<ElementC> gmC;
+        gmC.SetGlobalBuffer(reinterpret_cast<__gm__ ElementC *>(params.ptrWorkspace));
+        AscendC::GlobalTensor<ElementGroupList> groupList;
+        groupList.SetGlobalBuffer(params.ptrGroupList);
+
+        uint32_t coreIdx = AscendC::GetBlockIdx();
+        uint32_t coreNum = AscendC::GetBlockNum();
+        int64_t gmGroupOffsetA = 0;
+        int64_t gmGroupOffsetB = 0;
+        int64_t gmGroupOffsetC = 0;
+
+        AicFinishSync aicFinishSync{this};
+
+        uint32_t startCoreIdx = 0;
+        for (uint32_t groupIdx = 0; groupIdx < params.problemCount; ++groupIdx) {
+            uint32_t currentK = (groupIdx == 0) ? groupList.GetValue(groupIdx) :
+                (groupList.GetValue(groupIdx) - groupList.GetValue(groupIdx - 1));
+            GemmCoord problemShape{params.problemShape.m(), params.problemShape.n(), currentK};
+
+            if (problemShape.k() == 0) {
+                gmGroupOffsetA += problemShape.m() * problemShape.k();
+                gmGroupOffsetB += problemShape.k() * problemShape.n();
+                gmGroupOffsetC += problemShape.m() * problemShape.n();
+                continue;
+            }
+
+            LayoutA layoutA = params.layoutA.GetTileLayout(problemShape.GetCoordMK());
+            LayoutB layoutB = params.layoutB.GetTileLayout(problemShape.GetCoordKN());
+            LayoutC layoutC = LayoutC(problemShape.m(), problemShape.n());
+
+            blockScheduler.Update(problemShape, MakeCoord(L1TileShape::M, L1TileShape::N));
+            uint32_t coreLoops = blockScheduler.GetCoreLoops();
+
+            // Determine the starting loopIdx of the current core under the current groupIdx
+            uint32_t startLoopIdx = ((coreIdx < startCoreIdx) ? (coreIdx + coreNum) : coreIdx) - startCoreIdx;
+            // Loop through the matmul of each groupIdx
+            for (uint32_t loopIdx = startLoopIdx; loopIdx < coreLoops; loopIdx += coreNum) {
+                // Compute block location
+                GemmCoord blockCoord = blockScheduler.GetBlockCoord(loopIdx);
+                GemmCoord actualBlockShape = blockScheduler.GetActualBlockShape(blockCoord);
+
+                // Compute initial location in logical coordinates
+                MatrixCoord offsetA{blockCoord.m() * L1TileShape::M, blockCoord.k() * L1TileShape::K};
+                MatrixCoord offsetB{blockCoord.k() * L1TileShape::K, blockCoord.n() * L1TileShape::N};
+                MatrixCoord offsetC{blockCoord.m() * L1TileShape::M, blockCoord.n() * L1TileShape::N};
+                int64_t gmOffsetA = layoutA.GetOffset(offsetA);
+                int64_t gmOffsetB = layoutB.GetOffset(offsetB);
+                int64_t gmOffsetC = layoutC.GetOffset(offsetC);
+
+                // Compute block-scoped matrix multiply-add
+                if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
+                    blockMmad(
+                        gmA[gmGroupOffsetA + gmOffsetA], layoutA,
+                        gmB[gmGroupOffsetB + gmOffsetB], layoutB,
+                        gmC[gmGroupOffsetC + gmOffsetC], layoutC,
+                        actualBlockShape, MakeCallback(&aicFinishSync)
+                    );
+                } else {
+                    blockMmad(
+                        gmA[gmGroupOffsetA + gmOffsetA], layoutA,
+                        gmB[gmGroupOffsetB + gmOffsetB], layoutB,
+                        gmC[gmGroupOffsetC + gmOffsetC], layoutC,
+                        actualBlockShape
+                    );
+                    aicFinishSync();
+                }
+            }
+
+            gmGroupOffsetA += problemShape.m() * problemShape.k();
+            gmGroupOffsetB += problemShape.k() * problemShape.n();
+            gmGroupOffsetC += problemShape.m() * problemShape.n();
+
+            startCoreIdx = (startCoreIdx + coreLoops) % coreNum;
+        }
+
+        if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
+            blockMmad.SynchronizeBlock();
+        }
+
+        AscendC::PipeBarrier<PIPE_ALL>();
+    }
+
+    template <>
+    CATLASS_DEVICE
+    void operator()<AscendC::AIV>(Params const &params)
+    {
+        MemFill0 memFill0(resource);
+        AscendC::GlobalTensor<ElementD> gmD;
+        gmD.SetGlobalBuffer((__gm__ ElementD *)params.ptrD);
+        memFill0(gmD, params.problemShape.m() * params.problemShape.n(), 0);
+
+        Catlass::Arch::CrossCoreBarrier<0x0, PIPE_MTE3>();
+        Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishMemFill);
+
+        BlockScheduler blockScheduler;
+        BlockEpilogue blockEpilogue(resource);
+
+        uint32_t coreIdx = AscendC::GetBlockIdx() / AscendC::GetSubBlockNum();
+        uint32_t coreNum = AscendC::GetBlockNum();
+        int64_t gmGroupOffsetC = 0;
+        int64_t gmGroupOffsetScale = 0;
+        int64_t gmGroupOffsetPerTokenScale = 0;
+
+        AscendC::GlobalTensor<ElementC> gmC;
+        gmC.SetGlobalBuffer(reinterpret_cast<__gm__ ElementC *>(params.ptrWorkspace));
+        AscendC::GlobalTensor<ElementGroupList> groupList;
+        groupList.SetGlobalBuffer(params.ptrGroupList);
+
+        AivWaitSync aicFinishSync{this};
+
+        uint32_t startCoreIdx = 0;
+        for (uint32_t groupIdx = 0; groupIdx < params.problemCount; ++groupIdx) {
+            uint32_t currentK = (groupIdx == 0) ? groupList.GetValue(groupIdx) :
+                (groupList.GetValue(groupIdx) - groupList.GetValue(groupIdx - 1));
+            GemmCoord problemShape{params.problemShape.m(), params.problemShape.n(), currentK};
+
+            if (problemShape.k() == 0) {
+                gmGroupOffsetC += problemShape.m() * problemShape.n();
+                gmGroupOffsetScale += problemShape.n();
+                gmGroupOffsetPerTokenScale += problemShape.m();
+                continue;
+            }
+
+            LayoutC layoutC = LayoutC(problemShape.m(), problemShape.n());
+            LayoutD layoutD = params.layoutD.GetTileLayout(problemShape.GetCoordMN());
+            LayoutScale layoutScale = params.layoutScale;
+            LayoutPerTokenScale layoutPerTokenScale =
+                params.layoutPerTokenScale.GetTileLayout(problemShape.template GetCoordByAxis<0>());
+
+            EpilogueParams epilogueParams{
+                params.ptrScale + gmGroupOffsetScale, layoutScale,
+                params.ptrPerTokenScale + gmGroupOffsetPerTokenScale, layoutPerTokenScale,
+                params.ptrD, layoutD
+            };
+
+            blockScheduler.Update(problemShape, L1TileShape::ToCoordMN());
+            blockEpilogue.UpdateParams(epilogueParams);
+            uint32_t coreLoops = blockScheduler.GetCoreLoops();
+
+            GemmCoord blockShapeMNK = L1TileShape::ToCoord();
+            uint32_t startLoopIdx = ((coreIdx < startCoreIdx) ? (coreIdx + coreNum) : coreIdx) - startCoreIdx;
+            for (uint32_t loopIdx = startLoopIdx; loopIdx < coreLoops; loopIdx += coreNum) {
+                GemmCoord blockCoordMNK = blockScheduler.GetBlockCoord(loopIdx);
+                GemmCoord actualBlockShapeMNK = blockScheduler.GetActualBlockShape(blockCoordMNK);
+
+                int64_t gmInGroupOffsetC = layoutC.GetOffset(blockCoordMNK.GetCoordMN() * blockShapeMNK.GetCoordMN());
+                auto gmBlockC = gmC[gmGroupOffsetC + gmInGroupOffsetC];
+                auto layoutBlockC = layoutC.GetTileLayout(actualBlockShapeMNK.GetCoordMN());
+
+                blockEpilogue(
+                    blockShapeMNK, blockCoordMNK,
+                    actualBlockShapeMNK, gmBlockC,
+                    layoutBlockC, MakeCallback(&aicFinishSync)
+                );
+            }
+
+            gmGroupOffsetC += problemShape.m() * problemShape.n();
+            gmGroupOffsetScale += problemShape.n();
+            gmGroupOffsetPerTokenScale += problemShape.m();
+
+            startCoreIdx = (startCoreIdx + coreLoops) % coreNum;
+        }
+
+        AscendC::PipeBarrier<PIPE_ALL>();
+    }
+
+private:
+    static constexpr Arch::FlagID FLAG_AIC_FINISH_STORE = 0;
+    static constexpr Arch::FlagID RV_FLAG_AIC_FINISH_STORE = 1;
+    static constexpr Arch::FlagID MEMFILL_FLAG_AIV_FINISH_STORE = 2;
+    Arch::CrossCoreFlagWithReverse<> flagAicFinishStore{FLAG_AIC_FINISH_STORE, RV_FLAG_AIC_FINISH_STORE};
+    Arch::CrossCoreFlag flagAivFinishMemFill{MEMFILL_FLAG_AIV_FINISH_STORE};
+    Arch::Resource<ArchTag> resource;
+};
+
+} // namespace Catlass::Gemm::Kernel
+
+#endif // CATLASS_GEMM_KERNEL_QUANT_GROUPED_MATMUL_SLICE_K_REDUCESUM_HPP

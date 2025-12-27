@@ -92,6 +92,19 @@ std::vector<T> GenerateGroupList(uint32_t m, uint32_t problemCount)
     return groupList;
 }
 
+// Generate an ascending random sequence as grouplist
+template <typename T = int32_t>
+std::vector<T> GenerateAverageGroupList(uint32_t m, uint32_t problemCount)
+{
+    uint32_t groupSize = m / problemCount;
+    std::vector<T> groupList(problemCount);
+    for (int i = 0; i < problemCount; ++i) {
+        groupList[i] = groupSize * (i + 1);
+    }
+
+    return groupList;
+}
+
 // Generate an ascending random sequence as tokenRanks
 template <typename T = int32_t>
 std::vector<T> GenerateTokenRanks(uint32_t m, uint32_t tokenCount)
