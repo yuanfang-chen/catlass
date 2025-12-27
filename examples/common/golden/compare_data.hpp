@@ -14,7 +14,6 @@
 #include <cmath>
 #include <vector>
 
-#include "helper.hpp"
 #include "catlass/gemm_coord.hpp"
 
 namespace Catlass::golden {

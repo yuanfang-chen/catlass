@@ -94,11 +94,6 @@ def gen_testcase(path: str, param: OpParam) -> None:
     scaleUint64.tofile(os.path.join(path, "inputScale.dat"))
     perTokenScale.tofile(os.path.join(path, "inputPerTokenScale.dat"))
     golden.tofile(os.path.join(path, "expected.dat"))
-    print(f"xInt4: {xInt4.shape}")
-    print(f"weightInt4: {weightInt4.shape}")
-    print(f"scale:{scaleUint64.shape}")
-    print(f"tokenscale:{perTokenScale.shape}")
-    print(f"golden{golden.shape}")
 
 if __name__ == "__main__":
     current_dir = os.path.dirname(os.path.abspath(__file__))
