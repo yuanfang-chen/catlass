@@ -92,6 +92,19 @@ std::vector<T> GenerateGroupList(uint32_t m, uint32_t problemCount)
     return groupList;
 }
 
+template <typename T = int32_t>
+std::vector<T> GenerateAveGroupList(uint32_t m, uint32_t problemCount)
+{
+    std::vector<T> groupList(problemCount);
+    int perGroup = m / problemCount;
+    for (int i = 0; i < problemCount; ++i) {
+        groupList[i] = perGroup * (i + 1);
+        std::cout << "i " << i << " groupList " << groupList[i] << std::endl; 
+    }
+
+    return groupList;
+}
+
 } // namespace Catlass::golden
 
 #endif // EXAMPLES_COMMON_GOLDEN_FILL_DATA_HPP

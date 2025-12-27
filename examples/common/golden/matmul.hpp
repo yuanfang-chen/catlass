@@ -277,7 +277,8 @@ template <
     class LayoutB, class LayoutScale, class LayoutPerTokenScale
 >
 void ComputeGroupedMatmulPerTokenDequantAdd(
-    const GemmCoord &problemShape, uint32_t problemCount, const std::vector<ElementGroupList> &groupList,
+    const GemmCoord &problemShape, uint32_t problemCount, uint64_t quantGroupNum,
+    const std::vector<ElementGroupList> &groupList,
     const std::vector<int8_t> &dataA, const layout::RowMajor &layoutA,
     const std::vector<int8_t> &dataB, const LayoutB &layoutB,
     const std::vector<ElementScale> &dataScale, const LayoutScale &,
@@ -288,23 +289,28 @@ void ComputeGroupedMatmulPerTokenDequantAdd(
     size_t groupOffsetB = 0;
     size_t groupOffsetScale = 0;
     uint32_t startRow = 0;
+    uint32_t quantGroupSize = problemShape.k() / quantGroupNum;
     for (uint32_t inGroupId = 0; inGroupId < problemCount; ++inGroupId) {
         for (uint32_t i = startRow; i < groupList[inGroupId]; ++i) {
             for (uint32_t j = 0; j < problemShape.n(); ++j) {
                 size_t offsetGolden = layoutGolden.GetOffset(MakeCoord(i, j));
                 int32_t accumulator = 0;
-                for (uint32_t k = 0; k < problemShape.k(); ++k) {
-                    size_t offsetA = layoutA.GetOffset(MakeCoord(i, k));
-                    size_t offsetB = groupOffsetB + layoutB.GetOffset(MakeCoord(k, j));
-                    accumulator += static_cast<int32_t>(dataA[offsetA]) * static_cast<int32_t>(dataB[offsetB]);
-                }
+                for (uint32_t quantGroupId = 0; quantGroupId < quantGroupNum; quantGroupId++) {
+                    uint32_t kOffset = quantGroupId * quantGroupSize;
+                    int32_t accumulatorQuant = 0;
+                    for (uint32_t k = 0; k < quantGroupSize; ++k) {
+                        size_t offsetA = layoutA.GetOffset(MakeCoord(i, k + kOffset));
+                        size_t offsetB = groupOffsetB + layoutB.GetOffset(MakeCoord(k + kOffset, j));
+                        accumulatorQuant += static_cast<int32_t>(dataA[offsetA]) * static_cast<int32_t>(dataB[offsetB]);
+                    }
+                    accumulator += accumulatorQuant * dataScale[groupOffsetScale + j];
+                    groupOffsetScale += static_cast<size_t>(problemShape.n());
+                } 
                 dataGolden[offsetGolden] = static_cast<float>(accumulator) *
-                    static_cast<float>(dataScale[groupOffsetScale + j]) *
                     static_cast<float>(dataPerTokenScale[i]);
             }
         }
         groupOffsetB += static_cast<size_t>(problemShape.k()) * problemShape.n();
-        groupOffsetScale += static_cast<size_t>(problemShape.n());
         startRow = groupList[inGroupId];
     }
 }

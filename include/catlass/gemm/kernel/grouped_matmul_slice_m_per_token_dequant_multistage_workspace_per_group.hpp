@@ -60,6 +60,7 @@ public:
         // Data members
         GemmCoord problemShape;
         uint32_t problemCount;
+        uint64_t quantGroupNum;
         __gm__ ElementGroupList_ *ptrGroupList;
         __gm__ ElementA *ptrA;
         LayoutA layoutA;
@@ -79,7 +80,8 @@ public:
 
         CATLASS_HOST_DEVICE
         Params(
-            GemmCoord problemShape_, uint32_t problemCount_, GM_ADDR ptrGroupList_,
+            GemmCoord problemShape_, uint32_t problemCount_, uint64_t quantGroupNum_, 
+            GM_ADDR ptrGroupList_,
             GM_ADDR ptrA_, LayoutA layoutA_,
             GM_ADDR ptrB_, LayoutB layoutB_,
             GM_ADDR ptrScale_, LayoutScale layoutScale_,
@@ -87,7 +89,9 @@ public:
             GM_ADDR ptrD_, LayoutD layoutD_,
             GM_ADDR ptrWorkspace_
         ) : problemShape(problemShape_),
-            problemCount(problemCount_), ptrGroupList(reinterpret_cast<__gm__ ElementGroupList *>(ptrGroupList_)),
+            problemCount(problemCount_), 
+            quantGroupNum(quantGroupNum_),
+            ptrGroupList(reinterpret_cast<__gm__ ElementGroupList *>(ptrGroupList_)),
             ptrA(reinterpret_cast<__gm__ ElementA *>(ptrA_)), layoutA(layoutA_),
             ptrB(reinterpret_cast<__gm__ ElementB *>(ptrB_)), layoutB(layoutB_),
             ptrScale(reinterpret_cast<__gm__ ElementScale *>(ptrScale_)), layoutScale(layoutScale_),
@@ -103,6 +107,7 @@ public:
         GemmCoord problemShape;
         uint32_t problemCount;
         uint32_t aicCoreNum;
+        uint64_t quantGroupNum;
         uint8_t *ptrGroupList;
         uint8_t *ptrA;
         uint8_t *ptrB;
@@ -118,9 +123,10 @@ public:
 
     static size_t GetWorkspaceSize(const Arguments &args)
     {
+        // 开辟两块空间，因为atomic add在V核做，这里需要存放add前的数据
         size_t lenWorkspace = static_cast<size_t>(L1TileShape::M) * L1TileShape::N *
-            args.aicCoreNum * WORKSPACE_STAGES;
-        size_t sizeWorkspace = lenWorkspace * sizeof(uint32_t);
+            args.aicCoreNum * WORKSPACE_STAGES * 2;
+        size_t sizeWorkspace = lenWorkspace * sizeof(half);
         return sizeWorkspace;
     }
 
@@ -134,7 +140,8 @@ public:
         LayoutScale layoutScale{n};
         LayoutPerTokenScale layoutPerTokenScale{m};
         LayoutD layoutD{m, n};
-        Params params{args.problemShape, args.problemCount, args.ptrGroupList,
+        Params params{args.problemShape, args.problemCount, args.quantGroupNum,
+            args.ptrGroupList,
             args.ptrA, layoutA,
             args.ptrB, layoutB,
             args.ptrScale, layoutScale,
@@ -167,6 +174,7 @@ public:
         AscendC::ICachePreLoad(1);
         BlockScheduler blockScheduler;
         BlockMmad blockMmad(resource);
+        uint32_t quantGroupSize = params.problemShape.k() / params.quantGroupNum;
 
         // Represent the full gm
         AscendC::GlobalTensor<ElementA> gmA;
@@ -178,14 +186,17 @@ public:
         uint32_t coreNum = AscendC::GetBlockNum();
         int64_t gmGroupOffsetA = 0;
         int64_t gmGroupOffsetB = 0;
+        int64_t gmGroupOffsetScale = 0;
 
         AscendC::GlobalTensor<ElementC> gmC;
         gmC.SetGlobalBuffer(reinterpret_cast<__gm__ ElementC *>(params.ptrWorkspace));
         auto layoutC = layout::RowMajor{L1TileShape::M * coreNum * WORKSPACE_STAGES, L1TileShape::N};
+        LayoutScale layoutScale = params.layoutScale;
 
         uint32_t stageId = 0;
         uint32_t stageUsed = 0;
         uint32_t startCoreIdx = 0;
+
         for (uint32_t groupIdx = 0; groupIdx < params.problemCount; ++groupIdx) {
             uint32_t currentM = (groupIdx == 0) ? groupList.GetValue(groupIdx) :
                 (groupList.GetValue(groupIdx) - groupList.GetValue(groupIdx - 1));
@@ -209,45 +220,53 @@ public:
             for (uint32_t loopIdx = startLoopIdx; loopIdx < coreLoops; loopIdx += coreNum) {
                 // Compute block location
                 GemmCoord blockCoord = blockScheduler.GetBlockCoord(loopIdx);
-                GemmCoord actualBlockShape = blockScheduler.GetActualBlockShape(blockCoord);
+                for (uint32_t loopK = 0; loopK < params.quantGroupNum; loopK++) {
+                    GemmCoord tmpActualBlockShape = blockScheduler.GetActualBlockShape(blockCoord);
+                    GemmCoord actualBlockShape{blockCoord.m(), blockCoord.n(), quantGroupSize};
 
-                Callback callbackBeforeFixpipe{};
-                if (stageUsed == WORKSPACE_STAGES) {
-                    callbackBeforeFixpipe = MakeCallback(&aicWaitFuncList[stageId]);
-                } else {
-                    ++stageUsed;
-                }
-                Callback callbackAfterFixpipe = MakeCallback(&aicSetFuncList[stageId]);
+                    Callback callbackBeforeFixpipe{};
+                    if (stageUsed == WORKSPACE_STAGES) {
+                        callbackBeforeFixpipe = MakeCallback(&aicWaitFuncList[stageId]);
+                    } else {
+                        ++stageUsed;
+                    }
+                    Callback callbackAfterFixpipe = MakeCallback(&aicSetFuncList[stageId]);
 
-                // Compute initial location in logical coordinates
-                MatrixCoord offsetA{blockCoord.m() * L1TileShape::M, blockCoord.k() * L1TileShape::K};
-                MatrixCoord offsetB{blockCoord.k() * L1TileShape::K, blockCoord.n() * L1TileShape::N};
-                MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
-                int64_t gmOffsetA = layoutA.GetOffset(offsetA);
-                int64_t gmOffsetB = layoutB.GetOffset(offsetB);
-                int64_t gmOffsetC = layoutC.GetOffset(offsetC);
+                    // Compute initial location in logical coordinates
+                    MatrixCoord offsetA{blockCoord.m() * L1TileShape::M, loopK * quantGroupSize};
+                    MatrixCoord offsetB{loopK * quantGroupSize, blockCoord.n() * L1TileShape::N};
+                    MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
+                    MatrixCoord offsetScale{blockCoord.n() * L1TileShape::N};
+                    int64_t gmOffsetA = layoutA.GetOffset(offsetA);
+                    int64_t gmOffsetB = layoutB.GetOffset(offsetB);
+                    int64_t gmOffsetC = layoutC.GetOffset(offsetC);
+                    int64_t gmOffsetScale = layoutScale.GetOffset(offsetScale);
 
-                // Compute block-scoped matrix multiply-add
-                if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
-                    blockMmad(
-                        gmA[gmGroupOffsetA + gmOffsetA], layoutA,
-                        gmB[gmOffsetB], layoutB,
-                        gmC[gmOffsetC], layoutC,
-                        actualBlockShape,
-                        callbackBeforeFixpipe, callbackAfterFixpipe
-                    );
-                } else {
-                    callbackBeforeFixpipe();
-                    blockMmad(
-                        gmA[gmGroupOffsetA + gmOffsetA], layoutA,
-                        gmB[gmOffsetB], layoutB,
-                        gmC[gmOffsetC], layoutC,
-                        actualBlockShape
-                    );
-                    callbackAfterFixpipe();
-                }
+                    // Compute block-scoped matrix multiply-add
+                    if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
+                        blockMmad(
+                            gmA[gmGroupOffsetA + gmOffsetA], layoutA,
+                            gmB[gmOffsetB], layoutB,
+                            gmC[gmOffsetC], layoutC,
+                            params.ptrScale[gmGroupOffsetScale + gmOffsetScale], layoutScale,
+                            actualBlockShape,
+                            callbackBeforeFixpipe, callbackAfterFixpipe
+                        );
+                    } else {
+                        callbackBeforeFixpipe();
+                        blockMmad(
+                            gmA[gmGroupOffsetA + gmOffsetA], layoutA,
+                            gmB[gmOffsetB], layoutB,
+                            gmC[gmOffsetC], layoutC,
+                            params.ptrScale[gmGroupOffsetScale + gmOffsetScale], layoutScale,
+                            actualBlockShape
+                        );
+                        callbackAfterFixpipe();
+                    }
 
-                stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
+                    gmGroupOffsetScale += inGroupProblemShape.n();
+                    stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
+                }  
             }
 
             gmGroupOffsetA += inGroupProblemShape.m() * inGroupProblemShape.k();
@@ -280,7 +299,6 @@ public:
 
         uint32_t coreIdx = AscendC::GetBlockIdx() / AscendC::GetSubBlockNum();
         uint32_t coreNum = AscendC::GetBlockNum();
-        int64_t gmGroupOffsetScale = 0;
         int64_t gmGroupOffsetPerTokenScale = 0;
         int64_t gmGroupOffsetD = 0;
 
@@ -298,13 +316,11 @@ public:
                 (groupList.GetValue(groupIdx) - groupList.GetValue(groupIdx - 1));
             GemmCoord inGroupProblemShape{currentM, params.problemShape.n(), params.problemShape.k()};
 
-            LayoutScale layoutScale = params.layoutScale;
             LayoutPerTokenScale layoutPerTokenScale =
                 params.layoutPerTokenScale.GetTileLayout(inGroupProblemShape.template GetCoordByAxis<0>());
             LayoutD layoutD = params.layoutD.GetTileLayout(inGroupProblemShape.GetCoordMN());
 
             EpilogueParams epilogueParams{
-                params.ptrScale + gmGroupOffsetScale, layoutScale,
                 params.ptrPerTokenScale + gmGroupOffsetPerTokenScale, layoutPerTokenScale,
                 params.ptrD + gmGroupOffsetD, layoutD
             };
@@ -331,7 +347,6 @@ public:
                 stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
             }
 
-            gmGroupOffsetScale += inGroupProblemShape.n();
             gmGroupOffsetPerTokenScale += inGroupProblemShape.m();
             gmGroupOffsetD += inGroupProblemShape.m() * inGroupProblemShape.n();
 

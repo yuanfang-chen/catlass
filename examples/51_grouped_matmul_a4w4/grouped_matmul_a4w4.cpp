@@ -46,8 +46,8 @@ template <
     class CType,
     /// GemmType type for Bias operand
     class BiasType = void>
-struct TileCopyGMMPTD : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType, CType, BiasType> {
-    using Base = Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType, CType, BiasType>;
+struct TileCopyGMMPTD : public Catlass::Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, BiasType> {
+    using Base = Catlass::Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, BiasType>;
     using ElementA = typename Base::ElementA;
     using ElementB = typename Base::ElementB;
     using ElementAccumulator = typename Base::ElementAccumulator;
@@ -62,6 +62,9 @@ struct TileCopyGMMPTD : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BTy
     using BiasTypeSelector = typename Base::BiasTypeSelector;
     using CopyGmToL1Bias = typename Base::CopyGmToL1Bias;
     using CopyL1ToBT = typename Base::CopyL1ToBT;
+
+    using CopyGmToL1Scale = typename Base::CopyGmToL1Scale;
+    using CopyL1ToFP = typename Base::CopyL1ToFP;
 };
 
 using Options = GroupedGemmOptions;
@@ -79,10 +82,11 @@ static void Run(const Options &options) {
 
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    int64_t quantGroupSize = 256;
+    uint64_t quantGroupSize = 256;
+    uint64_t quantGroupNum = k / quantGroupSize;
     size_t lenA = static_cast<size_t>(m) * k;
     size_t lenB = static_cast<size_t>(k) * n * problemCount;
-    size_t lenScale = static_cast<size_t>(n) * problemCount * k / quantGroupSize;
+    size_t lenScale = static_cast<size_t>(n) * problemCount * quantGroupNum;
     size_t lenPerTokenScale = static_cast<size_t>(m);
     size_t lenD = static_cast<size_t>(m) * n;
 
@@ -100,7 +104,8 @@ static void Run(const Options &options) {
     golden::FillRandomData(hostB, -8, 8);
     golden::FillRandomData(hostScale, 0.0, 1.0);
     golden::FillRandomData(hostPerTokenScale, 0.0, 1.0);
-    std::vector<int64_t> groupList = golden::GenerateGroupList<int64_t>(m, problemCount);
+    // std::vector<int64_t> groupList = golden::GenerateGroupList<int64_t>(m, problemCount);
+    std::vector<int64_t> groupList = golden::GenerateAveGroupList<int64_t>(m, problemCount);
 
     size_t sizeGroupList = problemCount * sizeof(int64_t);
     uint8_t *deviceGroupList{nullptr};
@@ -152,22 +157,22 @@ static void Run(const Options &options) {
     constexpr uint32_t workspaceStages = 2;
     constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
+    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallbackPerGroup<                       
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
     using L1TileShape = GemmShape<128, 256, 512>;
-    using L0TileShape = GemmShape<128, 256, 128>;
+    using L0TileShape = GemmShape<128, 256, 256>;
 
     using AType = Gemm::GemmType<AscendC::int4b_t, layout::RowMajor>;
     using BType = Gemm::GemmType<AscendC::int4b_t, LayoutB>;
-    using CType = Gemm::GemmType<int32_t, layout::RowMajor>;
+    using CType = Gemm::GemmType<half, layout::RowMajor>;
+    using ScaleType = Gemm::GemmType<uint64_t, layout::VectorLayout>;
 
     using TileCopyMmad = TileCopyGMMPTD<ArchTag, AType, BType, CType>;
     using BlockMmad =
-        Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
+        Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, ScaleType, void, TileCopyMmad>;
 
     constexpr uint32_t ubStages = 2;
     using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequantAdd<ubStages>;
-    using ScaleType = Gemm::GemmType<uint32_t, layout::VectorLayout>;
     using PerTokenScaleType = Gemm::GemmType<float, layout::VectorLayout>;
     using DType = Gemm::GemmType<bfloat16_t, layout::RowMajor>;
 
@@ -198,7 +203,8 @@ static void Run(const Options &options) {
     using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
     MatmulKernel::Arguments arguments{
-        options.problemShape, problemCount,        aicCoreNum, deviceGroupList, deviceA, deviceB,
+        options.problemShape, problemCount,        aicCoreNum, quantGroupNum, 
+        deviceGroupList, deviceA, deviceB,
         deviceScale,          devicePerTokenScale, deviceD};
 
     MatmulAdapter matmulOp;
@@ -217,7 +223,7 @@ static void Run(const Options &options) {
 
     std::vector<float> hostGolden(lenD);
     golden::ComputeGroupedMatmulPerTokenDequantAdd(
-        options.problemShape, problemCount, groupList, hostA, layoutA, hostB, layoutB, hostScale, layoutScale,
+        options.problemShape, problemCount, quantGroupNum, groupList, hostA, layoutA, hostB, layoutB, hostScale, layoutScale,
         hostPerTokenScale, layoutPerTokenScale, hostGolden, layoutD
     );
 
