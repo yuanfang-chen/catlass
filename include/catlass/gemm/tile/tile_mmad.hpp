@@ -127,6 +127,7 @@ struct TileMmadTla {
          bool initC = true, uint8_t unitFlag = 0)
     {
         AscendC::MmadParams mmadParams;
+        if (m == 1) m = 16; // avoid gemv mode
         mmadParams.m = m;
         mmadParams.n = n;
         mmadParams.k = k;
@@ -146,6 +147,21 @@ struct TileMmadTla {
         if ((m / C0_NUM_PER_FRACTAL) * (n / C0_NUM_PER_FRACTAL) < PIPE_M_BARRIER_THRESHOLD) {
             AscendC::PipeBarrier<PIPE_M>();
         }
+    }
+
+    // Overload that automatically extracts actual sizes from tensor origin_shape
+    template <class TensorC, class TensorA, class TensorB>
+    CATLASS_DEVICE
+    void operator()(TensorC const &l0CTensor,
+         TensorA const &l0ATensor,
+         TensorB const &l0BTensor,
+         bool initC = true, uint8_t unitFlag = 0)
+    {
+        // Get actual sizes from tensor origin_shape
+        uint32_t m = tla::get<0>(l0CTensor.layout().origin_shape());
+        uint32_t n = tla::get<1>(l0CTensor.layout().origin_shape());
+        uint32_t k = tla::get<1>(l0ATensor.layout().origin_shape());
+        operator()(l0CTensor, l0ATensor, l0BTensor, m, n, k, initC, unitFlag);
     }
 };
 

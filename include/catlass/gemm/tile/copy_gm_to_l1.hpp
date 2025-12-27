@@ -1441,8 +1441,8 @@ struct TileCopyTla<Arch::AtlasA2,
                       TensorDst::position == AscendC::TPosition::A1,
             "The input parameters do not match. TensorSrc must be GM and RowMajor, while TensorDst must be L1 and zN");
 
-        const uint32_t nValue = tla::get<0>(srcTensor.shape());
-        const uint32_t dValue = tla::get<1>(srcTensor.shape());
+        const uint32_t nValue = tla::get<0>(srcTensor.origin_shape());
+        const uint32_t dValue = tla::get<1>(srcTensor.origin_shape());
         const uint32_t srcDValue = tla::get<0>(srcTensor.stride());
         const uint32_t dstInnerStrideRow = tla::get<0, 0>(dstTensor.stride());
         const uint32_t dstOuterStrideCol = tla::get<1, 1>(dstTensor.stride());
@@ -1501,8 +1501,8 @@ struct TileCopyTla<Arch::AtlasA2,
             "The input parameters do not match. TensorSrc must be GM and ColumnMajor, "
             "while TensorDst must be L1 and nZ");
 
-        const uint32_t nValue = tla::get<1>(srcTensor.shape());
-        const uint32_t dValue = tla::get<0>(srcTensor.shape());
+        const uint32_t nValue = tla::get<1>(srcTensor.origin_shape());
+        const uint32_t dValue = tla::get<0>(srcTensor.origin_shape());
         const uint32_t srcDValue = tla::get<1>(srcTensor.stride());
         const uint32_t dstInnerStrideRow = tla::get<1, 0>(dstTensor.stride());
         const uint32_t dstOuterStrideCol = tla::get<0, 1>(dstTensor.stride());

@@ -50,12 +50,12 @@ Coord<Ts...> MakeCoord(Ts const&... t) {
 // Layout
 //
 
-template <class Shape, class Stride>
-struct Layout : private tla::tuple<Shape, Stride> {
+template <class Shape, class Stride, class OriginShape>
+struct Layout : private tla::tuple<Shape, Stride, OriginShape> {
     // NOTE: This defaults static Shapes/Strides correctly, but not dynamic
     CATLASS_HOST_DEVICE constexpr
-    Layout(Shape  const& shape  = {}, Stride const& stride = {})
-        : tla::tuple<Shape, Stride>(shape, stride) {}
+    Layout(Shape const& shape = {}, Stride const& stride = {}, OriginShape const& origin_shape = {})
+        : tla::tuple<Shape, Stride, OriginShape>(shape, stride, origin_shape) {}
 
     //
     // Accessors
@@ -68,28 +68,42 @@ struct Layout : private tla::tuple<Shape, Stride> {
     CATLASS_HOST_DEVICE constexpr
     decltype(auto) shape()
     {
-        return get<0, I...>(static_cast<tla::tuple<Shape, Stride>&>(*this));
+        return get<0, I...>(static_cast<tla::tuple<Shape, Stride, OriginShape>&>(*this));
     }
 
     template <int... I>
     CATLASS_HOST_DEVICE constexpr
     decltype(auto) shape() const
     {
-        return get<0, I...>(static_cast<tla::tuple<Shape, Stride> const&>(*this));
+        return get<0, I...>(static_cast<tla::tuple<Shape, Stride, OriginShape> const&>(*this));
     }
 
     template <int... I>
     CATLASS_HOST_DEVICE constexpr
     decltype(auto) stride()
     {
-        return get<1, I...>(static_cast<tla::tuple<Shape, Stride>&>(*this));
+        return get<1, I...>(static_cast<tla::tuple<Shape, Stride, OriginShape>&>(*this));
     }
 
     template <int... I>
     CATLASS_HOST_DEVICE constexpr
     decltype(auto) stride() const
     {
-        return get<1, I...>(static_cast<tla::tuple<Shape, Stride> const&>(*this));
+        return get<1, I...>(static_cast<tla::tuple<Shape, Stride, OriginShape> const&>(*this));
+    }
+
+    template <int... I>
+    CATLASS_HOST_DEVICE constexpr
+    decltype(auto) origin_shape()
+    {
+        return get<2, I...>(static_cast<tla::tuple<Shape, Stride, OriginShape>&>(*this));
+    }
+
+    template <int... I>
+    CATLASS_HOST_DEVICE constexpr
+    decltype(auto) origin_shape() const
+    {
+        return get<2, I...>(static_cast<tla::tuple<Shape, Stride, OriginShape> const&>(*this));
     }
 
     template <class Coord>
@@ -102,13 +116,14 @@ struct Layout : private tla::tuple<Shape, Stride> {
 
 // Layout construction
 
-template <class Shape, class Stride>
+template <class Shape, class Stride, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-auto MakeLayout(Shape const& shape, Stride const& stride)
+auto MakeLayout(Shape const& shape, Stride const& stride, OriginShape const& origin_shape)
 {
     static_assert(is_tuple<Shape>::value || is_integral<Shape>::value);
     static_assert(is_tuple<Stride>::value || is_integral<Stride>::value);
-    return Layout<Shape, Stride>(shape, stride);
+    static_assert(is_tuple<OriginShape>::value || is_integral<OriginShape>::value);
+    return Layout<Shape, Stride, OriginShape>(shape, stride, origin_shape);
 }
 
 // Convenience tags for common layouts
@@ -125,57 +140,76 @@ auto MakeLayoutFromTag(LayoutTag const& tag)
         "Catlass::layout::ColumnMajor or Catlass::layout::zN or Catlass::layout::nZ");
 
     if constexpr (std::is_same_v<LayoutTag, Catlass::layout::RowMajor>) {
-        return MakeLayout(MakeShape(tag.shape(0), tag.shape(1)), MakeStride(tag.stride(0), Int<1>{}));
+        return MakeLayout(MakeShape(tag.shape(0), tag.shape(1)),
+                          MakeStride(tag.stride(0), Int<1>{}),
+                          MakeShape(tag.shape(0), tag.shape(1)));
     } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::ColumnMajor>) {
-        return MakeLayout(MakeShape(tag.shape(0), tag.shape(1)), MakeStride(Int<1>{}, tag.stride(1)));
+        return MakeLayout(MakeShape(tag.shape(0), tag.shape(1)),
+                          MakeStride(Int<1>{}, tag.stride(1)),
+                          MakeShape(tag.shape(0), tag.shape(1)));
     } else {  // zN or nZ
         return MakeLayout(MakeShape(MakeShape(tag.shape(0), tag.shape(1)), MakeShape(tag.shape(2), tag.shape(3))),
-            MakeStride(MakeStride(tag.stride(0), tag.stride(1)), MakeStride(tag.stride(2), tag.stride(3))));
+                          MakeStride(MakeStride(tag.stride(0), tag.stride(1)), MakeStride(tag.stride(2), tag.stride(3))),
+                          MakeShape(tag.orgShape(0), tag.orgShape(1)));
     }
 }
 
 // Return the shape of a mode
-template <int... Is, class Shape, class Stride>
+template <int... Is, class Shape, class Stride, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-decltype(auto) shape(Layout<Shape, Stride>& layout)
+decltype(auto) shape(Layout<Shape, Stride, OriginShape>& layout)
 {
     return layout.template shape<Is...>();
 }
 
-template <int... Is, class Shape, class Stride>
+template <int... Is, class Shape, class Stride, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-decltype(auto) shape(Layout<Shape, Stride> const& layout)
+decltype(auto) shape(Layout<Shape, Stride, OriginShape> const& layout)
 {
     return layout.template shape<Is...>();
 }
 
 // Return the stride of a mode
-template <int... Is, class Shape, class Stride>
+template <int... Is, class Shape, class Stride, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-decltype(auto) stride(Layout<Shape, Stride>& layout)
+decltype(auto) stride(Layout<Shape, Stride, OriginShape>& layout)
 {
     return layout.template stride<Is...>();
 }
 
-template <int... Is, class Shape, class Stride>
+template <int... Is, class Shape, class Stride, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-decltype(auto) stride(Layout<Shape, Stride> const& layout)
+decltype(auto) stride(Layout<Shape, Stride, OriginShape> const& layout)
 {
     return layout.template stride<Is...>();
+}
+
+template <int... Is, class Shape, class Stride, class OriginShape>
+CATLASS_HOST_DEVICE constexpr
+decltype(auto) origin_shape(Layout<Shape, Stride, OriginShape>& layout)
+{
+    return layout.template origin_shape<Is...>();
+}
+
+template <int... Is, class Shape, class Stride, class OriginShape>
+CATLASS_HOST_DEVICE constexpr
+decltype(auto) origin_shape(Layout<Shape, Stride, OriginShape> const& layout)
+{
+    return layout.template origin_shape<Is...>();
 }
 
 // Return the rank of layout
-template <int... Is, class Shape, class Stride>
+template <int... Is, class Shape, class Stride, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-auto rank(Layout<Shape, Stride> const& layout)
+auto rank(Layout<Shape, Stride, OriginShape> const& layout)
 {
     return rank(shape<Is...>(layout));
 }
 
 // Return the depth of the layout
-template <int... Is, class Shape, class Stride>
+template <int... Is, class Shape, class Stride, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-auto depth(Layout<Shape, Stride> const& layout)
+auto depth(Layout<Shape, Stride, OriginShape> const& layout)
 {
     return depth(shape<Is...>(layout));
 }
@@ -235,8 +269,8 @@ auto crd2offset(Coord const& coord, Shape const& shape, Stride const& stride)
 
 template <class Layout>
 struct is_layout : false_type {};
-template <class Shape, class Stride>
-struct is_layout<Layout<Shape, Stride>> : true_type {};
+template <class Shape, class Stride, class OriginShape>
+struct is_layout<Layout<Shape, Stride, OriginShape>> : true_type {};
 
 // Layout Check
 namespace detail {
@@ -326,59 +360,79 @@ auto MakeLayout(T const& rows, U const& cols)
     constexpr uint32_t ELE_NUM_PER_FRACTAL = Catlass::BYTE_PER_FRACTAL / sizeof(Element);
 
     if constexpr (std::is_same_v<LayoutTag, Catlass::layout::RowMajor>) {
-        return MakeLayout(MakeShape(rows, cols), MakeStride((int64_t)cols, Int<1>{}));
+        return MakeLayout(MakeShape(rows, cols),
+                          MakeStride((int64_t)cols, Int<1>{}),
+                          MakeShape(rows, cols));
     } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::ColumnMajor>) {
-        return MakeLayout(MakeShape(rows, cols), MakeStride(Int<1>{}, (int64_t)rows));
+        return MakeLayout(MakeShape(rows, cols),
+                          MakeStride(Int<1>{}, (int64_t)rows),
+                          MakeShape(rows, cols));
     } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::zN>) {
         return MakeLayout(
             MakeShape(MakeShape(Int<Catlass::C0_NUM_PER_FRACTAL>{}, CeilDiv(rows, Int<Catlass::C0_NUM_PER_FRACTAL>{})),
                 MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(cols, Int<ELE_NUM_PER_C0>{}))),
             MakeStride(MakeStride(Int<ELE_NUM_PER_C0>{}, Int<ELE_NUM_PER_FRACTAL>{}),
-                MakeStride(Int<1>{}, RoundUp((int64_t)rows, Int<Catlass::C0_NUM_PER_FRACTAL>{}) * ELE_NUM_PER_C0)));
+                MakeStride(Int<1>{}, RoundUp((int64_t)rows, Int<Catlass::C0_NUM_PER_FRACTAL>{}) * ELE_NUM_PER_C0)),
+            MakeShape(rows, cols));
     } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::zZ>) {
         return MakeLayout(
             MakeShape(MakeShape(Int<Catlass::C0_NUM_PER_FRACTAL>{}, CeilDiv(rows, Int<Catlass::C0_NUM_PER_FRACTAL>{})),
                 MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(cols, Int<ELE_NUM_PER_C0>{}))),
             MakeStride(MakeStride(Int<ELE_NUM_PER_C0>{},
                            RoundUp((int64_t)cols, Int<ELE_NUM_PER_C0>{}) * Catlass::C0_NUM_PER_FRACTAL),
-                MakeStride(Int<1>{}, Int<ELE_NUM_PER_FRACTAL>{})));
+                MakeStride(Int<1>{}, Int<ELE_NUM_PER_FRACTAL>{})),
+            MakeShape(rows, cols));
     } else {
         return MakeLayout(
             MakeShape(MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(rows, Int<ELE_NUM_PER_C0>{})),
                 MakeShape(Int<Catlass::C0_NUM_PER_FRACTAL>{}, CeilDiv(cols, Int<Catlass::C0_NUM_PER_FRACTAL>{}))),
             MakeStride(
                 MakeStride(Int<1>{}, RoundUp((int64_t)cols, Int<Catlass::C0_NUM_PER_FRACTAL>{}) * ELE_NUM_PER_C0),
-                MakeStride(Int<ELE_NUM_PER_C0>{}, Int<ELE_NUM_PER_FRACTAL>{})));
+                MakeStride(Int<ELE_NUM_PER_C0>{}, Int<ELE_NUM_PER_FRACTAL>{})),
+            MakeShape(rows, cols));
     }
 }
 
+/// Create a tile layout. If originShape is not provided, it defaults to shapeNew.
 template <class Layout, class ShapeNew>
 CATLASS_HOST_DEVICE constexpr
 auto MakeLayoutTile(Layout const& layout, ShapeNew const& shapeNew)
 {
     static_assert(is_tuple<ShapeNew>::value && depth_v<ShapeNew> == 1 && rank_v<ShapeNew> == 2);
+    return MakeLayoutTile(layout, shapeNew, shapeNew);
+}
+
+/// Create a tile layout that keeps a nominal tile shape but carries an actual logical (origin) shape.
+template <class Layout, class ShapeNominal, class OriginShape>
+CATLASS_HOST_DEVICE constexpr
+auto MakeLayoutTile(Layout const& layout, ShapeNominal const& shapeNominal, OriginShape const& originShape)
+{
+    static_assert(is_tuple<ShapeNominal>::value && depth_v<ShapeNominal> == 1 && rank_v<ShapeNominal> == 2);
+    static_assert(is_tuple<OriginShape>::value && depth_v<OriginShape> == 1);
 
     if constexpr (Layout::depth == 1 && Layout::rank == 2) {
-        return MakeLayout(shapeNew, layout.stride());
+        return MakeLayout(shapeNominal, layout.stride(), originShape);
     } else if constexpr (is_static<decltype(shape<0, 0>(layout))>::value &&
                          is_static<decltype(shape<1, 0>(layout))>::value) {
-        const uint32_t rows = get<0>(shapeNew);
-        const uint32_t cols = get<1>(shapeNew);
+        const uint32_t rows = get<0>(shapeNominal);
+        const uint32_t cols = get<1>(shapeNominal);
         constexpr uint32_t dstInnerShapeRow = decltype(shape<0, 0>(layout))::value;
         constexpr uint32_t dstInnerShapeCol = decltype(shape<1, 0>(layout))::value;
         return MakeLayout(
             MakeShape(MakeShape(Int<dstInnerShapeRow>{}, CeilDiv<dstInnerShapeRow>(rows)),
                       MakeShape(Int<dstInnerShapeCol>{}, CeilDiv<dstInnerShapeCol>(cols))),
-            layout.stride());
+            layout.stride(),
+            originShape);
     } else {
-        const uint32_t rows = get<0>(shapeNew);
-        const uint32_t cols = get<1>(shapeNew);
+        const uint32_t rows = get<0>(shapeNominal);
+        const uint32_t cols = get<1>(shapeNominal);
         const uint32_t dstInnerShapeRow = shape<0, 0>(layout);
         const uint32_t dstInnerShapeCol = shape<1, 0>(layout);
         return MakeLayout(
             MakeShape(MakeShape(dstInnerShapeRow, CeilDiv(rows, dstInnerShapeRow)),
                       MakeShape(dstInnerShapeCol, CeilDiv(cols, dstInnerShapeCol))),
-            layout.stride());
+            layout.stride(),
+            originShape);
     }
 }
 
@@ -389,10 +443,10 @@ auto MakeLayoutL0C(T const& rows, U const& cols)
     constexpr uint32_t ELE_NUM_PER_FRACTAL = 256;
     return MakeLayout(
         MakeShape(MakeShape(Int<Catlass::C0_NUM_PER_FRACTAL>{}, CeilDiv(rows, Int<Catlass::C0_NUM_PER_FRACTAL>{})),
-            MakeShape(Int<Catlass::C0_NUM_PER_FRACTAL>{}, CeilDiv(cols, Int<Catlass::C0_NUM_PER_FRACTAL>{}))),
+                  MakeShape(Int<Catlass::C0_NUM_PER_FRACTAL>{}, CeilDiv(cols, Int<Catlass::C0_NUM_PER_FRACTAL>{}))),
         MakeStride(MakeStride(Int<Catlass::C0_NUM_PER_FRACTAL>{}, Int<ELE_NUM_PER_FRACTAL>{}),
-            MakeStride(
-                Int<1>{}, RoundUp((int64_t)rows, Int<Catlass::C0_NUM_PER_FRACTAL>{}) * Catlass::C0_NUM_PER_FRACTAL)));
+                   MakeStride(Int<1>{}, RoundUp((int64_t)rows, Int<Catlass::C0_NUM_PER_FRACTAL>{}) * Catlass::C0_NUM_PER_FRACTAL)),
+        MakeShape(rows, cols));
 }
 
 } // end namespace tla

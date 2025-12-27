@@ -132,21 +132,20 @@ public:
         for (uint32_t loopIdx = AscendC::GetBlockIdx(); loopIdx < coreLoops; loopIdx += AscendC::GetBlockNum()) {
             // Compute block location
             GemmCoord blockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx);
-            GemmCoord actualBlockShape = matmulBlockScheduler.GetActualBlockShape(blockCoord);
 
             // Make tiled views
-            auto tensorBlockA = GetTile(tensorA,
-                                        tla::MakeCoord(blockCoord.m() * L1_TILE_M, blockCoord.k() * L1_TILE_K),
-                                        tla::MakeShape(actualBlockShape.m(), actualBlockShape.k()));
-            auto tensorBlockB = GetTile(tensorB,
-                                        tla::MakeCoord(blockCoord.k() * L1_TILE_K, blockCoord.n() * L1_TILE_N),
-                                        tla::MakeShape(actualBlockShape.k(), actualBlockShape.n()));
-            auto tensorBlockC = GetTile(tensorC,
-                                        tla::MakeCoord(blockCoord.m() * L1_TILE_M, blockCoord.n() * L1_TILE_N),
-                                        tla::MakeShape(actualBlockShape.m(), actualBlockShape.n()));
+            auto tensorBlockA = tla::local_tile(tensorA,
+                                                tla::MakeCoord(blockCoord.m(), 0u),
+                                                tla::MakeShape((uint32_t)L1_TILE_M, tla::get<1>(tensorA.origin_shape())));
+            auto tensorBlockB = tla::local_tile(tensorB,
+                                                tla::MakeCoord(0u, blockCoord.n()),
+                                                tla::MakeShape(tla::get<0>(tensorB.origin_shape()), (uint32_t)L1_TILE_N));
+            auto tensorBlockC = tla::local_tile(tensorC,
+                                                tla::MakeCoord(blockCoord.m(), blockCoord.n()),
+                                                tla::MakeShape((uint32_t)L1_TILE_M, (uint32_t)L1_TILE_N));
 
             // Compute block-scoped matrix multiply-add
-            blockMmad(tensorBlockA, tensorBlockB, tensorBlockC, actualBlockShape);
+            blockMmad(tensorBlockA, tensorBlockB, tensorBlockC);
         }
 
         AscendC::PipeBarrier<PIPE_ALL>();
