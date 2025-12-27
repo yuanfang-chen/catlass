@@ -34,7 +34,7 @@ template <
     class ElementScale_,
     class LayoutScale_
 >
-class W4A4MatmulMSDPerChannel {
+class W4A4Matmul {
 public:
     using BlockMmad = BlockMmad_;
     using ArchTag = typename BlockMmad::ArchTag;
@@ -126,10 +126,27 @@ public:
     {
         uint32_t n = args.problemShape.n();
         uint32_t k = args.problemShape.k();
-        if (k % 16 != 0 || n % 64 != 0) {
-            return false;
+
+        bool isValid = true;
+        if constexpr (std::is_same_v<LayoutB, layout::zN>) {
+            isValid = (k % 16 == 0 && n % 64 == 0);
+            if (!isValid) {
+                std::cerr << "matmulOp cannot be implemented, " <<
+                    "please mind that n must be divisible by 64 " << 
+                    "while k must be divisible by 16" << std::endl; 
+            }
         }
-        return true;
+
+        if constexpr (std::is_same_v<LayoutB, layout::nZ>) {
+            isValid = (k % 64 == 0 && n % 16 == 0);
+            if (!isValid) {
+                std::cerr << "matmulOp cannot be implemented, " <<
+                    "please mind that k must be divisible by 64 " << 
+                    "while n must be divisible by 16" << std::endl;
+            }
+        }
+
+        return isValid;
     }
 
     static size_t GetWorkspaceSize(const Arguments &args)
@@ -153,7 +170,7 @@ public:
 
     // Methods
     CATLASS_DEVICE
-    W4A4MatmulMSDPerChannel()
+    W4A4Matmul()
     {
         Arch::FlagID flagId = 0;
         for (uint32_t stageId = 0; stageId < WORKSPACE_STAGES; ++stageId) {
@@ -323,7 +340,7 @@ private:
     friend struct AicSetFunc;
 
     struct AicWaitFunc {
-        using MatmulKernel = W4A4MatmulMSDPerChannel<BlockMmad, BlockEpilogue, BlockScheduler,
+        using MatmulKernel = W4A4Matmul<BlockMmad, BlockEpilogue, BlockScheduler,
             WORKSPACE_STAGES, ElementScale, LayoutScale>;
 
         CATLASS_DEVICE
@@ -340,7 +357,7 @@ private:
     };
 
     struct AicSetFunc {
-        using MatmulKernel = W4A4MatmulMSDPerChannel<BlockMmad, BlockEpilogue, BlockScheduler,
+        using MatmulKernel = W4A4Matmul<BlockMmad, BlockEpilogue, BlockScheduler,
             WORKSPACE_STAGES, ElementScale, LayoutScale>;
 
         CATLASS_DEVICE
