@@ -82,7 +82,8 @@ void Run(Options const &options)
     using ElementD = bfloat16_t;
 
     using LayoutA = layout::RowMajor;
-    using LayoutB = layout::zN;
+    // using LayoutB = layout::zN;
+    using LayoutB = layout::nZ;
     using LayoutScale = layout::VectorLayout;
     using LayoutPerTokenScale = layout::VectorLayout;
     using LayoutD = layout::RowMajor;
@@ -245,7 +246,8 @@ void Run(Options const &options)
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
     ACL_CHECK(aclrtFree(deviceD));
 
-    std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hExpected, 0.005, 0.005, static_cast<size_t>(m)*n);
+    // std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hExpected, 0.005, 0.005, static_cast<size_t>(m)*n);
+    std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hExpected, k);
     if (errorIndices.empty()) {
         std::cout << "Compare success." << std::endl;
     } else {
