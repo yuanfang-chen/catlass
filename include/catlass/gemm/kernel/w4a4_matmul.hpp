@@ -126,10 +126,27 @@ public:
     {
         uint32_t n = args.problemShape.n();
         uint32_t k = args.problemShape.k();
-        if (k % 16 != 0 || n % 64 != 0) {
-            return false;
+
+        bool isValid = true;
+        if constexpr (std::is_same_v<LayoutB, layout::zN>) {
+            isValid = (k % 16 == 0 && n % 64 == 0);
+            if (!isValid) {
+                std::cerr << "matmulOp cannot be implemented, " <<
+                    "please mind that n must be divisible by 64 " << 
+                    "while k must be divisible by 16" << std::endl; 
+            }
         }
-        return true;
+
+        if constexpr (std::is_same_v<LayoutB, layout::nZ>) {
+            isValid = (k % 64 == 0 && n % 16 == 0);
+            if (!isValid) {
+                std::cerr << "matmulOp cannot be implemented, " <<
+                    "please mind that k must be divisible by 64 " << 
+                    "while n must be divisible by 16" << std::endl;
+            }
+        }
+
+        return isValid;
     }
 
     static size_t GetWorkspaceSize(const Arguments &args)
