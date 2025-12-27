@@ -36,7 +36,7 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 ### Layout
 
-`Layout` 本质上就是由3个 `IntTuple` 组成： `Shape`、 `Stride` 和 `OriginShape`。 `Shape` 定义了 `Tensor` 的名义形状（nominal shape），用于内存布局计算；`Stride` 定义了元素间的距离；`OriginShape` 定义了 `Tensor` 的实际逻辑形状（actual logical shape），用于处理边界情况（如 tail tile）。
+`Layout` 本质上就是由3个 `IntTuple` 组成： `Shape`、 `Stride` 和 `OriginShape`。 `Shape` 定义了用于内存布局计算的尺寸；`Stride` 定义了元素间的距离；`OriginShape` 定义了 `Tensor` 的实际逻辑形状，用于处理边界情况（如 tail tile）。
 
 ## Layout 使用
 
@@ -183,22 +183,22 @@ Layout a0  = MakeLayoutTile(a, MakeShape(4, 4)); // ((4,1),(4,1)):((4,16),(1,32)
 `MakeLayoutTile`接口改变了原本layout的shape，不改变stride。
 
 **注意**：`MakeLayoutTile` 支持两种调用方式：
-- 两个参数：`MakeLayoutTile(layout, shapeNominal)` - `origin_shape` 默认为 `shapeNominal`
-- 三个参数：`MakeLayoutTile(layout, shapeNominal, originShape)` - 显式指定 `origin_shape`，用于处理 tail tile 的情况
+- 两个参数：`MakeLayoutTile(layout, shapeTile)` - `origin_shape` 默认为 `shapeTile`
+- 三个参数：`MakeLayoutTile(layout, shapeTile, originShape)` - 显式指定 `origin_shape`，用于处理 tail tile 的情况
 
 ```cpp
-// 示例：创建一个 tile layout，名义尺寸为 (16, 16)，但实际逻辑尺寸为 (10, 12)
+// 示例：创建一个 tile layout，用于内存布局的尺寸为 (16, 16)，但实际逻辑尺寸为 (10, 12)
 Layout tileLayout = MakeLayoutTile(originalLayout, 
-                                   MakeShape(16, 16),      // 名义尺寸
+                                   MakeShape(16, 16),      // 用于内存布局的尺寸
                                    MakeShape(10, 12));     // 实际逻辑尺寸
 ```
 
 ### Origin Shape 说明
 
-`OriginShape` 用于区分名义尺寸（nominal shape）和实际逻辑尺寸（actual logical shape）：
+`OriginShape` 用于区分用于内存布局的尺寸和实际逻辑尺寸：
 
-- **Shape（名义尺寸）**：用于内存布局计算，可能包含 padding/对齐后的尺寸。它描述了数据在内存中的实际布局结构。
-- **OriginShape（实际逻辑尺寸）**：实际逻辑尺寸，用于处理边界情况（tail tile）。它描述了数据的逻辑维度。
+- **Shape**：用于内存布局计算的尺寸，可能包含 padding/对齐后的尺寸。它描述了数据在内存中的实际布局结构。
+- **OriginShape**：实际逻辑尺寸，用于处理边界情况（tail tile）。它描述了数据的逻辑维度。
 
 **示例**：
 - 假设有一个 100x100 的矩阵，使用 zN 布局
@@ -206,4 +206,4 @@ Layout tileLayout = MakeLayoutTile(originalLayout,
 - `shape = ((16, 7), (16, 7))` - 内存布局：fractal结构，16行x7个fractal块（行方向），16列x7个fractal块（列方向）
 - 实际内存中可能有 padding，所以是 16*7=112，而不是 100
 
-这种设计使得在 block 层和 kernel 层可以自动处理边界情况，无需手动计算 actual size。
+这种设计使得在 block 层和 kernel 层可以自动处理边界情况，无需手动计算实际尺寸。

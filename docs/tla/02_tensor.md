@@ -59,21 +59,21 @@ auto tensor_tile = GetTile(tensor_8x16, tla::MakeCoord(2, 4), MakeShape(4, 8)); 
 
 ### local_tile
 
-`local_tile` 是一个更强大的接口，用于从 tensor 中获取一个 tile，并自动处理边界情况（tail tile）。它返回的 tensor 的 `layout.shape()` 是名义尺寸（用于内存布局），而 `layout.origin_shape()` 是实际尺寸（可能小于名义尺寸）。
+`local_tile` 是一个更强大的接口，用于从 tensor 中获取一个 tile，并自动处理边界情况（tail tile）。它返回的 tensor 的 `layout.shape()` 用于内存布局计算，而 `layout.origin_shape()` 是实际逻辑尺寸（可能小于 `layout.shape()`）。
 
 **函数签名**：
 ```cpp
 template <class TensorT, class TileCoord, class TileShape>
 auto local_tile(TensorT const& tensor, 
                 TileCoord const& tileCoord,      // tile 单位坐标
-                TileShape const& tileShapeNominal) // 名义 tile 尺寸
+                TileShape const& tileShape)      // 用于内存布局的 tile 尺寸
 ```
 
 **核心特性**：
 1. **自动边界处理**：自动计算 tail tile 的实际尺寸，处理边界情况
 2. **双重尺寸信息**：
-   - `layout.shape()`: 名义尺寸（用于内存布局）
-   - `layout.origin_shape()`: 实际尺寸（用于逻辑计算）
+   - `layout.shape()`: 用于内存布局的尺寸
+   - `layout.origin_shape()`: 实际逻辑尺寸（用于逻辑计算）
 3. **坐标转换**：自动处理 tile 坐标到元素坐标的转换
 
 **使用示例**：
@@ -83,8 +83,8 @@ auto tensorTileA = tla::local_tile(tensorA,
                                    tla::MakeCoord(0u, kLoopIdx),
                                    tla::MakeShape(Int<L1_TILE_M>{}, Int<L1_TILE_K>{}));
 
-// tensorTileA.layout().shape() 返回名义尺寸 (L1_TILE_M, L1_TILE_K)
-// tensorTileA.layout().origin_shape() 返回实际尺寸（可能小于名义尺寸）
+// tensorTileA.layout().shape() 返回用于内存布局的尺寸 (L1_TILE_M, L1_TILE_K)
+// tensorTileA.layout().origin_shape() 返回实际逻辑尺寸（可能小于 shape）
 ```
 
 **注意**：`local_tile` 目前只支持 rank-2 的 tensor。
@@ -95,28 +95,17 @@ auto tensorTileA = tla::local_tile(tensorA,
 
 `make_tensor_like` 用于在不同内存位置（GM/L1/L0）创建具有相同逻辑尺寸的 tensor，同时保持各自的布局格式。它会自动从源 tensor 继承 `origin_shape`，无需手动传递。
 
-**函数签名**（多个重载版本）：
+**函数签名**：
 
 ```cpp
-// 基础版本：显式指定 LayoutNominal
-template <class BuiltinTensor, class LayoutNominal, class LikeTensor, class PositionType>
-auto make_tensor_like(BuiltinTensor const& builtinTensor,
-                      LayoutNominal const& layoutNominal,  // 目标位置的 nominal layout
-                      LikeTensor const& likeTensor,          // 源 tensor（继承其 origin_shape）
-                      PositionType)
-
-// 自动推断 LayoutTag
-template <class ElementDst, class LayoutTagDst, class BuiltinTensor, class LikeTensor, class PositionType>
-auto make_tensor_like(BuiltinTensor const& builtinTensor,
-                      LikeTensor const& likeTensor,
-                      PositionType)
-// 自动推断 ElementDst
 template <class LayoutTagDst, class BuiltinTensor, class LikeTensor, class PositionType>
-CATLASS_HOST_DEVICE constexpr
 auto make_tensor_like(BuiltinTensor const& builtinTensor,
                       LikeTensor const& likeTensor,
                       PositionType)
 ```
+
+**工作原理**：
+目标 layout 根据 LayoutTagDst 构造，从 LikeTensor::Element 推断 ElementDst，从 likeTensor 的 origin_shape 提取尺寸。
 
 **核心特性**：
 1. **自动继承**：自动从源 tensor 继承 `origin_shape`，无需手动传递
@@ -132,7 +121,7 @@ auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(
     Arch::PositionL1{}
 );
 
-// tensorL1A 的 layout.shape() 是 L1 格式的 nominal shape
+// tensorL1A 的 layout.shape() 是 L1 格式的布局尺寸
 // tensorL1A 的 layout.origin_shape() 与 tensorTileA 相同
 ```
 

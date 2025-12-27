@@ -127,12 +127,12 @@ auto GetTile(Tensor const& tensor, Coord const& coord, Shape const& shape)
     return MakeTensor(builtinTensor, layoutNew, coordNew, Catlass::Arch::PositionType<Tensor::position>{});
 }
 
-/// local_tile: tileCoord is in tile-units; tileShapeNominal is nominal tile shape (rank-2).
-/// Returns a Tensor whose layout.shape encodes the nominal tile shape, while layout.origin_shape encodes
-/// the actual (clamped) logical shape (tail tile may be smaller than nominal).
+/// 从 tensor 中获取一个 tile，自动处理边界情况（tail tile）。
+/// tileCoord 是 tile 单位坐标；tileShape 是用于内存布局的 tile 尺寸（rank-2）。
+/// 返回的 Tensor 的 layout.shape() 用于内存布局计算，layout.origin_shape() 是实际逻辑尺寸（可能小于 tileShape）。
 template <class TensorT, class TileCoord, class TileShape>
 CATLASS_DEVICE constexpr
-auto local_tile(TensorT const& tensor, TileCoord const& tileCoord, TileShape const& tileShapeNominal)
+auto local_tile(TensorT const& tensor, TileCoord const& tileCoord, TileShape const& tileShape)
 {
     static_assert(TensorT::rank == 2, "tla::local_tile currently only supports rank-2 tensors.");
     static_assert(is_tuple<TileCoord>::value && depth_v<TileCoord> == 1 && rank_v<TileCoord> == 2,
@@ -140,85 +140,48 @@ auto local_tile(TensorT const& tensor, TileCoord const& tileCoord, TileShape con
     static_assert(is_tuple<TileShape>::value && depth_v<TileShape> == 1 && rank_v<TileShape> == 2,
                   "TileShape must be rank-2 tuple.");
 
-    // Compute element offset (local to current tensor view): elementOffset = tileCoord ⊙ tileShapeNominal
-    uint32_t off0 = static_cast<uint32_t>(get<0>(tileCoord)) * static_cast<uint32_t>(get<0>(tileShapeNominal));
-    uint32_t off1 = static_cast<uint32_t>(get<1>(tileCoord)) * static_cast<uint32_t>(get<1>(tileShapeNominal));
+    // 计算元素偏移量：elementOffset = tileCoord ⊙ tileShape
+    uint32_t off0 = static_cast<uint32_t>(get<0>(tileCoord)) * static_cast<uint32_t>(get<0>(tileShape));
+    uint32_t off1 = static_cast<uint32_t>(get<1>(tileCoord)) * static_cast<uint32_t>(get<1>(tileShape));
     auto elementOffset = MakeCoord(off0, off1);
 
-    // Clamp actual origin shape within current view: originActual = min(tileShapeNominal, originBase - elementOffset)
+    // 在当前 view 范围内裁剪实际 origin shape：originActual = min(tileShape, originBase - elementOffset)
     auto originBase = tensor.layout().origin_shape();
     uint32_t base0 = get<0>(originBase);
     uint32_t base1 = get<1>(originBase);
     uint32_t remain0 = (off0 < base0) ? (base0 - off0) : 0u;
     uint32_t remain1 = (off1 < base1) ? (base1 - off1) : 0u;
-    uint32_t actual0 = tla::min(static_cast<uint32_t>(get<0>(tileShapeNominal)), remain0);
-    uint32_t actual1 = tla::min(static_cast<uint32_t>(get<1>(tileShapeNominal)), remain1);
+    uint32_t actual0 = tla::min(static_cast<uint32_t>(get<0>(tileShape)), remain0);
+    uint32_t actual1 = tla::min(static_cast<uint32_t>(get<1>(tileShape)), remain1);
     auto originActual = MakeShape(actual0, actual1);
 
-    // New layout: keep nominal shape, but carry actual origin shape.
-    auto layoutNew = MakeLayoutTile(tensor.layout(), tileShapeNominal, originActual);
+    // 创建新 layout：使用 tileShape 用于内存布局，携带实际 origin shape
+    auto layoutNew = MakeLayoutTile(tensor.layout(), tileShape, originActual);
 
-    // New coord: global base coord shifts by local elementOffset.
+    // 新坐标：全局基坐标加上局部元素偏移量
     auto coordNew = Add(tensor.coord(), elementOffset);
 
     return MakeTensor(tensor.data(), layoutNew, coordNew, Catlass::Arch::PositionType<TensorT::position>{});
 }
 
-/// Construct a Tensor like another Tensor: reuse a (possibly different) nominal layout but inherit origin_shape.
-template <class BuiltinTensor, class LayoutNominal, class LikeTensor, class PositionType>
-CATLASS_HOST_DEVICE constexpr
-auto make_tensor_like(BuiltinTensor const& builtinTensor,
-                      LayoutNominal const& layoutNominal,
-                      LikeTensor const& likeTensor,
-                      PositionType)
-{
-    auto layoutNew = MakeLayout(layoutNominal.shape(), layoutNominal.stride(), likeTensor.layout().origin_shape());
-    using Coord0 = detail::MakeZeroTuple<LayoutNominal::rank>;
-    return Tensor<BuiltinTensor, decltype(layoutNew), Coord0, PositionType::value>(builtinTensor, layoutNew);
-}
-
-template <class BuiltinTensor, class LayoutNominal, class LikeTensor, class Coord, class PositionType>
-CATLASS_HOST_DEVICE constexpr
-auto make_tensor_like(BuiltinTensor const& builtinTensor,
-                      LayoutNominal const& layoutNominal,
-                      LikeTensor const& likeTensor,
-                      Coord const& coord,
-                      PositionType)
-{
-    auto layoutNew = MakeLayout(layoutNominal.shape(), layoutNominal.stride(), likeTensor.layout().origin_shape());
-    return Tensor<BuiltinTensor, decltype(layoutNew), Coord, PositionType::value>(builtinTensor, layoutNew, coord);
-}
-
-/// Construct a Tensor from a BuiltinTensor like another Tensor, inferring the nominal 2D extent from likeTensor
-/// and constructing the destination layout from an explicit LayoutTag. The actual (tail) extent is inherited via
-/// layout.origin_shape from likeTensor.
-template <class ElementDst, class LayoutTagDst, class BuiltinTensor, class LikeTensor, class PositionType>
-CATLASS_HOST_DEVICE constexpr
-auto make_tensor_like(BuiltinTensor const& builtinTensor,
-                      LikeTensor const& likeTensor,
-                      PositionType)
-{
-    static_assert(LikeTensor::rank == 2, "make_tensor_like<Element,Tag>(..., likeTensor) expects rank-2 likeTensor.");
-    auto os = likeTensor.layout().origin_shape();
-    uint32_t rows = get<0>(os);
-    uint32_t cols = get<1>(os);
-    auto layoutNominal = MakeLayout<ElementDst, LayoutTagDst>(rows, cols);
-    return make_tensor_like(builtinTensor, layoutNominal, likeTensor, PositionType{});
-}
-
-/// Construct a Tensor from a BuiltinTensor like another Tensor, inferring ElementDst from LikeTensor::Element
-/// and constructing the destination layout from an explicit LayoutTag. The actual (tail) extent is inherited via
-/// layout.origin_shape from likeTensor.
+/// 创建一个与另一个 Tensor 类似的 Tensor：使用目标布局格式，但继承源 tensor 的 origin_shape。
+/// 目标 layout 根据 LayoutTagDst 构造，从 LikeTensor::Element 推断 ElementDst，从 likeTensor 的 origin_shape 提取尺寸。
 template <class LayoutTagDst, class BuiltinTensor, class LikeTensor, class PositionType>
 CATLASS_HOST_DEVICE constexpr
 auto make_tensor_like(BuiltinTensor const& builtinTensor,
                       LikeTensor const& likeTensor,
                       PositionType)
 {
+    static_assert(LikeTensor::rank == 2, "make_tensor_like<LayoutTag>(..., likeTensor) expects rank-2 likeTensor.");
     using ElementDst = typename LikeTensor::Element;
     static_assert(std::is_same_v<typename BuiltinTensor::PrimType, ElementDst>,
                   "BuiltinTensor element type must match LikeTensor element type");
-    return make_tensor_like<ElementDst, LayoutTagDst>(builtinTensor, likeTensor, PositionType{});
+    // 根据目标布局格式（LayoutTagDst）构造 layout
+    // 注意：不能直接使用 likeTensor 的 shape/stride，因为源和目标可能使用不同的布局格式（如 RowMajor → zN）
+    auto layoutNominal = MakeLayout<ElementDst, LayoutTagDst>(get<0>(likeTensor.layout().origin_shape()), get<1>(likeTensor.layout().origin_shape()));
+    
+    using Coord0 = detail::MakeZeroTuple<decltype(layoutNominal)::rank>;
+    return Tensor<BuiltinTensor, decltype(layoutNominal), Coord0, PositionType::value>(builtinTensor, layoutNominal);
 }
 
 } // end namespace tla

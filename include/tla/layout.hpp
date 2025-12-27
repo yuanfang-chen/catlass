@@ -393,7 +393,7 @@ auto MakeLayout(T const& rows, U const& cols)
     }
 }
 
-/// Create a tile layout. If originShape is not provided, it defaults to shapeNew.
+/// 创建 tile layout。如果未提供 originShape，则默认为 shapeNew。
 template <class Layout, class ShapeNew>
 CATLASS_HOST_DEVICE constexpr
 auto MakeLayoutTile(Layout const& layout, ShapeNew const& shapeNew)
@@ -402,20 +402,20 @@ auto MakeLayoutTile(Layout const& layout, ShapeNew const& shapeNew)
     return MakeLayoutTile(layout, shapeNew, shapeNew);
 }
 
-/// Create a tile layout that keeps a nominal tile shape but carries an actual logical (origin) shape.
-template <class Layout, class ShapeNominal, class OriginShape>
+/// 创建 tile layout：使用指定的 tile 尺寸用于内存布局计算，同时携带实际逻辑尺寸（origin_shape）。
+template <class Layout, class ShapeTile, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-auto MakeLayoutTile(Layout const& layout, ShapeNominal const& shapeNominal, OriginShape const& originShape)
+auto MakeLayoutTile(Layout const& layout, ShapeTile const& shapeTile, OriginShape const& originShape)
 {
-    static_assert(is_tuple<ShapeNominal>::value && depth_v<ShapeNominal> == 1 && rank_v<ShapeNominal> == 2);
+    static_assert(is_tuple<ShapeTile>::value && depth_v<ShapeTile> == 1 && rank_v<ShapeTile> == 2);
     static_assert(is_tuple<OriginShape>::value && depth_v<OriginShape> == 1);
 
     if constexpr (Layout::depth == 1 && Layout::rank == 2) {
-        return MakeLayout(shapeNominal, layout.stride(), originShape);
+        return MakeLayout(shapeTile, layout.stride(), originShape);
     } else if constexpr (is_static<decltype(shape<0, 0>(layout))>::value &&
                          is_static<decltype(shape<1, 0>(layout))>::value) {
-        const uint32_t rows = get<0>(shapeNominal);
-        const uint32_t cols = get<1>(shapeNominal);
+        const uint32_t rows = get<0>(shapeTile);
+        const uint32_t cols = get<1>(shapeTile);
         constexpr uint32_t dstInnerShapeRow = decltype(shape<0, 0>(layout))::value;
         constexpr uint32_t dstInnerShapeCol = decltype(shape<1, 0>(layout))::value;
         return MakeLayout(
@@ -424,8 +424,8 @@ auto MakeLayoutTile(Layout const& layout, ShapeNominal const& shapeNominal, Orig
             layout.stride(),
             originShape);
     } else {
-        const uint32_t rows = get<0>(shapeNominal);
-        const uint32_t cols = get<1>(shapeNominal);
+        const uint32_t rows = get<0>(shapeTile);
+        const uint32_t cols = get<1>(shapeTile);
         const uint32_t dstInnerShapeRow = shape<0, 0>(layout);
         const uint32_t dstInnerShapeCol = shape<1, 0>(layout);
         return MakeLayout(
