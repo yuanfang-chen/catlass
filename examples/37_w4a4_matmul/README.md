@@ -37,7 +37,7 @@ $$
 | `ElementB` | 右矩阵的数据类型 | `AscendC::int4b_t` |
 | `ElementD` | 结果矩阵的数据类型 | `bfloat16_t` | 
 | `LayoutA` | 左矩阵的排布方式 | `layout::RowMajor` | 
-| `LayoutB` | 右矩阵的排布方式 | `layout::zN` | 
+| `LayoutB` | 右矩阵的排布方式 | `layout::zN`\| `layout::nZ` | 
 | `LayoutD` | 结果矩阵的排布方式 | `layout::RowMajor` | 
 
 ## 约束说明
@@ -45,9 +45,9 @@ $$
 - 当`LayoutB`为`layout::zN`时：
     - n需要能够整除64
     - k需要能够整除16
-<!-- - 当`LayoutB`为`layout::nZ`时：
+- 当`LayoutB`为`layout::nZ`时：
     - n需要能够整除16
-    - k需要能够整除64 -->
+    - k需要能够整除64
 
 ## 代码组织
 ```
@@ -87,3 +87,28 @@ cd output/bin/
 ```
 Compare success.
 ```
+--------------
+当前样例默认`LayoutB`采用NZ排布，且为`layout::zN`，如需修改为`layout::nZ`格式，请做调整：
+```diff
+- using LayoutB = layout::zN;
++ using LayoutB = layout::nZ;
+```
+
+并在生成测试例时将`transB`置1，完整测试过程如下：
+```
+# 算子编译
+bash scripts/build.sh 37_w4a4_matmul --clean 
+
+# 生成测试数据
+cd examples/37_w4a4_matmul/
+# python gen_data.py <M> <N> <K> <transB>
+python gen_data.py 256 512 1024 1
+
+cd ../..
+
+# 进行测试
+cd output/bin/
+./37_w4a4_matmul 256 512 1024 0
+```
+
+

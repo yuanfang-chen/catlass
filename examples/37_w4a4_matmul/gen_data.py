@@ -61,10 +61,7 @@ def gen_testcase(path: str, param: OpParam) -> None:
     g, m, k, n = param.g, param.m, param.k, param.n
     transA, transB = param.transA, param.transB
 
-    assert not transA and not transB, "Transposition is not supported for matrices A and B"
-    # 目前仅支持NZ对齐
-    assert k % 16 == 0, "k must be divisible by 16"
-    assert n % 64 == 0, "n must be divisible by 64"
+    assert not transA, "Transposition is not supported for matrices A"
 
     # 原始模型输入
     x = np.random.randint(-8, 8, [m, k]).astype(np.int8)
@@ -85,11 +82,23 @@ def gen_testcase(path: str, param: OpParam) -> None:
     # 进行Pack压缩
     xInt4 = pack_4bit_to_bytes(x)
     xInt4.dtype = np.int8
-    weightInt4 = pack_4bit_to_bytes(weight)
-    weightInt4.dtype = np.int8
-    weightInt4 = weightInt4.reshape([g, k, -1])
-    # ND->NZ k需要整除16 n需要整除64 否则需要补充padding逻辑
-    weightInt4 = weightInt4.reshape(g, k//16, 16, n//64, 32).transpose(0, 3, 1, 2, 4)
+
+    if param.transB:       # trans: layoutB: nZ
+        assert k % 64 == 0, "k must be divisible by 64"
+        assert n % 16 == 0, "n must be divisible by 16"
+        weightInt4 = pack_4bit_to_bytes(weight.transpose(0, 2, 1))
+        weightInt4.dtype = np.int8
+        weightInt4 = weightInt4.reshape([g, n, -1])
+        weightInt4 = weightInt4.reshape(g, n//16, 16, k//64, 32).transpose(0, 3, 1, 2, 4)
+    else:                  # no-trans: layoutB: zN
+        assert k % 16 == 0, "k must be divisible by 16"
+        assert n % 64 == 0, "n must be divisible by 64"
+        weightInt4 = pack_4bit_to_bytes(weight)
+        weightInt4.dtype = np.int8
+        weightInt4 = weightInt4.reshape([g, k, -1])
+        # ND->NZ k需要整除16 n需要整除64 否则需要补充padding逻辑
+        weightInt4 = weightInt4.reshape(g, k//16, 16, n//64, 32).transpose(0, 3, 1, 2, 4)
+    
     weightInt4 = weightInt4.reshape(g, k, -1)
 
     # 存储输入输出和golden
@@ -98,6 +107,11 @@ def gen_testcase(path: str, param: OpParam) -> None:
     scaleUint64.tofile(os.path.join(path, "inputScale.dat"))
     perTokenScale.tofile(os.path.join(path, "inputPerTokenScale.dat"))
     golden.tofile(os.path.join(path, "expected.dat"))
+    print(f"xInt4: {xInt4.shape}")
+    print(f"weightInt4: {weightInt4.shape}")
+    print(f"scale:{scaleUint64.shape}")
+    print(f"tokenscale:{perTokenScale.shape}")
+    print(f"golden{golden.shape}")
 
 if __name__ == "__main__":
     current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -108,7 +122,8 @@ if __name__ == "__main__":
     param.n = int(sys.argv[2])
     param.k = int(sys.argv[3])
     param.transA = 0
-    param.transB = 0
+    param.transB = 0 if len(sys.argv) < 5 else int(sys.argv[4])
+    # no-trans: zN; trans: nZ
 
     data_dir = os.path.join(current_dir, "data")
     os.makedirs(data_dir, exist_ok=True)
