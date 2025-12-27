@@ -96,26 +96,26 @@ void Run(Options const &options)
     // Read data from `.dat`  files
     void *hostA = nullptr;
     ACL_CHECK(aclrtMallocHost(&hostA, sizeA));
-    std::string inFileAName = "../../examples/37_w4a4_matmul/data/inputA.dat";
+    std::string inFileAName = "../../examples/38_w4a4_matmul/data/inputA.dat";
     ReadFile(inFileAName, hostA, sizeA);
 
     void *hostB = nullptr;
     ACL_CHECK(aclrtMallocHost(&hostB, sizeB));
-    std::string inFileBName = "../../examples/37_w4a4_matmul/data/inputB.dat";
+    std::string inFileBName = "../../examples/38_w4a4_matmul/data/inputB.dat";
     ReadFile(inFileBName, hostB, sizeB);
 
     void *hostScale = nullptr;
     ACL_CHECK(aclrtMallocHost(&hostScale, sizeScale));
-    std::string inputScalePath = "../../examples/37_w4a4_matmul/data/inputScale.dat";
+    std::string inputScalePath = "../../examples/38_w4a4_matmul/data/inputScale.dat";
     ReadFile(inputScalePath, hostScale, sizeScale);
 
     void *hostPerTokenScale = nullptr;
     ACL_CHECK(aclrtMallocHost(&hostPerTokenScale, sizePerTokenScale));
-    std::string inputPerTokenScalePath = "../../examples/37_w4a4_matmul/data/inputPerTokenScale.dat";
+    std::string inputPerTokenScalePath = "../../examples/38_w4a4_matmul/data/inputPerTokenScale.dat";
     ReadFile(inputPerTokenScalePath, hostPerTokenScale, sizePerTokenScale);
 
     std::vector<float> hExpected(goldenSize);
-    std::string expected_path = "../../examples/37_w4a4_matmul/data/expected.dat";
+    std::string expected_path = "../../examples/38_w4a4_matmul/data/expected.dat";
     ReadFile(expected_path, hExpected.data(), goldenSize);
 
     uint64_t fftsAddr{0};
@@ -166,7 +166,7 @@ void Run(Options const &options)
     >;
 
     // --------- Epilogue
-    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2W4A4GmmMSD;
+    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2W4A4Gemm;
     using PerTokenScaleType = Gemm::GemmType<ElementPerTokenScale, LayoutPerTokenScale>;
     using DType = Gemm::GemmType<ElementD, LayoutD>;
 
@@ -178,7 +178,7 @@ void Run(Options const &options)
         Epilogue::Tile::TileBroadcastOneBlk<ArchTag, BroadcastOneBlkType, EpilogueTileShape::ROW>;
     using TileOneBlkColumnBroadcastMul =
         Epilogue::Tile::TileOneBlkColumnBroadcastMul<ArchTag, OneBlkColumnBroadcastMulType, EpilogueTileShape>;
-    using TileCopy = Epilogue::Tile::TileCopyW4A4GmmMSD<ArchTag, CType, PerTokenScaleType, DType>;
+    using TileCopy = Epilogue::Tile::TileCopyW4A4Gemm<ArchTag, CType, PerTokenScaleType, DType>;
     using TileScheduler = Epilogue::Tile::EpilogueHorizontalTileSwizzle;
 
     using BlockEpilogue = Epilogue::Block::BlockEpilogue<

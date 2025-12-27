@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_KERNEL_W4A4_MATMUL_MSD_PER_CHANNEL_HPP
-#define CATLASS_GEMM_KERNEL_W4A4_MATMUL_MSD_PER_CHANNEL_HPP
+#ifndef CATLASS_GEMM_KERNEL_W4A4_MATMUL_PER_CHANNEL_HPP
+#define CATLASS_GEMM_KERNEL_W4A4_MATMUL_PER_CHANNEL_HPP
 
 #include <iostream>
 
@@ -383,4 +383,4 @@ private:
 
 } // namespace Catlass::Gemm::Kernel
 
-#endif // CATLASS_GEMM_KERNEL_W4A4_MATMUL_MSD_PER_CHANNEL_HPP
+#endif // CATLASS_GEMM_KERNEL_W4A4_MATMUL_PER_CHANNEL_HPP

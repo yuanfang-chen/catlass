@@ -32,7 +32,7 @@ template <
     class EpilogueTileSwizzle_
 >
 class BlockEpilogue <
-    EpilogueAtlasA2W4A4GmmMSD,
+    EpilogueAtlasA2W4A4Gemm,
     CType_,
     PerTokenScaleType_,
     DType_,
@@ -42,7 +42,7 @@ class BlockEpilogue <
     EpilogueTileSwizzle_
 > {
 public:
-    using DispatchPolicy = EpilogueAtlasA2W4A4GmmMSD;
+    using DispatchPolicy = EpilogueAtlasA2W4A4Gemm;
     using ArchTag = typename DispatchPolicy::ArchTag;
 
     // Data infos

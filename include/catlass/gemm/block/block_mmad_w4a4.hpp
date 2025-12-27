@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
  
-#ifndef CATLASS_GEMM_BLOCK_BLOCK_MMAD_W4A8_GMM_MSD_PER_CHANNEL_HPP
-#define CATLASS_GEMM_BLOCK_BLOCK_MMAD_W4A8_GMM_MSD_PER_CHANNEL_HPP
+#ifndef CATLASS_GEMM_BLOCK_BLOCK_MMAD_W4A4_HPP
+#define CATLASS_GEMM_BLOCK_BLOCK_MMAD_W4A4_HPP
 
 #include "catlass/catlass.hpp"
 #include "catlass/arch/resource.hpp"
@@ -498,4 +498,4 @@ private:
 
 }  // namespace Catlass::Gemm::Block
 
-#endif  // CATLASS_GEMM_BLOCK_BLOCK_MMAD_W4A8_GMM_MSD_PER_CHANNEL_HPP
+#endif  // CATLASS_GEMM_BLOCK_BLOCK_MMAD_W4A4_HPP

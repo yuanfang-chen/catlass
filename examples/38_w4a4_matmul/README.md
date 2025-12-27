@@ -8,13 +8,13 @@
 
 $$
 
+out = perTokenScale \times x @ weight \times perChannelScale
 
-\text{out} = \left\[
-    (x \times \text{perTokenScale}) @ (\text{weight} \times \text{perChannelScale})
-    \right\] 
 
 $$
-其中`x`是矩阵乘的左矩阵，`weight`是右矩阵。
+
+
+其中`x`是矩阵乘的左矩阵（形如`(m, k)`），`weight`是右矩阵（形如`(k,n)`），`perChannelScale`是一个形如`(n)`的一维向量，`perTokenScale`是一个形如`(m)`的一维向量。
 
 ## 参数说明
 
@@ -22,11 +22,11 @@ $$
 | 参数名 | 描述 | 约束 | 
 | ----- | -------- | ------ | 
 | `m` | 矩阵乘中左矩阵A的行（int4格式）| 须为偶数 | 
-| `n` | 矩阵乘中右矩阵B的列 (int4格式）| 须为偶数 |
+| `n` | 矩阵乘中右矩阵B的列 (int4格式) | 须为偶数 |
 | `k` | 矩阵乘中左矩阵A的列<br>（也即右矩阵的行数） | - | 
 | `deviceId` | 使用的NPU卡ID（默认0） | 在设备NPU有效范围内 | 
 
-- `AscendC::int4b_t`底层处理方式是，在`1Byte`内表示两个`AscendC::int4b_t`类型数据，如以`1Byte`为基本类型视图，则左矩阵形为`(m/2, k)`，右矩阵形为`(k, n/2)`
+- `AscendC::int4b_t`底层处理方式是，在`1Byte`内表示两个`AscendC::int4b_t`类型数据，如以`1Byte`为基本类型视图，则左矩阵形为`(m, k/2)`，右矩阵形为`(k, n/2)`
 - 更多约束详见约束说明
 
 样例涉及的关键模板参数如下:
@@ -51,7 +51,7 @@ $$
 
 ## 代码组织
 ```
-├── 37_w4a4_matmul
+├── 38_w4a4_matmul
 │   ├── CMakeLists.txt # CMake编译文件
 │   ├── gen_data.py
 │   ├── w4a4_matmul.cpp
@@ -70,17 +70,17 @@ $$
 以下是一个完整的shell脚本示例
 ```
 # 编译算子
-bash scripts/build.sh 37_w4a4_matmul
+bash scripts/build.sh 38_w4a4_matmul
 
 # 生成测试数据
-cd examples/37_w4a4_matmul/
+cd examples/38_w4a4_matmul/
 # python gen_data.py <M> <N> <K>
 python gen_data.py 256 512 1024
 cd ../..
 
 # 进行测试
 cd output/bin/
-./37_w4a4_matmul 256 512 1024 0
+./38_w4a4_matmul 256 512 1024 0
 ```
 
 执行结果如下，说明精度比对成功。
@@ -88,13 +88,13 @@ cd output/bin/
 Compare success.
 ```
 --------------
-当前样例默认`LayoutB`采用NZ排布，且为`layout::zN`，如需修改为`layout::nZ`格式，请做调整：
+当前样例右矩阵采用NZ排布(即`LayoutB`为`layout::zN`，详见[`layout.hpp`](../../include/catlass/layout/layout.hpp))，如需修改为`layout::nZ`格式，请对`example/38_w4a4_matmul/w4a4_matmul.cpp`做调整：
 ```diff
 - using LayoutB = layout::zN;
 + using LayoutB = layout::nZ;
 ```
 
-并在生成测试例时将`transB`置1，完整测试过程如下：
+并在生成测试例时补充`transB`参数置1（默认为0），完整测试过程如下：
 ```
 # 算子编译
 bash scripts/build.sh 37_w4a4_matmul --clean 

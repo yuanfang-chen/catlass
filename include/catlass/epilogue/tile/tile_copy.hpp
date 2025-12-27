@@ -124,7 +124,7 @@ template <
     class PerTokenScaleType,
     class DType
 >
-struct TileCopyW4A4GmmMSD {
+struct TileCopyW4A4Gemm {
     using ElementC = typename CType::Element;
     using ElementPerTokenScale = typename PerTokenScaleType::Element;
     using ElementD = typename DType::Element;
