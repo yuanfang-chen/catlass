@@ -12,9 +12,6 @@
 
 import os
 import sys
-import time
-import torch
-import random
 import numpy as np
 
 WORKSPACE = os.getcwd()
@@ -25,7 +22,6 @@ os.environ["ASCEND_SLOG_PRINT_TO_STDOUT"] = "0"
 
 class OpParam:
     def __init__(self) -> None:
-        self.g = 0
         self.m = 0
         self.k = 0
         self.n = 0
@@ -39,67 +35,58 @@ def pack_4bit_to_bytes(data):
     packed = (data[..., 1::2] << 4) | (data[..., ::2] & 0x0F)
     return packed
 
-# golden函数
-def msd_cpu(x, weight, groupList, scale, perTokenScale):
-    g, k, n = weight.shape
-    assert scale.shape[0] == g
-    assert scale.shape[1] == n
-    xSplit = np.split(x, groupList, axis=0)
-    perTokenScaleSplit = np.split(perTokenScale, groupList, axis=0)
-    mmOut = []
+def cpu_golden(x: np.ndarray, weight: np.ndarray, scale: np.ndarray, perTokenScale: np.ndarray):
     atomic = np.float16
-    for i in range(g):
-        xi = xSplit[i].reshape(-1, k).astype(np.int32)
-        mmi = np.matmul(xi.astype(np.float32), weight[i, ...].astype(np.float32)).astype(atomic)
-        mmi = mmi.astype(np.float32) * scale[i].reshape(1, -1)
-        mmi = mmi * perTokenScaleSplit[i]
-        mmOut.append(mmi)
-    golden = np.concatenate(mmOut, axis=0)
-    return golden.astype(np.float32)
+    mm = np.matmul(x.astype(np.float32), weight.astype(np.float32)).astype(atomic)
+    mm = mm.astype(np.float32) * scale
+    mm = mm * perTokenScale
+
+    return mm.astype(np.float32)
 
 def gen_testcase(path: str, param: OpParam) -> None:
-    g, m, k, n = param.g, param.m, param.k, param.n
+    m, k, n = param.m, param.k, param.n
     transA, transB = param.transA, param.transB
 
     assert not transA, "Transposition is not supported for matrices A"
 
     # 原始模型输入
     x = np.random.randint(-8, 8, [m, k]).astype(np.int8)
-    weight = np.random.randint(-8, 8, [g, k, n]).astype(np.int8)
-    scale = np.random.normal(0, 0.01, [g, 1, n]).astype(np.float32)
+    weight = np.random.randint(-8, 8, [k, n]).astype(np.int8)
+    scale = np.random.normal(0, 0.01, [1, n]).astype(np.float32)
     perTokenScale = np.random.normal(0, 0.01, [m, 1]).astype(np.float32)
 
     # cpu计算golden
-    scaleFloat32 = scale.reshape(g, n)
-    golden = msd_cpu(x, weight, [m], scaleFloat32, perTokenScale).reshape(-1, n)
+    scaleFloat32 = scale.reshape(1, n)
+    golden = cpu_golden(x, weight, scale, perTokenScale).reshape(-1, n) 
 
     # 随路转换需要uint64类型的融合scale
     scaleFloat32.dtype = np.uint32
-    scaleUint64 = np.zeros((g, 2 * n), dtype=np.uint32)
+    scaleUint64 = np.zeros((1, 2 * n), dtype=np.uint32)
     scaleUint64[..., ::2] = scaleFloat32
-    scaleUint64.dtype = np.uint64
+    scaleUint64.dtype = np.uint64 # Actually uint64
 
     # 进行Pack压缩
     xInt4 = pack_4bit_to_bytes(x)
     xInt4.dtype = np.int8
 
-    if param.transB:       # trans: layoutB: nZ
+    if transB:       # trans: layoutB: nZ
         assert k % 64 == 0, "k must be divisible by 64"
         assert n % 16 == 0, "n must be divisible by 16"
-        weightInt4 = pack_4bit_to_bytes(weight.transpose(0, 2, 1))
+        weightInt4 = pack_4bit_to_bytes(weight.transpose(1, 0))
         weightInt4.dtype = np.int8
-        weightInt4 = weightInt4.reshape([g, n, -1])
-        weightInt4 = weightInt4.reshape(g, n//16, 16, k//64, 32).transpose(0, 3, 1, 2, 4)
+        weightInt4 = weightInt4.reshape([n, -1])
+        weightInt4 = weightInt4.reshape(n//16, 16, k//64, 32).transpose(2, 0, 1, 3)
     else:                  # no-trans: layoutB: zN
         assert k % 16 == 0, "k must be divisible by 16"
         assert n % 64 == 0, "n must be divisible by 64"
         weightInt4 = pack_4bit_to_bytes(weight)
         weightInt4.dtype = np.int8
-        weightInt4 = weightInt4.reshape([g, k, -1])
-        # ND->NZ k需要整除16 n需要整除64 否则需要补充padding逻辑
-        weightInt4 = weightInt4.reshape(g, k//16, 16, n//64, 32).transpose(0, 3, 1, 2, 4)
+        weightInt4 = weightInt4.reshape([k, -1])
+        weightInt4 = weightInt4.reshape(k//16, 16, n//64, 32).transpose(2, 0, 1, 3)
     
-    weightInt4 = weightInt4.reshape(g, k, -1)
+    weightInt4 = weightInt4.reshape(k, -1)
+    scaleUint64 = scaleUint64.squeeze()
+    perTokenScale = perTokenScale.squeeze()
 
     # 存储输入输出和golden
     xInt4.tofile(os.path.join(path, "inputA.dat"))
@@ -117,7 +104,6 @@ if __name__ == "__main__":
     current_dir = os.path.dirname(os.path.abspath(__file__))
 
     param = OpParam()
-    param.g = 1
     param.m = int(sys.argv[1])
     param.n = int(sys.argv[2])
     param.k = int(sys.argv[3])
