@@ -122,10 +122,6 @@ public:
         size_t ubOffset1 = ubDOffset + TileShape::COUNT * sizeof(ElementD);           // for `ubCFp32` & `ubDFp32` 
         size_t ubOffset2 = ubOffset1 + TileShape::COUNT  * sizeof(float);             // for `ubPerTokenScaleBrcb`  
         // for `ubPerTokenScaleBrcb`
-        // size_t ubOffset3 = ubOffset2 + TileShape::COUNT / 2 * sizeof(float);
-        // size_t ubOffset4 = ubOffset3 + TileShape::COUNT / 2 * sizeof(float);
-        // AscendC::printf("TileShape:(%d, %d, %d)[r,c,cnt]\n", TileShape::ROW, TileShape::COLUMN, TileShape::COUNT);
-        // new shape
 
         // Load from GM
         ubC = resource.ubBuf.template GetBufferByByte<ElementC>(ubCOffset);
@@ -195,10 +191,7 @@ public:
 
             LayoutC layoutUbC{actualTileShape, ubTileStride};
 
-            // actually compute tile shape and nums in vector calculation 
-            // auto calcTileShape = MatrixCoord{actualTileShape.row(), TileShape::COLUMN};
             auto calcNum = actualTileShape.row() * TileShape::COLUMN;
-            // auto calcNum = calcTileShape.row() * calcTileShape.column();
             
             AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventID);
             copyGmToUbC(ubC, gmTileC, layoutUbC, layoutGmTileC);
@@ -219,9 +212,6 @@ public:
             AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventID);
             AscendC::Cast(/*float*/ ubCFp32, /*half*/ ubC, AscendC::RoundMode::CAST_NONE, calcNum);
             AscendC::PipeBarrier<PIPE_V>();
-
-            // tileRowBroadcastAdd(ubAddBiasRes, ubCFp32, ubBias, calcTileShape);
-            // AscendC::PipeBarrier<PIPE_V>();
 
             tileBroadcastOneBlk(ubPerTokenScaleBrcb, ubPerTokenScale);
             AscendC::PipeBarrier<PIPE_V>();
