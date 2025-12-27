@@ -1,7 +1,7 @@
 # CATLASS GMM_single_splitK_Matmul
 
-## ## 样例实现
-CATLASS [GMM_single_splitK_Matmul样例](../../../examples/34_single_core_splitk_matmul/README.md)算子是基于CATLASS Gemm Api实现的亲和昇腾AtlasA2硬件的GMM算子,针对大尺寸矩阵计算场景优化设计，关键算子件包括以下几部分:
+## 样例实现
+CATLASS [GMM_single_splitK_Matmul样例](../../../examples/34_single_core_splitk_matmul/README.md)算子是基于CATLASS Gemm Api实现的亲和昇腾AtlasA2硬件的GMM算子，针对大尺寸矩阵计算场景优化设计，关键算子件包括以下几部分:
  - **Example组装**：[single_core_splitk.cpp](../../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)
  - **Kernel实现**：
    - 主Kernel文件：[single_core_slicek_matmul.hpp](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp)
@@ -134,7 +134,7 @@ graph LR
  
  - [初始化`GlobalTensor`](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp#270): `gmA`, `gmB`, `gmC`
  - 初始化[`BlockScheduler`](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp#260)和[`BlockMmad`](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp#300)对象
- - 获取当前AIC序号`coreIdx`、AIC总数`coreNum`(在[`Swizzle`策略](../../../include/catlass/gemm/block/block_swizzle.hpp)内)以及所需的[`coreLoops`](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp#262)
+ - 获取当前AIC序号`coreIdx`、AIC总数`coreNum`（在[`Swizzle`策略](../../../include/catlass/gemm/block/block_swizzle.hpp)内）以及所需的[`coreLoops`](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp#262)
  - 进入主循环（循环次`coreLoops`）
    - 计算当前A，B矩阵读入的偏移量[`gmOffsetA`](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp#333), [`gmOffsetB`](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp#334)以及下一块的偏移量[`gmOffsetNextA`](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp#341), [`gmOffsetNextB`](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp#342)(如果开DoubleBuffer)
    > 注意：优化算法下左矩阵重载，因此`gmOffsetNextA`实际不会“启用”

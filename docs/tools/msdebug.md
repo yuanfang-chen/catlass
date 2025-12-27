@@ -56,7 +56,7 @@ Current executable set to '/home/catlass/output/bin/00_basic_matmul' (aarch64).
 
 #### 设置断点和程序执行
 
-通过命令`b basic_matmul.cpp:45`和`b basic_matmul.cpp:90`(在[`00_basic_matmul.cpp`](../../examples/00_basic_matmul/basic_matmul.cpp)中90~101行为类型别名定义，非运行时机器代码)设置两个断点，再用`breakpoint list`查看已有断点。
+通过命令`b basic_matmul.cpp:45`和`b basic_matmul.cpp:90`（在[`00_basic_matmul.cpp`](../../examples/00_basic_matmul/basic_matmul.cpp)中90~101行为类型别名定义，非运行时机器代码）设置两个断点，再用`breakpoint list`查看已有断点。
 
 ```bash
 (msdebug) b basic_matmul.cpp:45
