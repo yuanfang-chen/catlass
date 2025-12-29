@@ -15,8 +15,10 @@
 #include "catlass/arch/resource.hpp"
 #include "catlass/epilogue/dispatch_policy.hpp"
 #include "catlass/gemm_coord.hpp"
+#include "catlass/gemm/gemm_type.hpp"
 #include "catlass/matrix_coord.hpp"
 #include "catlass/layout/layout.hpp"
+#include "catlass/detail/callback.hpp"
 
 namespace Catlass::Epilogue::Block {
 
@@ -156,6 +158,169 @@ public:
         AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(EVENT_ID0);
         AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(EVENT_ID0);
         tileEpilogue(ubD, ubC, ubX);
+        AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(EVENT_ID0);
+        AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
+
+        // Copy the data of D
+        AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
+        copyUbToGmD(gmSubblockD, ubD, layoutSubblockD, layoutComputeInUb);
+        AscendC::SetFlag<AscendC::HardEvent::MTE3_V>(EVENT_ID0);
+    }
+
+private:
+    Params params;
+
+    AscendC::LocalTensor<ElementC> ubC;
+    AscendC::LocalTensor<ElementX> ubX;
+    AscendC::LocalTensor<ElementD> ubD;
+
+    TileElemWiseEpilogue tileEpilogue;
+    CopyGmToUbC copyGmToUbC;
+    CopyGmToUbX copyGmToUbX;
+    CopyUbToGmD copyUbToGmD;
+};
+
+template <
+    class LayoutC_,
+    class LayoutX_,
+    class LayoutD_,
+    class TileElemWiseEpilogue_,
+    class TileCopy_
+>
+class BlockEpilogue <
+    EpilogueAtlasA2ElemWiseOneSource,
+    Gemm::GemmType<bfloat16_t, LayoutC_>,
+    Gemm::GemmType<float, LayoutX_>,
+    Gemm::GemmType<float, LayoutD_>,
+    TileElemWiseEpilogue_,
+    TileCopy_
+> {
+public:
+    // Type aliases
+    using DispatchPolicy = EpilogueAtlasA2ElemWiseOneSource;
+    using ArchTag = typename DispatchPolicy::ArchTag;
+    using ElementC = bfloat16_t;
+    using LayoutC = LayoutC_;
+    using ElementX = float;
+    using LayoutX = LayoutX_;
+    using ElementD = float;
+    using LayoutD = LayoutD_;
+    using TileElemWiseEpilogue = TileElemWiseEpilogue_;
+    using CopyGmToUbC = typename TileCopy_::CopyGmToUbC;
+    using CopyGmToUbX = typename TileCopy_::CopyGmToUbX;
+    using CopyUbToGmD = typename TileCopy_::CopyUbToGmD;
+
+    static constexpr uint32_t COMPUTE_LENGTH = TileElemWiseEpilogue::COMPUTE_LENGTH;
+    static constexpr uint32_t OPERANDS_NUM = DispatchPolicy::OPERANDS_NUM;
+
+    using ElementCompute = ElementD;
+
+    // Check the layout type of C, X and D
+    static_assert(std::is_same_v<LayoutC, layout::RowMajor> && std::is_same_v<LayoutX, layout::RowMajor> &&
+        std::is_same_v<LayoutD, layout::RowMajor>, "Layout type of C, X and D must be RowMajor");
+    using LayoutComputeInUb = layout::RowMajor;
+
+    // Check if ArchTag is matched
+    static_assert(std::is_same_v<typename TileElemWiseEpilogue::ArchTag, ArchTag>, "Tile epilogue's ArchTag mismatch");
+    // Check if compute length is valid
+    static_assert(COMPUTE_LENGTH * (OPERANDS_NUM - 1) * sizeof(ElementCompute) + COMPUTE_LENGTH * sizeof(ElementC)
+                <= ArchTag::UB_SIZE, "UB out of bounds");
+
+    // Epilogue params definition
+    struct Params {
+        GM_ADDR ptrX;
+        LayoutX layoutX;
+        GM_ADDR ptrD;
+        LayoutD layoutD;
+
+        CATLASS_HOST_DEVICE
+        Params() {}
+
+        CATLASS_HOST_DEVICE
+        Params(GM_ADDR ptrX_, LayoutX const &layoutX_, GM_ADDR ptrD_, LayoutD const &layoutD_)
+            : ptrX(ptrX_), layoutX(layoutX_), ptrD(ptrD_), layoutD(layoutD_) {}
+    };
+
+    CATLASS_DEVICE
+    BlockEpilogue(Arch::Resource<ArchTag> &resource, Params const &params) : params(params)
+    {
+        ubC = resource.ubBuf.template GetBufferByByte<ElementC>(0);
+        ubX = resource.ubBuf.template GetBufferByByte<ElementX>(COMPUTE_LENGTH * sizeof(ElementC));
+        ubD = resource.ubBuf.template GetBufferByByte<ElementD>(
+            COMPUTE_LENGTH * sizeof(ElementC) + COMPUTE_LENGTH * sizeof(ElementX));
+
+        AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(EVENT_ID0);
+        AscendC::SetFlag<AscendC::HardEvent::MTE3_V>(EVENT_ID0);
+    }
+
+    CATLASS_DEVICE
+    ~BlockEpilogue()
+    {
+        AscendC::WaitFlag<AscendC::HardEvent::V_MTE2>(EVENT_ID0);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(EVENT_ID0);
+    }
+
+    CATLASS_DEVICE
+    void operator() (
+        GemmCoord const &blockShapeMNK,
+        GemmCoord const &blockCoordMNK,
+        GemmCoord const &actualBlockShapeMNK,
+        AscendC::GlobalTensor<ElementC> const &gmBlockC,
+        LayoutX const &layoutBlockC
+    )
+    {
+        if (actualBlockShapeMNK.k() == 0) {
+            return;
+        }
+
+        // Calculate the offset of the current block
+        MatrixCoord blockShape = blockShapeMNK.GetCoordMN();
+        MatrixCoord blockCoord = blockCoordMNK.GetCoordMN();
+        MatrixCoord actualBlockShape = actualBlockShapeMNK.GetCoordMN();
+        MatrixCoord blockOffset = blockCoord * blockShape;
+
+        // Calculate the offset and the shape of the current subblock
+        MatrixCoord subblockShape{
+            CeilDiv(actualBlockShape.row(), static_cast<uint32_t>(AscendC::GetSubBlockNum())),
+            actualBlockShape.column()
+        };
+        MatrixCoord subblockCoord{ AscendC::GetSubBlockIdx(), 0 };
+        MatrixCoord actualSubblockShape = MatrixCoord::Min(
+            subblockShape, actualBlockShape - subblockCoord * subblockShape);
+        MatrixCoord subblockOffset = subblockCoord * subblockShape;
+
+        // Get the data and layout of C
+        auto gmSubblockC = gmBlockC[layoutBlockC.GetOffset(subblockOffset)];
+        auto layoutSubblockC = layoutBlockC.GetTileLayout(actualSubblockShape);
+
+        // Get the data and layout of X
+        AscendC::GlobalTensor<ElementX> gmX;
+        gmX.SetGlobalBuffer(reinterpret_cast<__gm__ ElementX *>(params.ptrX));
+        auto gmSubblockX = gmX[params.layoutX.GetOffset(blockOffset + subblockOffset)];
+        auto layoutSubblockX = params.layoutX.GetTileLayout(actualSubblockShape);
+
+        // Get the data and layout of D
+        AscendC::GlobalTensor<ElementD> gmD;
+        gmD.SetGlobalBuffer(reinterpret_cast<__gm__ ElementD *>(params.ptrD));
+        auto gmSubblockD = gmD[params.layoutD.GetOffset(blockOffset + subblockOffset)];
+        auto layoutSubblockD = params.layoutD.GetTileLayout(actualSubblockShape);
+
+        // Get the layout on UB
+        //ElementCompute = fp32, 8 align; ElementC = bf16, 16 align; use 16 align to unify
+        auto layoutComputeInUb = LayoutComputeInUb::template MakeLayoutInUb<ElementC>(actualSubblockShape);
+
+        // Copy the data of C and X
+        AscendC::WaitFlag<AscendC::HardEvent::V_MTE2>(EVENT_ID0);
+        copyGmToUbC(ubC, gmSubblockC, layoutComputeInUb, layoutSubblockC);
+        copyGmToUbX(ubX, gmSubblockX, layoutComputeInUb, layoutSubblockX);
+        AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(EVENT_ID0);
+
+        // Perform epilogue calculation
+        AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(EVENT_ID0);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(EVENT_ID0);
+        AscendC::Cast(ubD, ubC, AscendC::RoundMode::CAST_NONE, COMPUTE_LENGTH); // bf16 to fp32 must use CAST_NONE
+        AscendC::PipeBarrier<PIPE_V>();
+        tileEpilogue(ubD, ubD, ubX);
         AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(EVENT_ID0);
         AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
 
