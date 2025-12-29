@@ -139,7 +139,7 @@ public:
 
         uint32_t startCoreIdx = 0;
         for (uint32_t groupIdx = 0; groupIdx < params.problemCount; ++groupIdx) {
-#ifdef USE_SEGMENTED_GROUP_LIST
+#ifdef CATLASS_EXPERIMENTAL_GROUPLIST_SEGMENTED
             uint32_t currentM = groupList.GetValue(groupIdx);
 #else
             uint32_t currentM = (groupIdx == 0) ? groupList.GetValue(groupIdx) :

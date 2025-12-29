@@ -18,29 +18,12 @@ example使用
 - 执行算子
 ```
 # 编译指定用例
-
-## 编译方式
-
-### 默认编译
-```bash
-# 编译指定用例（使用前缀和格式的groupList，每个元素表示第i个group时Mi的累和）
 bash scripts/build.sh 02_grouped_matmul_slice_m
-```
-
-### 分段式编译
-```bash
-# 编译指定用例（使用分段式格式的groupList，每个元素直接表示切分后的Mi）
-bash scripts/build.sh -DUSE_SEGMENTED_GROUP_LIST=ON 02_grouped_matmul_slice_m
-```
-
-## 执行算子
-```bash
 cd output/bin
 # 可执行文件名|group数量|矩阵m轴|n轴|k轴|Device ID
 # Device ID可选，默认为0
 ./02_grouped_matmul_slice_m 128 512 1024 2048 0
 ```
-
 执行结果如下，说明精度比对成功。
 ```
 Compare success.

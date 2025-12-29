@@ -13,7 +13,7 @@ catlass_example_add_executable(02_grouped_matmul_slice_m cube grouped_matmul_sli
 target_compile_definitions(02_grouped_matmul_slice_m PRIVATE L2_CACHE_HINT)
 
 # Option to use segmented group list format instead of prefix-sum format
-option(USE_SEGMENTED_GROUP_LIST "Use segmented group list format instead of prefix-sum format" OFF)
-if(USE_SEGMENTED_GROUP_LIST)
-    target_compile_definitions(02_grouped_matmul_slice_m PRIVATE USE_SEGMENTED_GROUP_LIST)
+option(CATLASS_EXPERIMENTAL_GROUPLIST_SEGMENTED "Use segmented group list format instead of prefix-sum format" OFF)
+if(CATLASS_EXPERIMENTAL_GROUPLIST_SEGMENTED)
+    target_compile_definitions(02_grouped_matmul_slice_m PRIVATE CATLASS_EXPERIMENTAL_GROUPLIST_SEGMENTED)
 endif()
