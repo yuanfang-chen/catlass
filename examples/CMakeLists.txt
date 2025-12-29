@@ -23,9 +23,6 @@ if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
     )
 endif()
 
-determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
-message("NPU MODEL: ${NPU_MODEL}")
-
 # common compile options
 add_compile_options(
     $<$<COMPILE_LANGUAGE:ASCEND>:-Wno-macro-redefined>
@@ -42,13 +39,23 @@ add_link_options($<$<COMPILE_LANGUAGE:ASCEND>:-Wno-unused-command-line-argument>
 if(DEFINED ENABLE_PRINT AND ENABLE_PRINT)
     add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-print>)
 endif()
+if(NOT DEFINED NPU_MODEL OR NPU_MODEL STREQUAL "")
+    determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
+    if(NPU_MODEL STREQUAL "")
+        message(FATAL_ERROR "Failed to determine NPU_MODEL. Please set NPU_MODEL manually by -DNPU_MODEL=Ascendxxxyy.")
+        return()
+    endif()
+endif()
+message("NPU MODEL: ${NPU_MODEL}")
+
+if(DEFINED ENABLE_SIMULATOR AND ENABLE_SIMULATOR)
+    message("To run examples in simulator mode, execute the following commands in your terminal:")
+    message("export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib:\$LD_LIBRARY_PATH")
+    message("export LD_PRELOAD=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libruntime_camodel.so:${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libnpu_drv_camodel.so")
+endif()
 
 macro(catlass_example_add_executable NAME OPTYPE)
     set(EXAMPLE_DESTINATION bin)
-
-    if(DEFINED ENABLE_SIMULATOR AND ENABLE_SIMULATOR)
-        message(STATUS "Please run 'export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib:\$LD_LIBRARY_PATH' in your terminal before executing examples.")
-    endif()
 
     add_executable(${NAME} ${ARGN})
     if(${OPTYPE} STREQUAL "cube" OR ${OPTYPE} STREQUAL "vec")
@@ -121,6 +128,8 @@ foreach(EXAMPLE
     32_w4a8_matmul
     33_basic_conv2d
     34_single_core_splitk_matmul
+    37_streamk_matmul
+    38_w4a4_matmul
     102_dynamic_optimized_matmul
 )
     add_subdirectory(${EXAMPLE})
