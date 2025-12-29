@@ -1,7 +1,7 @@
 # BigMatmul Example Readme
 ## 代码组织
 ```
-├── 39_big_matmul
+├── 39_big_matmul_tla
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
 │   └── big_matmul_tla.cpp # 主文件
@@ -13,11 +13,11 @@
 - 执行算子
 ```
 # 编译指定用例
-bash scripts/build.sh 39_big_matmul
+bash scripts/build.sh 39_big_matmul_tla
 cd output/bin
 # 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
 # Device ID可选，默认为0
-./39_big_matmul 256 512 1024 0
+./39_big_matmul_tla 256 512 1024 0
 ```
 执行结果如下，说明精度比对成功。
 ```
