@@ -9,4 +9,4 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set_source_files_properties(big_matmul.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(38_big_matmul cube big_matmul.cpp)
+catlass_example_add_executable(39_big_matmul cube big_matmul.cpp)

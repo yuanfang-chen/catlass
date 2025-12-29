@@ -86,8 +86,8 @@ struct BlockSchedulerL2MisplaceCore {
     CATLASS_DEVICE
     void InitL2TileTail()
     {
-        uint32_t mConflict = INT64_MAX;
-        uint32_t nConflict = INT64_MAX;
+        uint32_t mConflict = INT32_MAX;
+        uint32_t nConflict = INT32_MAX;
         uint32_t l1M = tileMN.row();
         uint32_t l1N = tileMN.column();
 
