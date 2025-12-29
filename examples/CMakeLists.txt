@@ -130,7 +130,7 @@ foreach(EXAMPLE
     34_single_core_splitk_matmul
     37_streamk_matmul
     38_w4a4_matmul
-    39_big_matmul
+    39_big_matmul_tla
     102_dynamic_optimized_matmul
 )
     add_subdirectory(${EXAMPLE})
