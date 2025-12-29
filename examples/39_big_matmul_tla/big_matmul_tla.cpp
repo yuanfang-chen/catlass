@@ -105,7 +105,7 @@ static void Run(const Options &options)
     using BlockEpilogue = void;
 
     using BlockScheduler = typename Gemm::Block::BlockSchedulerL2MisplaceCore<
-        tla::detail::isRowMajor<LayoutA>::value, tla::detail::isRowMajor<LayoutB>::value>;
+        tla::detail::isRowMajor<LayoutTagA>::value, tla::detail::isRowMajor<LayoutTagB>::value>;
 
     // kernel level
     using MatmulKernel = Gemm::Kernel::BasicMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler>;
