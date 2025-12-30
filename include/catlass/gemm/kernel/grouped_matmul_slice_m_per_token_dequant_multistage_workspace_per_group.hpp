@@ -43,8 +43,10 @@ public:
     using ElementAccumulator = typename BlockMmad::ElementAccumulator;
 
     using BlockEpilogue = BlockEpilogue_;
-    using ElementScale = typename BlockEpilogue::ElementScale;
-    using LayoutScale = typename BlockEpilogue::LayoutScale;
+    // using ElementScale = typename BlockEpilogue::ElementScale;
+    // using LayoutScale = typename BlockEpilogue::LayoutScale;
+    using ElementScale = uint64_t;
+    using LayoutScale = typename layout::VectorLayout;
     using ElementPerTokenScale = typename BlockEpilogue::ElementPerTokenScale;
     using LayoutPerTokenScale = typename BlockEpilogue::LayoutPerTokenScale;
     using ElementD = typename BlockEpilogue::ElementD;
@@ -181,6 +183,8 @@ public:
         gmA.SetGlobalBuffer(params.ptrA);
         AscendC::GlobalTensor<ElementGroupList> groupList;
         groupList.SetGlobalBuffer(params.ptrGroupList);
+        AscendC::GlobalTensor<ElementScale> gmScale;
+        gmScale.SetGlobalBuffer(params.ptrScale);
 
         uint32_t coreIdx = AscendC::GetBlockIdx();
         uint32_t coreNum = AscendC::GetBlockNum();
@@ -236,7 +240,7 @@ public:
                     MatrixCoord offsetA{blockCoord.m() * L1TileShape::M, loopK * quantGroupSize};
                     MatrixCoord offsetB{loopK * quantGroupSize, blockCoord.n() * L1TileShape::N};
                     MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
-                    MatrixCoord offsetScale{blockCoord.n() * L1TileShape::N};
+                    layout::VecotrLayout::TensorCoord offsetScale{blockCoord.n() * L1TileShape::N};
                     int64_t gmOffsetA = layoutA.GetOffset(offsetA);
                     int64_t gmOffsetB = layoutB.GetOffset(offsetB);
                     int64_t gmOffsetC = layoutC.GetOffset(offsetC);
@@ -248,7 +252,7 @@ public:
                             gmA[gmGroupOffsetA + gmOffsetA], layoutA,
                             gmB[gmOffsetB], layoutB,
                             gmC[gmOffsetC], layoutC,
-                            params.ptrScale[gmGroupOffsetScale + gmOffsetScale], layoutScale,
+                            gmScale[gmGroupOffsetScale + gmOffsetScale], layoutScale,
                             actualBlockShape,
                             callbackBeforeFixpipe, callbackAfterFixpipe
                         );
@@ -258,7 +262,7 @@ public:
                             gmA[gmGroupOffsetA + gmOffsetA], layoutA,
                             gmB[gmOffsetB], layoutB,
                             gmC[gmOffsetC], layoutC,
-                            params.ptrScale[gmGroupOffsetScale + gmOffsetScale], layoutScale,
+                            gmScale[gmGroupOffsetScale + gmOffsetScale], layoutScale,
                             actualBlockShape
                         );
                         callbackAfterFixpipe();
@@ -316,11 +320,13 @@ public:
                 (groupList.GetValue(groupIdx) - groupList.GetValue(groupIdx - 1));
             GemmCoord inGroupProblemShape{currentM, params.problemShape.n(), params.problemShape.k()};
 
+            LayoutScale layoutScale = params.layoutScale;
             LayoutPerTokenScale layoutPerTokenScale =
                 params.layoutPerTokenScale.GetTileLayout(inGroupProblemShape.template GetCoordByAxis<0>());
             LayoutD layoutD = params.layoutD.GetTileLayout(inGroupProblemShape.GetCoordMN());
 
             EpilogueParams epilogueParams{
+                params.ptrScale, layoutScale,
                 params.ptrPerTokenScale + gmGroupOffsetPerTokenScale, layoutPerTokenScale,
                 params.ptrD + gmGroupOffsetD, layoutD
             };

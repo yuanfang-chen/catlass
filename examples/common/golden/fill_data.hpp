@@ -99,7 +99,6 @@ std::vector<T> GenerateAveGroupList(uint32_t m, uint32_t problemCount)
     int perGroup = m / problemCount;
     for (int i = 0; i < problemCount; ++i) {
         groupList[i] = perGroup * (i + 1);
-        std::cout << "i " << i << " groupList " << groupList[i] << std::endl; 
     }
 
     return groupList;

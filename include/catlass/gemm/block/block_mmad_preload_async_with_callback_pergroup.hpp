@@ -36,7 +36,6 @@ template <
     class AType_,
     class BType_,
     class CType_,
-    class ScaleType_,
     class BiasType_,
     class TileCopy_,
     class TileMmad_
@@ -56,7 +55,6 @@ struct BlockMmad <
     AType_,
     BType_,
     CType_,
-    ScaleType_,
     BiasType_,
     TileCopy_,
     TileMmad_
@@ -81,8 +79,10 @@ public:
     using LayoutB = typename BType_::Layout;
     using ElementC = typename CType_::Element;
     using LayoutC = typename CType_::Layout;
-    using ElementScale = typename ScaleType_::Element;
-    using LayoutScale = typename ScaleType_::Layout;
+    // using ElementScale = typename ScaleType_::Element;
+    // using LayoutScale = typename ScaleType_::Layout;
+    using ElementScale = uint64_t;
+    using LayoutScale = typename layout::VectorLayout;
     using TileMmad = TileMmad_;
     using CopyGmToL1A = typename TileCopy_::CopyGmToL1A;
     using CopyGmToL1B = typename TileCopy_::CopyGmToL1B;
@@ -104,6 +104,9 @@ public:
     using L1AAlignHelper = Gemm::helper::L1AlignHelper<ElementA, LayoutA>;
     using L1BAlignHelper = Gemm::helper::L1AlignHelper<ElementB, LayoutB>;
 
+    static constexpr float INT4_DATA_TYPE_SIZE = 0.5;
+    static constexpr float ELEMENTA_DATA_TYPE_SIZE = INT4_DATA_TYPE_SIZE;
+    static constexpr float ELEMENTB_DATA_TYPE_SIZE = INT4_DATA_TYPE_SIZE;
     static constexpr uint32_t PRELOAD_STAGES = DispatchPolicy::PRELOAD_STAGES;
     static constexpr uint32_t L1_STAGES = DispatchPolicy::L1_STAGES;
     static constexpr uint32_t L0A_STAGES = DispatchPolicy::L0A_STAGES;
@@ -113,13 +116,15 @@ public:
     static constexpr bool ENABLE_UNIT_FLAG = DispatchPolicy::ENABLE_UNIT_FLAG;
     static constexpr bool ENABLE_SHUFFLE_K = DispatchPolicy::ENABLE_SHUFFLE_K;
 
+    static_assert(std::is_same_v<ElementA, AscendC::int4b_t>, "ElementA must int4!");
+    static_assert(std::is_same_v<ElementB, AscendC::int4b_t>, "ElementB must int4!");
     // L1 tile size
-    static constexpr uint32_t L1A_TILE_SIZE = L1TileShape::M * L1TileShape::K * sizeof(ElementA);
-    static constexpr uint32_t L1B_TILE_SIZE = L1TileShape::N * L1TileShape::K * sizeof(ElementB);
+    static constexpr uint32_t L1A_TILE_SIZE = L1TileShape::M * L1TileShape::K * ELEMENTA_DATA_TYPE_SIZE;
+    static constexpr uint32_t L1B_TILE_SIZE = L1TileShape::N * L1TileShape::K * ELEMENTB_DATA_TYPE_SIZE;
     static constexpr uint32_t L1SCALE_TILE_SIZE = L1TileShape::N * sizeof(ElementScale);
     // L0 tile size
-    static constexpr uint32_t L0A_TILE_SIZE = L0TileShape::M * L0TileShape::K * sizeof(ElementA);
-    static constexpr uint32_t L0B_TILE_SIZE = L0TileShape::K * L0TileShape::N * sizeof(ElementB);
+    static constexpr uint32_t L0A_TILE_SIZE = L0TileShape::M * L0TileShape::K * ELEMENTA_DATA_TYPE_SIZE;
+    static constexpr uint32_t L0B_TILE_SIZE = L0TileShape::K * L0TileShape::N * ELEMENTB_DATA_TYPE_SIZE;
     static constexpr uint32_t L0C_TILE_SIZE = L0TileShape::M * L0TileShape::N * sizeof(ElementAccumulator);
     static constexpr uint32_t FPSCALE_TILE_SIZE = L0TileShape::N * sizeof(ElementScale);
 
@@ -142,7 +147,6 @@ public:
 
     static constexpr auto L1A_LAYOUT = LayoutAInL1::template MakeLayout<ElementA>(L1TileShape::M, L1TileShape::K);
     static constexpr auto L1B_LAYOUT = LayoutBInL1::template MakeLayout<ElementB>(L1TileShape::K, L1TileShape::N);
-    static constexpr auto L1SCALE_LAYOUT = LayoutScaleInL1::template MakeLayout<ElementScale>(L1TileShape::N);
 
     CATLASS_DEVICE
     BlockMmad(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
@@ -173,6 +177,7 @@ public:
         }
         for (uint32_t i = 0; i < L0C_STAGES; ++i) {
             AscendC::WaitFlag<AscendC::HardEvent::FIX_MTE2>(l1ScaleEventList[i]);
+        }
     }
 
     CATLASS_DEVICE
@@ -235,14 +240,13 @@ public:
             l1TileMmadParams.isKLoopLast = (kLoopIdx == kTileCount - 1);
             if (kLoopIdx == 0) {
                 l1TileMmadParams.gmBlockScale = gmBlockScale;
-                l1TileMmadParams.layoutScaleInGm = layoutScale.GetTileLayout(actualShape.n());
+                auto scaleTileShape = actualShape.template GetCoordByAxis<1>();
+                l1TileMmadParams.layoutScaleInGm = layoutScale.GetTileLayout(scaleTileShape);
             }
             if (kLoopIdx == kTileCount - 1) {
-                // l1TileMmadParams.gmBlockC = gmBlockC;
-                // l1TileMmadParams.layoutCInGm = layoutC.GetTileLayout(actualShape.GetCoordMN());
                 uint32_t tmpN = actualShape.n() >= L0TileShape::N ? L0TileShape::N : actualShape.n();
-                l1TileMmadParams.layoutCInGm = layoutC.GetTileLayout(actualShape.m(), tmpN);
-                for (uint32_t l0CIdx = 0; l0CIdx < LOC_STAGES; l0CIdx++) {
+                l1TileMmadParams.layoutCInGm = layoutC.GetTileLayout(MakeCoord(actualShape.m(), tmpN));
+                for (uint32_t l0CIdx = 0; l0CIdx < L0C_STAGES; l0CIdx++) {
                     auto l0COffset = MakeCoord((uint32_t)0, l0CIdx) * MakeCoord((uint32_t)L0TileShape::M, tmpN);
                     l1TileMmadParams.gmBlockC[l0CIdx] = gmBlockC[l1TileMmadParams.layoutCInGm.GetOffset(l0COffset)];
                 }              
@@ -281,7 +285,7 @@ private:
         AscendC::GlobalTensor<ElementC> gmBlockC[L0C_STAGES];
         AscendC::GlobalTensor<ElementScale> gmBlockScale;
         LayoutC layoutCInGm;
-        LayoutC layoutScaleInGm;
+        LayoutScale layoutScaleInGm;
         Callback callbackBeforeFixpipe;
         Callback callbackAfterFixpipe;
 
@@ -350,12 +354,13 @@ private:
     void L1TileMmad(L1TileMmadParams const &params)
     {
         // Load matrix sacle tile from GM to L1
+        auto layoutScaleInL1 = layout::VectorLayout(L1TileShape::N);
         if (params.isKLoopFirst) {
-            for (uint i = 0; i < L0C_STAGES; i++) {
+            for (uint32_t i = 0; i < L0C_STAGES; i++) {
                 AscendC::WaitFlag<AscendC::HardEvent::FIX_MTE2>(l1ScaleEventList[i]);
             }
-            copyGmToL1Scale(l1ScaleTensor, params.gmBlockScale, L1SCALE_LAYOUT, params.layoutScaleInGm);
-            for (uint i = 0; i < L0C_STAGES; i++) {
+            copyGmToL1Scale(l1ScaleTensor, params.gmBlockScale, layoutScaleInL1, params.layoutScaleInGm);
+            for (uint32_t i = 0; i < L0C_STAGES; i++) {
                 AscendC::SetFlag<AscendC::HardEvent::MTE2_FIX>(l1ScaleEventList[i]);
             }
         }
@@ -450,12 +455,12 @@ private:
                         if (nPartIdx == 0)
                             params.callbackBeforeFixpipe();
 
-                        auto layoutScaleInFP = LayoutScaleInFP::template MakeLayout<ElementScale>(nPartActual);
-                        auto l1ScaleOffset = nPartIdx * L0TileShape::N;
-                        auto l1ScaleTile = l1ScaleTensor[L1SCALE_LAYOUT.GetOffset(l1ScaleOffset)];
+                        auto layoutScaleInFP = layout::VectorLayout(nPartActual);
+                        auto l1ScaleOffset = layout::VectorLayout::TensorCoord(nPartIdx * L0TileShape::N);
+                        auto l1ScaleTile = l1ScaleTensor[layoutScaleInL1.GetOffset(l1ScaleOffset)];
                         
                         AscendC::WaitFlag<AscendC::HardEvent::MTE2_FIX>(l1ScaleEventList[l0CListId]);
-                        copyL1ToFP(FPScaleTensor, l1ScaleTile, layoutScaleInFP, L1SCALE_LAYOUT);
+                        copyL1ToFP(FPScaleTensor, l1ScaleTile, layoutScaleInFP, layoutScaleInL1);
 
                         if constexpr (!ENABLE_UNIT_FLAG) {
                             AscendC::SetFlag<AscendC::HardEvent::M_FIX>(l0CEventList[l0CListId]);

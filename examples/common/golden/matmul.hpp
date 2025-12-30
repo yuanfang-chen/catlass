@@ -292,6 +292,7 @@ void ComputeGroupedMatmulPerTokenDequantAdd(
     uint32_t quantGroupSize = problemShape.k() / quantGroupNum;
     for (uint32_t inGroupId = 0; inGroupId < problemCount; ++inGroupId) {
         for (uint32_t i = startRow; i < groupList[inGroupId]; ++i) {
+            size_t quantGroupOffsetScale = 0;
             for (uint32_t j = 0; j < problemShape.n(); ++j) {
                 size_t offsetGolden = layoutGolden.GetOffset(MakeCoord(i, j));
                 int32_t accumulator = 0;
@@ -303,13 +304,14 @@ void ComputeGroupedMatmulPerTokenDequantAdd(
                         size_t offsetB = groupOffsetB + layoutB.GetOffset(MakeCoord(k + kOffset, j));
                         accumulatorQuant += static_cast<int32_t>(dataA[offsetA]) * static_cast<int32_t>(dataB[offsetB]);
                     }
-                    accumulator += accumulatorQuant * dataScale[groupOffsetScale + j];
-                    groupOffsetScale += static_cast<size_t>(problemShape.n());
+                    quantGroupOffsetScale = static_cast<size_t>(problemShape.n()) * quantGroupId;
+                    accumulator += accumulatorQuant * dataScale[groupOffsetScale + quantGroupOffsetScale + j];
                 } 
                 dataGolden[offsetGolden] = static_cast<float>(accumulator) *
                     static_cast<float>(dataPerTokenScale[i]);
             }
         }
+        groupOffsetScale += static_cast<size_t>(problemShape.n()) * quantGroupNum;
         groupOffsetB += static_cast<size_t>(problemShape.k()) * problemShape.n();
         startRow = groupList[inGroupId];
     }

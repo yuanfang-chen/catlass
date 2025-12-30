@@ -100,9 +100,9 @@ static void Run(const Options &options) {
     std::vector<int8_t> hostB(lenB);
     std::vector<int64_t> hostScale(lenScale);
     std::vector<float> hostPerTokenScale(lenPerTokenScale);
-    golden::FillRandomData(hostA, -8, 8);
-    golden::FillRandomData(hostB, -8, 8);
-    golden::FillRandomData(hostScale, 0.0, 1.0);
+    golden::FillRandomData(hostA, -8, 7);
+    golden::FillRandomData(hostB, -8, 7);
+    golden::FillRandomData<int64_t, int8_t>(hostScale, -8, 7);
     golden::FillRandomData(hostPerTokenScale, 0.0, 1.0);
     // std::vector<int64_t> groupList = golden::GenerateGroupList<int64_t>(m, problemCount);
     std::vector<int64_t> groupList = golden::GenerateAveGroupList<int64_t>(m, problemCount);
@@ -169,7 +169,7 @@ static void Run(const Options &options) {
 
     using TileCopyMmad = TileCopyGMMPTD<ArchTag, AType, BType, CType>;
     using BlockMmad =
-        Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, ScaleType, void, TileCopyMmad>;
+        Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
 
     constexpr uint32_t ubStages = 2;
     using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequantAdd<ubStages>;
