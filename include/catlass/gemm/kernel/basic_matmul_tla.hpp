@@ -136,10 +136,10 @@ public:
             // Make tiled views
             auto tensorBlockA = tla::local_tile(tensorA,
                                                 tla::MakeCoord(blockCoord.m(), 0u),
-                                                tla::MakeShape((uint32_t)L1_TILE_M, tla::get<1>(tensorA.origin_shape())));
+                                                tla::MakeShape((uint32_t)L1_TILE_M, tla::_));
             auto tensorBlockB = tla::local_tile(tensorB,
                                                 tla::MakeCoord(0u, blockCoord.n()),
-                                                tla::MakeShape(tla::get<0>(tensorB.origin_shape()), (uint32_t)L1_TILE_N));
+                                                tla::MakeShape(tla::_, (uint32_t)L1_TILE_N));
             auto tensorBlockC = tla::local_tile(tensorC,
                                                 tla::MakeCoord(blockCoord.m(), blockCoord.n()),
                                                 tla::MakeShape((uint32_t)L1_TILE_M, (uint32_t)L1_TILE_N));

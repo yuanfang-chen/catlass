@@ -174,7 +174,7 @@ public:
         CopyGmToL1B copyGmToL1B;
         CopyL0CToGm copyL0CToGm;
 
-        auto layoutInL0C = tla::MakeLayoutL0C(tla::get<0>(tensorC.origin_shape()), tla::get<1>(tensorC.origin_shape()));
+        auto layoutInL0C = tla::MakeLayoutL0C(tensorC);
         auto tensorL0C = tla::MakeTensor(l0CTensor, layoutInL0C, Arch::PositionL0C{});
 
         // load first matrix A tile from GM to L1
@@ -199,11 +199,11 @@ public:
             AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
         }
 
-        uint32_t mPartLoop = CeilDiv<L0_TILE_M>(tla::get<0>(tensorL0C.origin_shape()));
-        uint32_t nPartLoop = CeilDiv<L0_TILE_N>(tla::get<1>(tensorL0C.origin_shape()));
+        uint32_t mPartLoop = tensorL0C.template GetLoopCount<L0_TILE_M, 0>();  // dim 0 = M
+        uint32_t nPartLoop = tensorL0C.template GetLoopCount<L0_TILE_N, 1>();  // dim 1 = N
 
         // main loop
-        uint32_t kTileCount = CeilDiv<L1_TILE_K>(tla::get<1>(tensorA.origin_shape()));
+        uint32_t kTileCount = tensorA.template GetLoopCount<L1_TILE_K, 1>();  // dim 1 = K
         for (uint32_t kLoopIdx = 0; kLoopIdx < kTileCount; kLoopIdx++) {
             uint32_t l1ListIdNext = (l1ListId + 1 < STAGES) ? (l1ListId + 1) : 0;
             // preload next tile from GM to L1
@@ -244,11 +244,10 @@ public:
             auto tensorTileB = tla::local_tile(tensorB,
                                                tla::MakeCoord(kLoopIdx, 0u),
                                                tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{}));
-            // Create L1 tensor views with correct origin_shape inherited from GM tiles
             auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(l1ATensor, tensorTileA, Arch::PositionL1{});
             auto tensorL1B = tla::make_tensor_like<LayoutTagL1B>(l1BTensor, tensorTileB, Arch::PositionL1{});
             // Get the loop nums on L0 based on current L1 tile's actual K size
-            uint32_t kPartLoop = CeilDiv<L0_TILE_K>(tla::get<1>(tensorL1A.origin_shape()));
+            uint32_t kPartLoop = tensorL1A.template GetLoopCount<L0_TILE_K, 1>();  // dim 1 = K
 
             for (int mPartIdx = 0; mPartIdx < mPartLoop; mPartIdx++) {
                 for (int kPartIdx = 0; kPartIdx < kPartLoop; kPartIdx++) {
@@ -326,7 +325,7 @@ public:
                                 unitFlag = 0b10;
                             }
                         }
-                        // Perform calculation operations - actual sizes are automatically extracted from tensor origin_shape
+                        // Perform calculation operations
                         tileMmad(tensorTileL0C, tensorL0A, tensorL0B, initC, unitFlag);
 
                         // Notify to move the next L0B tile

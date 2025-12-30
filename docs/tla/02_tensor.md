@@ -44,17 +44,30 @@ TLA `Tensor` 提供获取相应特性的接口：
 
 * `.origin_shape()`. 返回 `Tensor` 的 `origin_shape`（实际逻辑形状）。
 
+* `.GetLoopCount<TILE_SIZE, DIM>()`. 计算给定 tile 大小和维度的循环次数，`DIM` 必须是 0 或 1（对于 rank-2 tensor）。
+
 ## 获取 TileTensor
 
 ### GetTile
 
 提供一个 `GetTile` 接口获取 `Tensor` 的一片子tensor，会根据输入坐标对coord进行更新，根据新的Tile的shape变换layout（只是逻辑层面的数据组织形式），底层的数据实体不变更。
 
+**核心特性**：
+1. **自动边界处理**：自动从父 tensor 的 `origin_shape` 计算实际的 `origin_shape`，处理边界情况（tail tile）
+2. **元素坐标**：`coord` 参数是元素坐标（element coordinate），不是 tile 坐标
+3. **双重尺寸信息**：
+   - `layout.shape()`: 用于内存布局的尺寸
+   - `layout.origin_shape()`: 实际逻辑尺寸（可能小于 `shape`）
+
 ```cpp
 Layout w8xh16 = MakeLayout(MakeShape(8, Int<16>{}), MakeStride(Int<16>{},Int< 1>{}));
 Tensor tensor_8x16 = MakeTensor(A, w8xh16, Arch::PositionGM{});
 
-auto tensor_tile = GetTile(tensor_8x16, tla::MakeCoord(2, 4), MakeShape(4, 8)); // (4,8):(_16,_1)
+// coord 是元素坐标，GetTile 会自动处理边界情况
+auto tensor_tile = GetTile(tensor_8x16, tla::MakeCoord(2, 4), MakeShape(4, 8));
+
+// tensor_tile.layout().shape() 返回用于内存布局的尺寸 (4, 8)
+// tensor_tile.layout().origin_shape() 返回实际逻辑尺寸（自动从父 tensor 计算）
 ```
 
 ### local_tile
@@ -86,6 +99,9 @@ auto tensorTileA = tla::local_tile(tensorA,
 // tensorTileA.layout().shape() 返回用于内存布局的尺寸 (L1_TILE_M, L1_TILE_K)
 // tensorTileA.layout().origin_shape() 返回实际逻辑尺寸（可能小于 shape）
 ```
+
+**占位符支持**：
+- 使用 `tla::_` 表示从 tensor 的 `origin_shape` 自动推断该维度大小
 
 **注意**：`local_tile` 目前只支持 rank-2 的 tensor。
 
@@ -129,4 +145,12 @@ auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(
 在 block 层和 kernel 层，推荐使用以下模式：
 1. 使用 `local_tile` 创建 tile view，自动处理边界情况
 2. 使用 `make_tensor_like` 在不同位置创建 tensor，自动继承 `origin_shape`
-3. 从 tensor 的 `origin_shape()` 获取实际尺寸，无需手动计算
+3. 使用 `tensor.GetLoopCount<TILE_SIZE, DIM>()` 计算循环次数
+
+**使用示例**：
+```cpp
+// 计算循环次数
+uint32_t mPartLoop = tensorL0C.GetLoopCount<L0_TILE_M, 0>();  // dim 0 = M
+uint32_t nPartLoop = tensorL0C.GetLoopCount<L0_TILE_N, 1>();  // dim 1 = N
+uint32_t kTileCount = tensorA.GetLoopCount<L1_TILE_K, 1>();   // dim 1 = K
+```

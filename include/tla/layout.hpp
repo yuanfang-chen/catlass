@@ -393,14 +393,6 @@ auto MakeLayout(T const& rows, U const& cols)
     }
 }
 
-/// 创建 tile layout。如果未提供 originShape，则默认为 shapeNew。
-template <class Layout, class ShapeNew>
-CATLASS_HOST_DEVICE constexpr
-auto MakeLayoutTile(Layout const& layout, ShapeNew const& shapeNew)
-{
-    static_assert(is_tuple<ShapeNew>::value && depth_v<ShapeNew> == 1 && rank_v<ShapeNew> == 2);
-    return MakeLayoutTile(layout, shapeNew, shapeNew);
-}
 
 /// 创建 tile layout：使用指定的 tile 尺寸用于内存布局计算，同时携带实际逻辑尺寸（origin_shape）。
 template <class Layout, class ShapeTile, class OriginShape>
@@ -447,6 +439,17 @@ auto MakeLayoutL0C(T const& rows, U const& cols)
         MakeStride(MakeStride(Int<Catlass::C0_NUM_PER_FRACTAL>{}, Int<ELE_NUM_PER_FRACTAL>{}),
                    MakeStride(Int<1>{}, RoundUp((int64_t)rows, Int<Catlass::C0_NUM_PER_FRACTAL>{}) * Catlass::C0_NUM_PER_FRACTAL)),
         MakeShape(rows, cols));
+}
+
+template <class Tensor>
+CATLASS_HOST_DEVICE constexpr
+auto MakeLayoutL0C(Tensor const& tensor)
+{
+    static_assert(Tensor::rank == 2, "MakeLayoutL0C(tensor) requires rank-2 tensor");
+    return MakeLayoutL0C(
+        tla::get<0>(tensor.layout().origin_shape()),
+        tla::get<1>(tensor.layout().origin_shape())
+    );
 }
 
 } // end namespace tla

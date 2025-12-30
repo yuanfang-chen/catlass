@@ -174,17 +174,9 @@ print(crd2offset(tla::MakeCoord(1, 5), shape, stride));  // 37
 ### 获取 Tilelayout
 
 Tilelayout 可以用下列方式获取：
-
-```cpp
-Layout a   = Layout<Shape<Shape<_4,_2>,Shape<_4,_3>>, Stride<Stride<_4,_16>,Stride<_1,_32>>>{}; // ((4,2),(4,3)):((4,16),(1,32))
-Layout a0  = MakeLayoutTile(a, MakeShape(4, 4)); // ((4,1),(4,1)):((4,16),(1,32))
-```
-
 `MakeLayoutTile`接口改变了原本layout的shape，不改变stride。
 
-**注意**：`MakeLayoutTile` 支持两种调用方式：
-- 两个参数：`MakeLayoutTile(layout, shapeTile)` - `origin_shape` 默认为 `shapeTile`
-- 三个参数：`MakeLayoutTile(layout, shapeTile, originShape)` - 显式指定 `origin_shape`，用于处理 tail tile 的情况
+- 三个参数：`MakeLayoutTile(layout, shapeTile, originShape)` - 显式指定 `origin_shape`
 
 ```cpp
 // 示例：创建一个 tile layout，用于内存布局的尺寸为 (16, 16)，但实际逻辑尺寸为 (10, 12)
