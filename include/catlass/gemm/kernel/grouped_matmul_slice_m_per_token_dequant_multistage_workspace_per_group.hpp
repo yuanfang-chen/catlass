@@ -240,7 +240,7 @@ public:
                     MatrixCoord offsetA{blockCoord.m() * L1TileShape::M, loopK * quantGroupSize};
                     MatrixCoord offsetB{loopK * quantGroupSize, blockCoord.n() * L1TileShape::N};
                     MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
-                    layout::VecotrLayout::TensorCoord offsetScale{blockCoord.n() * L1TileShape::N};
+                    layout::VectorLayout::TensorCoord offsetScale{blockCoord.n() * L1TileShape::N};
                     int64_t gmOffsetA = layoutA.GetOffset(offsetA);
                     int64_t gmOffsetB = layoutB.GetOffset(offsetB);
                     int64_t gmOffsetC = layoutC.GetOffset(offsetC);
