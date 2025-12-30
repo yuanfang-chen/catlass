@@ -178,7 +178,7 @@ struct PaddingMatrixNZ {
             uint64_t tileOffsetSrc = computeLayoutSrc.GetOffset(tileCoord);
             ComputeLayoutSrc tileLayoutSrc = computeLayoutSrc.GetTileLayout(MatrixCoord(rowTileActual, colTileActual));
             ComputeLayoutSrc ubLayoutIn = ComputeLayoutSrc{rowTileActual, RoundUp(colTileActual, ELE_NUM_PER_C0)};
-            if (tileCols < computeLayoutSrc.shape(1) || (computeLayoutSrc.shape(1) % ELE_NUM_PER_C0)) {
+            if (computeLayoutSrc.shape(1) != computeLayoutSrc.stride(0) || tileCols < computeLayoutSrc.shape(1) || (computeLayoutSrc.shape(1) % ELE_NUM_PER_C0)) {
                 copyGm2Ub(inputBuffer[bufferIndex], src[tileOffsetSrc], ubLayoutIn, tileLayoutSrc);
             } else {
                 // Continuous copy to ub
