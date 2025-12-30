@@ -20,8 +20,8 @@ namespace Catlass::Gemm::Block {
 
 /////////////////////////////////////////////////////////////////////////////////////////////////
 constexpr uint32_t L2_TILE_THRESHOLD = 100 * 1024 * 1024;
-constexpr uint32_t L1_MIN_UST_DIM = 4;
-constexpr uint32_t L1_MAX_UST_DIM = 8;
+constexpr uint32_t MIN_SPLIT_TILE_NUM = 4;
+constexpr uint32_t MAX_SPLIT_TILE_NUM = 8;
 
 template <bool TransA_ = false, bool TransB_ = false>
 struct BlockSchedulerL2MisplaceCore {
@@ -103,14 +103,13 @@ struct BlockSchedulerL2MisplaceCore {
             maxi = (blockNum_ > mTileNum_) ? mTileNum_ : blockNum_;
             maxj = (blockNum_ > nTileNum_) ? nTileNum_ : blockNum_;
         }
-        uint32_t innerMinUseDim = isInnerBad ? L1_MAX_UST_DIM : L1_MIN_UST_DIM;
+        uint32_t innerMinUseDim = isInnerBad ? MAX_SPLIT_TILE_NUM : MIN_SPLIT_TILE_NUM;
 
-        for (uint32_t i = maxi; i >= L1_MIN_UST_DIM; i--) { // if l1N greater than l1M, indicates n
+        for (uint32_t i = maxi; i >= MIN_SPLIT_TILE_NUM; i--) { // if l1N greater than l1M, indicates n
             for (uint32_t j = maxj; j >= innerMinUseDim; j--) {
-                if (GetTotalSize(j * l1M, i * l1N, problemShape.k()) <= L2_TILE_THRESHOLD) {
-                    uint32_t mL2TileNumTmp = (l1N > l1M) ? j : i;
-                    uint32_t nL2TileNumTmp = (l1N > l1M) ? i : j;
-
+                uint32_t mL2TileNumTmp = (l1N > l1M) ? j : i;
+                uint32_t nL2TileNumTmp = (l1N > l1M) ? i : j;
+                if (GetTotalSize(mL2TileNumTmp * l1M, nL2TileNumTmp * l1N, problemShape.k()) <= L2_TILE_THRESHOLD) {
                     uint32_t mL2TileNumTailTmp = GetTailNum(mTileNum_, mL2TileNumTmp);
                     uint32_t nL2TileNumTailTmp = GetTailNum(nTileNum_, nL2TileNumTmp);
 
