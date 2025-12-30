@@ -1,12 +1,13 @@
 #!/bin/bash
-# This program is free software, you can redistribute it and/or modify.
+# -----------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ============================================================================
+# -----------------------------------------------------------------------------------------------------------
 
 set -o errexit
 set -o nounset
@@ -39,15 +40,6 @@ echo -e " / ___|  / \|_   _| |      / \  / ___/ ___| "
 echo -e "| |     / _ \ | | | |     / _ \ \___ \___ \ "
 echo -e "| |___ / ___ \| | | |___ / ___ \ ___) |__) |"
 echo -e " \____/_/   \_\_| |_____/_/   \_\____/____/ "
-
-function get_npu_model(){
-    if command -v npu-smi &> /dev/null; then
-        echo "Ascend$(npu-smi info -t board -i 0 -c 0 | awk '/Chip Name/ {print $NF}')"
-        return 0
-    else
-        return 1
-    fi
-}
 
 function show_help() {
     echo -e "${GREEN}Usage:${NC} $0 [options] <target>"
@@ -83,14 +75,6 @@ if [[ ! -v ASCEND_HOME_PATH ]]; then
     exit 1
 fi
 
-if ! NPU_MODEL=$(get_npu_model); then
-    echo -e "${ERROR}No npu-smi detected, please check your environment!"
-    exit 1
-else
-    echo -e "${INFO}Detect NPU_MODEL: ${NPU_MODEL}${NC}"
-    CMAKE_OPTIONS+=("-DNPU_MODEL=${NPU_MODEL}")
-fi
-
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --clean)
@@ -104,9 +88,7 @@ while [[ $# -gt 0 ]]; do
             CMAKE_OPTIONS+=("-DASCEND_ENABLE_MSDEBUG=True")
             ;;
         --simulator)
-            CMAKE_OPTIONS+=("-DASCEND_ENABLE_SIMULATOR=True")
-            CMAKE_OPTIONS+=("-DSIMULATOR_NPU_MODEL=${NPU_MODEL}")
-            POST_BUILD_INFO="${INFO}Please run ${NC}\nexport LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib:\$LD_LIBRARY_PATH\n${GREEN}in your terminal before execute examples.${NC}"            
+            CMAKE_OPTIONS+=("-DENABLE_SIMULATOR=True")
             ;;
         --tests)
             CMAKE_OPTIONS+=("-DBUILD_TESTS=True")

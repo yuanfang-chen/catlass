@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #ifndef PADDING_STREAMK_MATMUL_KERNEL_H
 #define PADDING_STREAMK_MATMUL_KERNEL_H
@@ -122,7 +122,7 @@ template <
 
     constexpr bool enableUnitFlag = true;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicStreamk<enableShuffleK, enableShuffleK>;
+    using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicStreamk<enableUnitFlag, enableShuffleK>;
 
     using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
     using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
@@ -137,11 +137,11 @@ template <
 
     using BlockScheduler = typename Catlass::Gemm::Block::DynamicStreamkGemmIdentityBlockSwizzle;
     constexpr uint32_t computeLength = 192 * 1024 / sizeof(ElementAccumulator);
-    using RecudeAdd =
+    using ReduceAdd =
         Catlass::Gemm::Kernel::StreamkReduceAdd<ArchTag, BlockScheduler, ElementAccumulator, ElementC, computeLength>;
     // kernel level
     using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingStreamkMatmul<
-        PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RecudeAdd>;
+        PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, ReduceAdd>;
     typename MatmulKernel::Params params{
         problemShape, l1TileShape, gmA,  layoutA,   gmB,           layoutB,         gmC,
         layoutC,      gmWA,        gmWB, gmReduceW, swizzleOffset, swizzleDirection
