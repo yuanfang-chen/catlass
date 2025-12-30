@@ -137,7 +137,7 @@ struct BlockSchedulerL2MisplaceCore {
         int64_t l1N = static_cast<int64_t>(tileMN.column());
         int64_t k = static_cast<int64_t>(problemShape.k());
 
-        if ((mTileNum_ < L1_MIN_UST_DIM && nTileNum_ < L1_MIN_UST_DIM) || (!EnableL2Tile())) {
+        if ((mTileNum_ < MIN_SPLIT_TILE_NUM && nTileNum_ < MIN_SPLIT_TILE_NUM) || (!EnableL2Tile())) {
             mL2TileNum_ = mTileNum_;
             nL2TileNum_ = nTileNum_;
             mL2Num_ = 1;
