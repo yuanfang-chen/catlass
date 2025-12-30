@@ -308,6 +308,10 @@ bool PaddingMultiCoreSplitkMatmulB16Handler(TilingParams& params, PlatformInfo& 
     uint32_t m = params.m;
     uint32_t n = params.n;
     uint32_t k = params.k;
+    // The template does not support cases where the stride of matrix C is greater than its shape.
+    if (static_cast<LayoutTag>(params.layoutTagC) == LayoutTag::TagRowMajor && params.strideC > params.n) {
+        return false;
+    }
     uint32_t m1t = 128, n1t = 256, k1t = 256;
     LayoutTag layoutTagA = static_cast<LayoutTag>(params.layoutTagA);
     LayoutTag layoutTagB = static_cast<LayoutTag>(params.layoutTagB);
