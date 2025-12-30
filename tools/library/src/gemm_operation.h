@@ -276,6 +276,7 @@ public:
     QuantMatmulGemmOperation(char const *name = "") : GemmOperationBase<Operator_, QuantMatmulGemmOperationDescription>(name)
     {
         this->description_.gemmKind = GemmKind::QuantMatmul;
+        this->description_.D = MakeTensorDescription<ElementD, LayoutD>();
         this->description_.Scale = MakeTensorDescription<ElementScale, LayoutScale>();
         this->description_.PerTokenScale = MakeTensorDescription<ElementPerTokenScale, LayoutPerTokenScale>();
     }
@@ -290,7 +291,7 @@ private:
         this->args_.aicCoreNum = arguments->aicCoreNum;
         this->args_.ptrA = arguments->ptrA;
         this->args_.ptrB = arguments->ptrB;
-        this->args_.ptrD = arguments->ptrC;  // D is output tensor by quant matmaul
+        this->args_.ptrD = arguments->ptrD;
         this->args_.ptrScale = arguments->ptrScale;
         this->args_.ptrPerTokenScale = arguments->ptrPerTokenScale;
     }

@@ -140,16 +140,18 @@ struct GemmOperationDescription : public OperationDescription {
 struct QuantMatmulGemmOperationDescription : public GemmOperationDescription {
     TensorDescription Scale;
     TensorDescription PerTokenScale;
+    TensorDescription D;  // output
     QuantMatmulGemmOperationDescription(
         GemmKind gemmKind = GemmKind::Invalid,
         TensorDescription A = TensorDescription(),
         TensorDescription B = TensorDescription(),
         TensorDescription C = TensorDescription(),
+        TensorDescription D = TensorDescription(),
         TensorDescription Scale = TensorDescription(),
         TensorDescription PerTokenScale = TensorDescription(),
         DataType epilogueElementType = DataType::Invalid
     ) : GemmOperationDescription(gemmKind, A, B, C, epilogueElementType),
-        Scale(Scale), PerTokenScale(PerTokenScale){}
+        D(D), Scale(Scale), PerTokenScale(PerTokenScale){}
 };
 
 class Operation {
@@ -219,7 +221,7 @@ struct QuantMatmulGemmArguments {
     uint32_t aicCoreNum;
     uint8_t *ptrA;
     uint8_t *ptrB;
-    uint8_t *ptrC;
+    uint8_t *ptrD;  // output
     uint8_t *ptrScale;
     uint8_t *ptrPerTokenScale;
 };

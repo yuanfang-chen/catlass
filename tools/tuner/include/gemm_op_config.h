@@ -176,12 +176,12 @@ private:
         size_t lenPerTokenScale;
         size_t sizeA;
         size_t sizeB;
-        size_t sizeC;
+        size_t sizeD;  // ptrD的内存大小
         size_t sizeScale;
         size_t sizePerTokenScale;
         size_t layoutASize;
         size_t layoutBSize;
-        size_t layoutCSize;
+        size_t layoutDSize;
         size_t layoutScaleSize;
         size_t layoutPerTokenScaleSize;
     };

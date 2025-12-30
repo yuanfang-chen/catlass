@@ -364,7 +364,7 @@ bool QuantMatmulGemmOpConfig::CheckArgument(const Library::QuantMatmulGemmOperat
 {
     argSize.layoutASize = LibraryHelper::GetLayoutSize(mdesp.A.layout);
     argSize.layoutBSize = LibraryHelper::GetLayoutSize(mdesp.B.layout);
-    argSize.layoutCSize = LibraryHelper::GetLayoutSize(mdesp.C.layout);
+    argSize.layoutDSize = LibraryHelper::GetLayoutSize(mdesp.D.layout);
     argSize.layoutScaleSize = LibraryHelper::GetLayoutSize(mdesp.Scale.layout);
     argSize.layoutPerTokenScaleSize = LibraryHelper::GetLayoutSize(mdesp.PerTokenScale.layout);
 
@@ -375,7 +375,7 @@ bool QuantMatmulGemmOpConfig::CheckArgument(const Library::QuantMatmulGemmOperat
         !SafeMul<uint32_t>({config_.m}, argSize.lenPerTokenScale) ||
         !SafeMul<size_t>({argSize.lenA, LibraryHelper::GetDataTypeSize(mdesp.A.element)}, argSize.sizeA) ||
         !SafeMul<size_t>({argSize.lenB, LibraryHelper::GetDataTypeSize(mdesp.B.element)}, argSize.sizeB) ||
-        !SafeMul<size_t>({argSize.lenC, LibraryHelper::GetDataTypeSize(mdesp.C.element)}, argSize.sizeC) ||
+        !SafeMul<size_t>({argSize.lenC, LibraryHelper::GetDataTypeSize(mdesp.D.element)}, argSize.sizeD) ||
         !SafeMul<size_t>({argSize.lenScale, LibraryHelper::GetDataTypeSize(mdesp.Scale.element)}, argSize.sizeScale) ||
         !SafeMul<size_t>({argSize.lenPerTokenScale, LibraryHelper::GetDataTypeSize(mdesp.PerTokenScale.element)}, argSize.sizePerTokenScale))
     {
@@ -399,7 +399,7 @@ bool QuantMatmulGemmOpConfig::InitArgument(Library::Operation *op)
     std::vector<DeviceMemoryParam> params{
         {reinterpret_cast<void**>(&arg_.ptrA), safeArg.sizeA},
         {reinterpret_cast<void**>(&arg_.ptrB), safeArg.sizeB},
-        {reinterpret_cast<void**>(&arg_.ptrC), safeArg.sizeC},
+        {reinterpret_cast<void**>(&arg_.ptrD), safeArg.sizeD},
         {reinterpret_cast<void**>(&arg_.ptrScale), safeArg.sizeScale},
         {reinterpret_cast<void**>(&arg_.ptrPerTokenScale), safeArg.sizePerTokenScale}
     };
