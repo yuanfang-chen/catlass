@@ -300,7 +300,6 @@ public:
         BlockScheduler blockScheduler;
         BlockEpilogue blockEpilogue(resource);
 
-        uint32_t VCRatio = AscendC::GetSubBlockNum();
         uint32_t coreIdx = AscendC::GetBlockIdx() / AscendC::GetSubBlockNum();
         uint32_t coreNum = AscendC::GetBlockNum();
         int64_t gmGroupOffsetPerTokenScale = 0;
@@ -326,7 +325,6 @@ public:
             LayoutD layoutD = params.layoutD.GetTileLayout(inGroupProblemShape.GetCoordMN());
 
             EpilogueParams epilogueParams{
-                VCRatio,
                 params.ptrPerTokenScale + gmGroupOffsetPerTokenScale, layoutPerTokenScale,
                 params.ptrD + gmGroupOffsetD, layoutD
             };

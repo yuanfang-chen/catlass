@@ -48,8 +48,6 @@ public:
     using ArchTag = typename DispatchPolicy::ArchTag;
     static constexpr uint32_t UB_STAGES = UB_STAGES_;
     static constexpr uint32_t M_MAX = M_MAX_;
-    static constexpr uint32_t UBC_ADD_PER_NUM = TileShape::COUNT * sizeof(ElementC);
-    static constexpr uint32_t UBC_ADD_BLOCK_NUM = M_MAX * TileShape::COLUMN * sizeof(ElementC);
 
     // Data infos
     using ElementC = typename CType_::Element;
@@ -62,7 +60,7 @@ public:
     // Check data infos
     static_assert(
         std::is_same_v<ElementC, half> && std::is_same_v<ElementD, bfloat16_t> &&
-            && std::is_same_v<ElementPerTokenScale, float>,
+            std::is_same_v<ElementPerTokenScale, float>,
         "The element type template parameters of BlockEpilogue are wrong"
     );
     static_assert(
@@ -84,6 +82,9 @@ public:
 
     using TileShape = typename TileOneBlkColumnBroadcastMul::TileShape;
 
+    static constexpr uint32_t UBC_ADD_PER_NUM = TileShape::COUNT * sizeof(ElementC);
+    static constexpr uint32_t UBC_ADD_BLOCK_NUM = M_MAX * TileShape::COLUMN * sizeof(ElementC);
+
     static_assert(
         TileShape::ROW == TileBroadcastOneBlk::COMPUTE_LENGTH,
         "TileShape must be consistent for all tile compute ops"
@@ -100,7 +101,6 @@ public:
     );
 
     struct Params {
-        uint32_t CVRadio;
         __gm__ ElementPerTokenScale *ptrPerTokenScale{nullptr};
         LayoutPerTokenScale layoutPerTokenScale{};
         __gm__ ElementD *ptrD{nullptr};
@@ -111,11 +111,9 @@ public:
 
         CATLASS_DEVICE
         Params(
-            uint32_t CVRadio_,
             __gm__ ElementPerTokenScale *ptrPerTokenScale_, LayoutPerTokenScale const &layoutPerTokenScale_,
             __gm__ ElementD *ptrD_, LayoutD const &layoutD_
-        ) : CVRadio(CVRadio_),
-            ptrPerTokenScale(ptrPerTokenScale_), layoutPerTokenScale(layoutPerTokenScale_),
+        ) : ptrPerTokenScale(ptrPerTokenScale_), layoutPerTokenScale(layoutPerTokenScale_),
             ptrD(ptrD_), layoutD(layoutD_) {}
     };
 
@@ -128,7 +126,8 @@ public:
         int32_t eventMTE3V = 0;
         int32_t eventVMTE3 = 0;
         ubCAdd = resource.ubBuf.template GetBufferByByte<ElementC>(ubOffset);
-        ubOffset += UBC_ADD_BLOCK_NUM / params.CVRatio;
+        uint32_t subblockNum = AscendC::GetSubBlockNum();
+        ubOffset += UBC_ADD_BLOCK_NUM / subblockNum;
         for (uint32_t i = 0; i < UB_STAGES; ++i) {
             ubCList[i] = resource.ubBuf.template GetBufferByByte<ElementC>(ubOffset);
             ubOffset += TileShape::COUNT * sizeof(ElementC);
@@ -215,10 +214,9 @@ public:
 
             LayoutC layoutUbC{actualTileShape, ubTileStride};
             
-            auto &ubCAddLoop = ubCAdd[ubCOffset];
             if (isFirstLoopK) {
                 AscendC::WaitFlag<AscendC::HardEvent::V_MTE2>(eventUbCVMTE2List[ubListId]);
-                copyGmToUbC(ubCAddLoop, gmTileC, layoutUbC, layoutGmTileC);
+                copyGmToUbC(ubCAdd[ubCOffset], gmTileC, layoutUbC, layoutGmTileC);
                 AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventUbCMTE2VList[ubListId]);
             } else {
                 auto &ubC = ubCList[ubListId];
@@ -226,10 +224,9 @@ public:
                 copyGmToUbC(ubC, gmTileC, layoutUbC, layoutGmTileC);
                 AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventUbCMTE2VList[ubListId]);
                 int32_t computeLength = actualBlockShapeMNK.m() * actualBlockShapeMNK.n();
-                AscendC::Add<half, false>(ubCAddLoop, ubCAddLoop, ubC, computeLength);
+                AscendC::Add<half>(ubCAdd[ubCOffset], ubCAdd[ubCOffset], ubC, computeLength);
                 AscendC::PipeBarrier<PIPE_V>();
             } 
-            ubCOffset += UBC_ADD_PER_NUM;
 
             if (isLastLoopK) {
                 auto perTokenScaleTileOffset = tileOffset.template GetCoordByAxis<0>();
@@ -248,7 +245,7 @@ public:
                 AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventUbPerTokenScaleMTE2VList[ubListId]);
 
                 AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventUbCMTE2VList[ubListId]);
-                AscendC::Cast(ubCFp32, ubCAddLoop, AscendC::RoundMode::CAST_RINT, TileShape::COUNT);
+                AscendC::Cast(ubCFp32, ubCAdd[ubCOffset], AscendC::RoundMode::CAST_RINT, TileShape::COUNT);
                 AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(eventUbCVMTE2List[ubListId]);
 
                 AscendC::PipeBarrier<PIPE_V>();
@@ -272,6 +269,7 @@ public:
                 AscendC::SetFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
             }
 
+            ubCOffset += UBC_ADD_PER_NUM;
             ubListId = (ubListId + 1 < UB_STAGES) ? (ubListId + 1) : 0;
         }
     }
