@@ -575,6 +575,7 @@ public:
         GM_ADDR ptrWC;
         uint32_t swizzleOffset;
         uint32_t swizzleDirection;
+        uint32_t splitkFactor;
 
         // Methods
         CATLASS_HOST_DEVICE
@@ -584,60 +585,18 @@ public:
         CATLASS_HOST_DEVICE
         Params(GemmCoord const &problemShape_, GemmCoord const &l1TileShape_, GemmCoord const &l0TileShape_, 
             GM_ADDR ptrA_, LayoutA& layoutA_, GM_ADDR ptrB_, LayoutB& layoutB_, GM_ADDR ptrC_, LayoutC& layoutC_,
-            GM_ADDR ptrWA_, GM_ADDR ptrWB_, GM_ADDR ptrWC_, uint32_t swizzleOffset_, uint32_t swizzleDirection_)
+            GM_ADDR ptrWA_, GM_ADDR ptrWB_, GM_ADDR ptrWC_, uint32_t swizzleOffset_, uint32_t swizzleDirection_,
+            uint32_t splitkFactor_)
             : problemShape(problemShape_), l1TileShape(l1TileShape_), l0TileShape(l0TileShape_), ptrA(ptrA_),
             layoutA(layoutA_), ptrB(ptrB_), layoutB(layoutB_), ptrC(ptrC_), layoutC(layoutC_), ptrWA(ptrWA_),
-            ptrWB(ptrWB_), ptrWC(ptrWC_), swizzleOffset(swizzleOffset_), swizzleDirection(swizzleDirection_)
+            ptrWB(ptrWB_), ptrWC(ptrWC_), swizzleOffset(swizzleOffset_), swizzleDirection(swizzleDirection_),
+            splitkFactor(splitkFactor_)
         {}
     };
 
     // Methods
     CATLASS_DEVICE
     DynamicPaddingSingleCoreSplitkKLoopOuterMatmul() {}
-
-    CATLASS_DEVICE
-    void InitPaddingAB(Params const &params,
-        AscendC::GlobalTensor<ElementA> &gmA,
-        typename BlockMmad::LayoutA &layoutA,
-        AscendC::GlobalTensor<ElementB> &gmB,
-        typename BlockMmad::LayoutB &layoutB,
-        uint32_t baseOffsetK,
-        uint32_t actualPaddingSliceK)
-    {
-        auto srcSliceLayoutA = params.layoutA.GetTileLayout(MakeCoord(params.problemShape.m(), actualPaddingSliceK));
-        if constexpr(std::is_void_v<PrologueA>) {
-            layoutA = srcSliceLayoutA;
-            gmA.SetGlobalBuffer(reinterpret_cast<__gm__ ElementA *>(params.ptrA));
-            int64_t gmOffsetA = layoutA.GetOffset(MatrixCoord{0, baseOffsetK});
-            gmA = gmA[gmOffsetA];
-        } else {
-            gmA.SetGlobalBuffer(reinterpret_cast<__gm__ ElementA *>(params.ptrWA));
-            if constexpr (PrologueA::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_ND) {
-                layoutA = PrologueA::GetWorkspaceLayout(params.layoutA, 512 / sizeof(ElementA));
-            } else if constexpr (PrologueA::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_BLOCK_ND) {
-                layoutA = PrologueA::GetWorkspaceLayout(params.layoutA, params.l1TileShape.m(), params.l1TileShape.k());
-            } else if constexpr (PrologueA::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_NZ) {
-                layoutA = PrologueA::GetWorkspaceLayout(srcSliceLayoutA);
-            }
-        }
-
-        auto srcSliceLayoutB = params.layoutB.GetTileLayout(MakeCoord(actualPaddingSliceK, params.problemShape.n()));
-        if constexpr (std::is_void_v<PrologueB>) {
-            layoutB = srcSliceLayoutB;
-            gmB.SetGlobalBuffer(reinterpret_cast<__gm__ ElementB *>(params.ptrB));
-            int64_t gmOffsetB = layoutB.GetOffset(MatrixCoord{baseOffsetK, 0});
-            gmB = gmB[gmOffsetB];
-        } else {
-            gmB.SetGlobalBuffer(reinterpret_cast<__gm__ ElementB *>(params.ptrWB));
-            if constexpr (PrologueB::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_ND) {
-                layoutB = PrologueB::GetWorkspaceLayout(params.layoutB, 512 / sizeof(ElementB));
-            } else if constexpr (PrologueB::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_BLOCK_ND) {
-                layoutB = PrologueB::GetWorkspaceLayout(params.layoutB, params.l1TileShape.k(), params.l1TileShape.n());
-            } else if constexpr (PrologueB::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_NZ) {
-                layoutB = PrologueB::GetWorkspaceLayout(srcSliceLayoutB);
-            }
-        }
-    }
 
     CATLASS_DEVICE
     void InitPaddingC(Params const &params,
@@ -672,56 +631,72 @@ public:
         gmA.SetGlobalBuffer(reinterpret_cast<__gm__ ElementA *>(params.ptrA));
         gmB.SetGlobalBuffer(reinterpret_cast<__gm__ ElementB *>(params.ptrB));
 
-        uint32_t paddingSliceK = RoundUp(8192, params.l1TileShape.k());
-        if (std::is_void_v<PrologueA> && std::is_void_v<PrologueB>) {
-            paddingSliceK = params.problemShape.k();
-        }
-
-        uint32_t paddingLoops = CeilDiv(params.problemShape.k(), paddingSliceK);
-
         uint32_t paddingBufId = 0;
         int64_t sizeWA = 0, sizeWB = 0;
-        for (uint32_t paddingLoopIdx = 0; paddingLoopIdx < paddingLoops; paddingLoopIdx++) {
-            uint32_t actualPaddingSliceK = (paddingLoopIdx < paddingLoops - 1)
-                                            ? paddingSliceK : (params.problemShape.k() - paddingLoopIdx * paddingSliceK);
-            uint32_t paddingTilesK = CeilDiv(actualPaddingSliceK, params.l1TileShape.k());
-            int64_t baseOffsetK = paddingSliceK * paddingLoopIdx;
+        uint32_t l1kLoops = CeilDiv(params.problemShape.k(), params.l1TileShape.k());
+        // uint32_t splitkFactor = (params.splitkFactor > l1kLoops) ? l1kLoops : params.splitkFactor;
+        bool nzUseCommonOnly = (params.splitkFactor > 1);
+        for (uint32_t splitkSliceIdx = 0; splitkSliceIdx < params.splitkFactor; splitkSliceIdx++) {
+            uint32_t kIdx, splitkSliceLen;
+            if (splitkSliceIdx < l1kLoops % params.splitkFactor) {
+                kIdx = (l1kLoops / params.splitkFactor + 1) * splitkSliceIdx;
+                splitkSliceLen = (l1kLoops / params.splitkFactor + 1) * params.l1TileShape.k();
+            } else {
+                kIdx = splitkSliceIdx * (l1kLoops / params.splitkFactor) + l1kLoops % params.splitkFactor;
+                splitkSliceLen = (l1kLoops / params.splitkFactor) * params.l1TileShape.k();
+            }
+            uint32_t kActual = (splitkSliceIdx == params.splitkFactor - 1) ?
+                (params.problemShape.k() - kIdx * params.l1TileShape.k()) : splitkSliceLen;
 
-            InitPaddingAB(params, gmWA, layoutWA, gmWB, layoutWB, baseOffsetK, actualPaddingSliceK);
+            if constexpr (!std::is_void_v<PrologueA> || !std::is_void_v<PrologueB>) {
+                Catlass::Arch::CrossCoreWaitFlag(aicFlagList[paddingBufId]);
+                Catlass::Arch::CrossCoreBarrier<0x0, PIPE_MTE2>();
+            }
 
-            if constexpr (!std::is_void_v<PrologueA>) {
-                sizeWA = (paddingLoopIdx == 0) ? layoutWA.Capacity() : sizeWA;
-
-                auto srcSliceLayoutA = params.layoutA.GetTileLayout(MakeCoord(params.problemShape.m(), actualPaddingSliceK));
-                int64_t gmOffsetA = srcSliceLayoutA.GetOffset(MatrixCoord{0, baseOffsetK});
+            if constexpr(!std::is_void_v<PrologueA>) {
+                gmWA.SetGlobalBuffer(reinterpret_cast<__gm__ ElementA *>(params.ptrWA));
+                auto srcSliceLayoutA = params.layoutA.GetTileLayout(MakeCoord(params.problemShape.m(), kActual));
+                int64_t gmOffsetA = params.layoutA.GetOffset(MatrixCoord{0, kIdx*params.l1TileShape.k()});
                 PrologueA prologueA(resource);
-                if constexpr (PrologueA::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_NZ) {
-                    prologueA(gmWA[paddingBufId*sizeWA], gmA[gmOffsetA], layoutWA, srcSliceLayoutA, true);
-                } else {
-                    prologueA(gmWA[paddingBufId*sizeWA], gmA[gmOffsetA], layoutWA, srcSliceLayoutA);
+                if constexpr (PrologueA::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_ND) {
+                    layoutWA = PrologueA::GetWorkspaceLayout(srcSliceLayoutA, 512 / sizeof(ElementA));
+                    sizeWA = (splitkSliceIdx == 0) ? layoutWA.Capacity() : sizeWA;
+                    prologueA(gmWA[sizeWA*paddingBufId], gmA[gmOffsetA], layoutWA, srcSliceLayoutA);
+                } else if constexpr (PrologueA::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_BLOCK_ND) {
+                    layoutWA = PrologueA::GetWorkspaceLayout(srcSliceLayoutA, params.l1TileShape.m(), params.l1TileShape.k());
+                    sizeWA = (splitkSliceIdx == 0) ? layoutWA.Capacity() : sizeWA;
+                    prologueA(gmWA[sizeWA*paddingBufId], gmA[gmOffsetA], layoutWA, srcSliceLayoutA);
+                } else if constexpr (PrologueA::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_NZ) {
+                    layoutWA = PrologueA::GetWorkspaceLayout(srcSliceLayoutA);
+                    sizeWA = (splitkSliceIdx == 0) ? layoutWA.Capacity() : sizeWA;
+                    prologueA(gmWA[sizeWA*paddingBufId], gmA[gmOffsetA], layoutWA, srcSliceLayoutA, nzUseCommonOnly);
                 }
             }
-            if constexpr (!std::is_void_v<PrologueB>) {
-                sizeWB = (paddingLoopIdx == 0) ? layoutWB.Capacity() : sizeWB;
-
-                auto srcSliceLayoutB = params.layoutB.GetTileLayout(MakeCoord(actualPaddingSliceK, params.problemShape.n()));
-                int64_t gmOffsetB = srcSliceLayoutB.GetOffset(MatrixCoord{baseOffsetK, 0});
+            if constexpr(!std::is_void_v<PrologueB>) {
+                gmWB.SetGlobalBuffer(reinterpret_cast<__gm__ ElementB *>(params.ptrWB));
+                auto srcSliceLayoutB = params.layoutB.GetTileLayout(MakeCoord(kActual, params.problemShape.n()));
+                int64_t gmOffsetB = params.layoutB.GetOffset(MatrixCoord{kIdx*params.l1TileShape.k(), 0});
                 PrologueB prologueB(resource);
-                if constexpr (PrologueB::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_NZ) {
-                    prologueB(gmWB[paddingBufId*sizeWB], gmB[gmOffsetB], layoutWB, srcSliceLayoutB, true);
-                } else {
-                    prologueB(gmWB[paddingBufId*sizeWB], gmB[gmOffsetB], layoutWB, srcSliceLayoutB);
+                if constexpr (PrologueB::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_ND) {
+                    layoutWB = PrologueB::GetWorkspaceLayout(srcSliceLayoutB, 512 / sizeof(ElementB));
+                    sizeWB = (splitkSliceIdx == 0) ? layoutWB.Capacity() : sizeWB;
+                    prologueB(gmWB[sizeWB*paddingBufId], gmB[gmOffsetB], layoutWB, srcSliceLayoutB);
+                } else if constexpr (PrologueB::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_BLOCK_ND) {
+                    layoutWB = PrologueB::GetWorkspaceLayout(srcSliceLayoutB, params.l1TileShape.k(), params.l1TileShape.n());
+                    sizeWB = (splitkSliceIdx == 0) ? layoutWB.Capacity() : sizeWB;
+                    prologueB(gmWB[sizeWB*paddingBufId], gmB[gmOffsetB], layoutWB, srcSliceLayoutB);
+                } else if constexpr (PrologueB::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_NZ) {
+                    layoutWB = PrologueB::GetWorkspaceLayout(srcSliceLayoutB);
+                    sizeWB = (splitkSliceIdx == 0) ? layoutWB.Capacity() : sizeWB;
+                    prologueB(gmWB[sizeWB*paddingBufId], gmB[gmOffsetB], layoutWB, srcSliceLayoutB, nzUseCommonOnly);
                 }
             }
 
             if constexpr (!std::is_void_v<PrologueA> || !std::is_void_v<PrologueB>) {
                 // 0x0 synchronization control between AI Core
                 Catlass::Arch::CrossCoreBarrier<0x0, PIPE_MTE3>();
-                Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishPaddingIds[paddingBufId]);
+                Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(aivFlagList[paddingBufId]);
                 paddingBufId = (paddingBufId + 1) % PADDING_BUF_NUM;
-                if (paddingLoopIdx > 0) {
-                    Catlass::Arch::CrossCoreWaitFlag(flagAicFinish);
-                }
             }
         }
 
@@ -757,34 +732,67 @@ public:
 
         BlockMmad blockMmad(params.l1TileShape, params.l0TileShape, resource);
 
-        uint32_t paddingSliceK = RoundUp(8192, params.l1TileShape.k());
-        if (std::is_void_v<PrologueA> && std::is_void_v<PrologueB>) {
-            paddingSliceK = params.problemShape.k();
+        for (uint32_t i = 0; i < PADDING_BUF_NUM; i++) {
+            Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(aicFlagList[i]);
         }
-        uint32_t paddingLoops = CeilDiv(params.problemShape.k(), paddingSliceK);
 
         uint32_t paddingBufId = 0;
         int64_t sizeWA = 0, sizeWB = 0;
-        for (uint32_t paddingLoopIdx = 0; paddingLoopIdx < paddingLoops; paddingLoopIdx++) {
-            uint32_t actualPaddingSliceK = (paddingLoopIdx < paddingLoops - 1)
-                                            ? paddingSliceK : (params.problemShape.k() - paddingLoopIdx * paddingSliceK);
-            uint32_t paddingTilesK = CeilDiv(actualPaddingSliceK, params.l1TileShape.k());
-            int64_t baseOffsetK = paddingSliceK * paddingLoopIdx;
-
-            InitPaddingAB(params, gmA, layoutA, gmB, layoutB, baseOffsetK, actualPaddingSliceK);
-            if constexpr (!std::is_void_v<PrologueA> || !std::is_void_v<PrologueB>) {
-                Catlass::Arch::CrossCoreWaitFlag(flagAivFinishPaddingIds[paddingBufId]);
-                if constexpr (!std::is_void_v<PrologueA>) {
-                    sizeWA = (paddingLoopIdx == 0) ? layoutA.Capacity() : sizeWA;
-                }
-                if constexpr (!std::is_void_v<PrologueB>) {
-                    sizeWB = (paddingLoopIdx == 0) ? layoutB.Capacity() : sizeWB;
-                }
+        uint32_t l1kLoops = CeilDiv(params.problemShape.k(), params.l1TileShape.k());
+        for (uint32_t splitkSliceIdx = 0; splitkSliceIdx < params.splitkFactor; splitkSliceIdx++) {
+            uint32_t kIdx, splitkSliceLen;
+            if (splitkSliceIdx < l1kLoops % params.splitkFactor) {
+                kIdx = (l1kLoops / params.splitkFactor + 1) * splitkSliceIdx;
+                splitkSliceLen = (l1kLoops / params.splitkFactor + 1) * params.l1TileShape.k();
+            } else {
+                kIdx = splitkSliceIdx * (l1kLoops / params.splitkFactor) + l1kLoops % params.splitkFactor;
+                splitkSliceLen = (l1kLoops / params.splitkFactor) * params.l1TileShape.k();
             }
-            gmA = gmA[paddingBufId*sizeWA];
-            gmB = gmB[paddingBufId*sizeWB];
+            uint32_t kActual = (splitkSliceIdx == params.splitkFactor - 1) ?
+                    (params.problemShape.k() - kIdx * params.l1TileShape.k()) : splitkSliceLen;
 
-            GemmCoord sliceProblemShape{params.problemShape.m(), params.problemShape.n(), actualPaddingSliceK};
+            auto srcSliceLayoutA = params.layoutA.GetTileLayout(MakeCoord(params.problemShape.m(), kActual));
+            if constexpr (std::is_void_v<PrologueA>) {
+                layoutA = srcSliceLayoutA;
+                gmA.SetGlobalBuffer(reinterpret_cast<__gm__ ElementA *>(params.ptrA));
+                int64_t gmOffsetA = params.layoutA.GetOffset(MatrixCoord{0, kIdx*params.l1TileShape.k()});
+                gmA = gmA[gmOffsetA];
+            } else {
+                gmA.SetGlobalBuffer(reinterpret_cast<__gm__ ElementA *>(params.ptrWA));
+                if constexpr (PrologueA::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_ND) {
+                    layoutA = PrologueA::GetWorkspaceLayout(srcSliceLayoutA, 512 / sizeof(ElementA));
+                } else if constexpr (PrologueA::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_BLOCK_ND) {
+                    layoutA = PrologueA::GetWorkspaceLayout(srcSliceLayoutA, params.l1TileShape.m(), params.l1TileShape.k());
+                } else if constexpr (PrologueA::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_NZ) {
+                    layoutA = PrologueA::GetWorkspaceLayout(srcSliceLayoutA);
+                }
+                sizeWA = (splitkSliceIdx == 0) ? layoutA.Capacity() : sizeWA;
+                gmA = gmA[sizeWA*paddingBufId];
+            }
+            auto srcSliceLayoutB = params.layoutB.GetTileLayout(MakeCoord(kActual, params.problemShape.n()));
+            if constexpr (std::is_void_v<PrologueB>) {
+                layoutB = srcSliceLayoutB;
+                gmB.SetGlobalBuffer(reinterpret_cast<__gm__ ElementB *>(params.ptrB));
+                int64_t gmOffsetB = params.layoutB.GetOffset(MatrixCoord{kIdx*params.l1TileShape.k(), 0});
+                gmB = gmB[gmOffsetB];
+            } else {
+                gmB.SetGlobalBuffer(reinterpret_cast<__gm__ ElementB *>(params.ptrWB));
+                if constexpr (PrologueB::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_ND) {
+                    layoutB = PrologueB::GetWorkspaceLayout(srcSliceLayoutB, 512 / sizeof(ElementB));
+                } else if constexpr (PrologueB::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_BLOCK_ND) {
+                    layoutB = PrologueB::GetWorkspaceLayout(srcSliceLayoutB, params.l1TileShape.k(), params.l1TileShape.n());
+                } else if constexpr (PrologueB::paddingTag == Catlass::Gemm::Kernel::PaddingTag::PADDING_NZ) {
+                    layoutB = PrologueB::GetWorkspaceLayout(srcSliceLayoutB);
+                }
+                sizeWB = (splitkSliceIdx == 0) ? layoutB.Capacity() : sizeWB;
+                gmB = gmB[sizeWB*paddingBufId];
+            }
+
+            if constexpr (!std::is_void_v<PrologueA> || !std::is_void_v<PrologueB>) {
+                Catlass::Arch::CrossCoreWaitFlag(aivFlagList[paddingBufId]);
+            }
+
+            GemmCoord sliceProblemShape{params.problemShape.m(), params.problemShape.n(), kActual};
             BlockScheduler matmulBlockScheduler(sliceProblemShape, params.l1TileShape, params.swizzleOffset, params.swizzleDirection);
 
             uint32_t coreLoops = matmulBlockScheduler.GetSingleCoreLoops();
@@ -829,7 +837,7 @@ public:
                 int64_t gmOffsetNextA = layoutA.GetOffset(coordNextA);
                 int64_t gmOffsetNextB = layoutB.GetOffset(coordNextB);
 
-                bool isAtomicAdd = (paddingLoopIdx > 0) || matmulBlockScheduler.IsAtomicAdd(loopIdx);
+                bool isAtomicAdd = (splitkSliceIdx > 0) || matmulBlockScheduler.IsAtomicAdd(loopIdx);
 
                 // Compute block-scoped matrix multiply-add
                 blockMmad(gmA[gmOffsetA],
@@ -846,11 +854,11 @@ public:
                     needLoadNextB,
                     isAtomicAdd);
             }
-            if (paddingLoopIdx < paddingLoops - 1) {
-                Catlass::Arch::CrossCoreBarrier<0x0, PIPE_FIX>();
-                Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(flagAicFinish);
+
+            if constexpr (!std::is_void_v<PrologueA> || !std::is_void_v<PrologueB>) {
+                Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(aicFlagList[paddingBufId]);
+                paddingBufId = (paddingBufId + 1) % PADDING_BUF_NUM;
             }
-            paddingBufId = (paddingBufId + 1) % PADDING_BUF_NUM;
         }
         if constexpr (!std::is_void_v<RemovePaddingNDAndCastC>) {
             Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(flagAicFinish);
@@ -860,8 +868,10 @@ public:
     }
 private:
     static constexpr uint32_t PADDING_BUF_NUM = 2;
-    Arch::CrossCoreFlag flagAivFinishPaddingIds[PADDING_BUF_NUM] = {Arch::FlagID{0}, Arch::FlagID{1}};
-    static constexpr Arch::FlagID FLAG_AIC_FINISH = 2;
+    Arch::CrossCoreFlag aicFlagList[PADDING_BUF_NUM] = {Arch::FlagID{0}, Arch::FlagID{1}};
+    Arch::CrossCoreFlag aivFlagList[PADDING_BUF_NUM] = {Arch::FlagID{2}, Arch::FlagID{3}};
+
+    static constexpr Arch::FlagID FLAG_AIC_FINISH = 4;
     Arch::CrossCoreFlag flagAicFinish{FLAG_AIC_FINISH};
 };
 

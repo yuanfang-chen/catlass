@@ -97,6 +97,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     uint32_t swizzleOffset = static_cast<uint32_t>(tiling->swizzleOffset);
     uint32_t swizzleDirection = static_cast<uint32_t>(tiling->swizzleDirection);
 
+    uint32_t splitkFactor = static_cast<uint32_t>(tiling->splitkFactor);
+
     uint32_t m0 = static_cast<uint32_t>(tiling->m0);
     uint32_t n0 = static_cast<uint32_t>(tiling->n0);
     uint32_t k0 = static_cast<uint32_t>(tiling->k0);
@@ -140,7 +142,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingSingleCoreSplitkKLoopOuterMatmul<
             PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingNDAndCastC>;
         typename MatmulKernel::Params params{problemShape, l1TileShape, l0TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC,
-            gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection};
+            gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection, splitkFactor};
         // call a kernel
         MatmulKernel matmul;
         matmul(params, resource);
@@ -159,7 +161,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingSingleCoreSplitkKLoopOuterMatmul<
             PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingNDAndCastC>;
         typename MatmulKernel::Params params{problemShape, l1TileShape, l0TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC,
-            gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection};
+            gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection, splitkFactor};
         // call a kernel
         MatmulKernel matmul;
         matmul(params, resource);
@@ -180,6 +182,10 @@ void LaunchPaddingSingleCoreSplitkKLoopOuterMatmulKernel(aclrtStream &stream, ui
     uint32_t m1 = static_cast<uint32_t>(tilingParams.m1);
     uint32_t n1 = static_cast<uint32_t>(tilingParams.n1);
     uint32_t k1 = static_cast<uint32_t>(tilingParams.k1);
+    uint32_t splitkFactor = static_cast<uint32_t>(tilingParams.splitkFactor);
+    splitkFactor = (splitkFactor < CeilDiv(k, k1)) ? splitkFactor : CeilDiv(k, k1);
+    uint32_t splitkSliceLen = (CeilDiv(k, k1) / splitkFactor + 1) * k1; // a bit bigger than actually used
+    uint32_t paddingBufNum = (splitkFactor < 2) ? splitkFactor : 2; // max padding buf num is 2
     uint8_t *dWA = nullptr;
     uint8_t *dWB = nullptr;
     uint8_t *dWC = nullptr;
@@ -187,22 +193,22 @@ void LaunchPaddingSingleCoreSplitkKLoopOuterMatmulKernel(aclrtStream &stream, ui
 
     dWA = dW;
     if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
+        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1) * 2;
     } else if constexpr (paddingTagA == PaddingTag::PADDING_ND) {
         // Optimal bandwidth for 512 Byte aligned reads
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, 512 / sizeof(ElementA));
+        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, 512 / sizeof(ElementA)) * 2;
     } else if constexpr (paddingTagA == PaddingTag::PADDING_NZ) {
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k) * 2;
+        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, splitkSliceLen) * paddingBufNum;
     }
 
     dWB = dW + sizeWA;
     if constexpr (paddingTagB == PaddingTag::PADDING_BLOCK_ND) {
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, k1, n1);
+        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, k1, n1) * 2;
     } else if constexpr (paddingTagB == PaddingTag::PADDING_ND) {
         // Optimal bandwidth for 512 Byte aligned reads
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, 512 / sizeof(ElementB));
+        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, 512 / sizeof(ElementB)) * 2;
     } else if constexpr (paddingTagB == PaddingTag::PADDING_NZ) {
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n) * 2;
+        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(splitkSliceLen, n) * paddingBufNum;
     }
 
     dWC = dW + sizeWA + sizeWB;
@@ -226,23 +232,27 @@ size_t PaddingSingleCoreSplitkKLoopOuterMatmulKernelGetWorkspaceSize(TilingParam
     uint32_t m1 = static_cast<uint32_t>(tilingParams.m1);
     uint32_t n1 = static_cast<uint32_t>(tilingParams.n1);
     uint32_t k1 = static_cast<uint32_t>(tilingParams.k1);
+    uint32_t splitkFactor = static_cast<uint32_t>(tilingParams.splitkFactor);
+    splitkFactor = (splitkFactor < CeilDiv(k, k1)) ? splitkFactor : CeilDiv(k, k1);
+    uint32_t splitkSliceLen = (CeilDiv(k, k1) / splitkFactor + 1) * k1;
+    uint32_t paddingBufNum = (splitkFactor < 2) ? splitkFactor : 2; // max padding buf num is 2
     size_t sizeWA = 0, sizeWB = 0, sizeWC = 0;
     if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
+        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1) * 2;
     } else if constexpr (paddingTagA == PaddingTag::PADDING_ND) {
         // Optimal bandwidth for 512 Byte aligned reads
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, 512 / sizeof(ElementA));
+        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, 512 / sizeof(ElementA)) * 2;
     } else if constexpr (paddingTagA == PaddingTag::PADDING_NZ) {
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k) * 2;
+        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, splitkSliceLen) * paddingBufNum;
     }
 
     if constexpr (paddingTagB == PaddingTag::PADDING_BLOCK_ND) {
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, k1, n1);
+        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, k1, n1) * 2;
     } else if constexpr (paddingTagB == PaddingTag::PADDING_ND) {
         // Optimal bandwidth for 512 Byte aligned reads
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, 512 / sizeof(ElementB));
+        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, 512 / sizeof(ElementB)) * 2;
     } else if constexpr (paddingTagB == PaddingTag::PADDING_NZ) {
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n) * 2;
+        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(splitkSliceLen, n) * paddingBufNum;
     }
 
     if constexpr (paddingTagC == PaddingTag::NO_PADDING && !std::is_same_v<ElementAccumulator, ElementC>) {
