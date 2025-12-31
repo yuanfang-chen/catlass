@@ -81,6 +81,19 @@ struct BlockGemm {
     static_assert(DEPENDENT_FALSE<DispatchPolicy>, "BlockMmad is not implemented for this DispatchPolicy");
 };
 
+template <
+    class DispatchPolicy,
+    class AType,
+    class BType,
+    class CType,
+    class BiasType,
+    class TileCopy,
+    class TileMmad
+>
+struct BlockMmadAiv {
+    static_assert(DEPENDENT_FALSE<DispatchPolicy>, "BlockMmadAiv is not implemented for this DispatchPolicy");
+};
+
 } // namespace Catlass::Gemm::Block
 
 #include "catlass/gemm/block/block_mmad_pingpong.hpp"
@@ -110,5 +123,8 @@ struct BlockGemm {
 #include "catlass/gemm/block/block_mmad_dynamic_single_core_splitk.hpp"
 #include "catlass/gemm/block/block_mmad_small.hpp"
 #include "catlass/gemm/block/block_mmad_single_core_splitk.hpp"
+#include "catlass/gemm/block/block_mmad_dynamic_aiv.hpp"
+#include "catlass/gemm/block/block_mmad_streamk.hpp"
+#include "catlass/gemm/block/block_mmad_w4a4.hpp"
 #include "catlass/gemm/block/block_mmad_sparse_tla.hpp"
 #endif // CATLASS_GEMM_BLOCK_BLOCK_MMAD_HPP
