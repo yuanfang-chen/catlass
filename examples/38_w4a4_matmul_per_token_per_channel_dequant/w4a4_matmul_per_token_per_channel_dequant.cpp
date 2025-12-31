@@ -14,34 +14,21 @@
 #define K_MAX_SHAPE_DIM 0
 #endif
 
-#include <cstring>
-#include <iostream>
-#include <vector>
-#include <fstream>
-#include <cstdlib>
-#include <cmath>
-#include <string>
-
-#include <tiling/platform/platform_ascendc.h>
-#include <acl/acl.h>
-#include <runtime/rt_ffts.h>
+#include "catlass/gemm/kernel/w4a4_matmul_per_token_per_channel_dequant.hpp"
 
 #include "catlass/catlass.hpp"
 #include "catlass/arch/arch.hpp"
-#include "catlass/layout/layout.hpp"
-#include "catlass/status.hpp"
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/gemm/block/block_swizzle.hpp"
-#include "catlass/gemm/dispatch_policy.hpp"
-#include "catlass/gemm/kernel/w4a4_matmul_per_token_per_channel_dequant.hpp"
-#include "catlass/gemm/gemm_type.hpp"
 #include "catlass/gemm/device/device_gemm.hpp"
+#include "catlass/gemm/dispatch_policy.hpp"
 #include "catlass/epilogue/block/block_epilogue.hpp"
 #include "catlass/epilogue/dispatch_policy.hpp"
 #include "catlass/epilogue/tile/tile_broadcast_mul.hpp"
-#include "catlass/epilogue/tile/tile_broadcast_add.hpp"
 #include "catlass/epilogue/tile/tile_broadcast_one_blk.hpp"
 #include "catlass/epilogue/tile/tile_swizzle.hpp"
+#include "catlass/layout/layout.hpp"
+#include "catlass/status.hpp"
 
 #include "golden.hpp"
 #include "helper.hpp"
