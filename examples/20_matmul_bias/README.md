@@ -22,10 +22,10 @@
 
 | 模板参数 | 描述 | 有效范围 |
 | --- | --- | --- |
-| `ElementA` | 矩阵A的数据类型 | `fp16_t` |
-| `ElementB` | 矩阵B的数据类型 | `fp16_t` |
-| `ElementC` | 输出矩阵的数据类型 | `fp16_t` |
-| `ElementBias` | 偏置的数据类型 | `fp16_t` |
+| `ElementA` | 矩阵A的数据类型 | `int8_t` \| `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementB` | 矩阵B的数据类型 | `int8_t` \| `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementC` | 输出矩阵的数据类型 | `int32_t` \| `fp16_t` \| `bfloat16_t` \| `float` |
+| `ElementBias` | 偏置的数据类型 | `int32_t` \| `fp16_t` \| `float` |
 | `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` |
 | `LayoutB` | 矩阵B的排布方式 | `layout::RowMajor` |
 | `LayoutC` | 输出矩阵的排布方式 | `layout::RowMajor` |
@@ -36,7 +36,15 @@
 ### 参数类型映射表:
 |ElementA|ElementB|ElementC|ElementBias|
 |-|-|-|-|
-|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|
+|`int8_t`|`int8_t`|`int32_t`|`int32_t`|
+|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t` \| `float`|
+|`fp16_t`|`fp16_t`|`bfloat16_t`|`fp16_t`|
+|`fp16_t`|`fp16_t`|`float`|`fp16_t` \| `float`|
+|`bfloat16_t`|`bfloat16_t`|`fp16_t`|`fp16_t` \| `float`|
+|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`fp16_t` \| `float`|
+|`bfloat16_t`|`bfloat16_t`|`float`|`fp16_t` \| `float`|
+|`float`|`float`|`fp16_t`|`fp16_t` \| `float`|
+|`float`|`float`|`float`|`fp16_t` \| `float`|
 
 ## 代码组织
 ```
