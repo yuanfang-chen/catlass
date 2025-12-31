@@ -125,9 +125,8 @@ public:
 
     static size_t GetWorkspaceSize(const Arguments &args)
     {
-        // 开辟两块空间，因为atomic add在V核做，这里需要存放add前的数据
         size_t lenWorkspace = static_cast<size_t>(L1TileShape::M) * L1TileShape::N *
-            args.aicCoreNum * WORKSPACE_STAGES * 2;
+            args.aicCoreNum * WORKSPACE_STAGES;
         size_t sizeWorkspace = lenWorkspace * sizeof(half);
         return sizeWorkspace;
     }
@@ -225,7 +224,7 @@ public:
                 // Compute block location
                 GemmCoord blockCoord = blockScheduler.GetBlockCoord(loopIdx);
                 for (uint32_t loopK = 0; loopK < params.quantGroupNum; loopK++) {
-                    GemmCoord tmpActualBlockShape = blockScheduler.GetActualBlockShape(blockCoord);
+                    // GemmCoord tmpActualBlockShape = blockScheduler.GetActualBlockShape(blockCoord);
                     GemmCoord actualBlockShape{blockCoord.m(), blockCoord.n(), quantGroupSize};
 
                     Callback callbackBeforeFixpipe{};
@@ -301,10 +300,12 @@ public:
         BlockScheduler blockScheduler;
         BlockEpilogue blockEpilogue(resource);
 
+        uint32_t VCRatio = AscendC::GetSubBlockNum();
         uint32_t coreIdx = AscendC::GetBlockIdx() / AscendC::GetSubBlockNum();
         uint32_t coreNum = AscendC::GetBlockNum();
         int64_t gmGroupOffsetPerTokenScale = 0;
         int64_t gmGroupOffsetD = 0;
+        uint32_t quantGroupSize = params.problemShape.k() / params.quantGroupNum;
 
         AscendC::GlobalTensor<ElementGroupList> groupList;
         groupList.SetGlobalBuffer(params.ptrGroupList);
@@ -320,13 +321,12 @@ public:
                 (groupList.GetValue(groupIdx) - groupList.GetValue(groupIdx - 1));
             GemmCoord inGroupProblemShape{currentM, params.problemShape.n(), params.problemShape.k()};
 
-            LayoutScale layoutScale = params.layoutScale;
             LayoutPerTokenScale layoutPerTokenScale =
                 params.layoutPerTokenScale.GetTileLayout(inGroupProblemShape.template GetCoordByAxis<0>());
             LayoutD layoutD = params.layoutD.GetTileLayout(inGroupProblemShape.GetCoordMN());
 
             EpilogueParams epilogueParams{
-                params.ptrScale, layoutScale,
+                VCRatio,
                 params.ptrPerTokenScale + gmGroupOffsetPerTokenScale, layoutPerTokenScale,
                 params.ptrD + gmGroupOffsetD, layoutD
             };
@@ -339,18 +339,22 @@ public:
             uint32_t startLoopIdx = ((coreIdx < startCoreIdx) ? (coreIdx + coreNum) : coreIdx) - startCoreIdx;
             for (uint32_t loopIdx = startLoopIdx; loopIdx < coreLoops; loopIdx += coreNum) {
                 GemmCoord blockCoordMNK = blockScheduler.GetBlockCoord(loopIdx);
-                GemmCoord actualBlockShapeMNK = blockScheduler.GetActualBlockShape(blockCoordMNK);
+                for (uint32_t loopK = 0; loopK < params.quantGroupNum; loopK++) {
+                    // GemmCoord tmpActualBlockShapeMNK = blockScheduler.GetActualBlockShape(blockCoordMNK);
+                    GemmCoord actualBlockShapeMNK{blockCoordMNK.m(), blockCoordMNK.n(), quantGroupSize};
 
-                MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
-                int64_t gmOffsetC = layoutC.GetOffset(offsetC);
-                auto gmBlockC = gmC[gmOffsetC];
-                auto layoutBlockC = layoutC.GetTileLayout(actualBlockShapeMNK.GetCoordMN());
+                    MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
+                    int64_t gmOffsetC = layoutC.GetOffset(offsetC);
+                    auto gmBlockC = gmC[gmOffsetC];
+                    auto layoutBlockC = layoutC.GetTileLayout(actualBlockShapeMNK.GetCoordMN());
 
-                Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
-                blockEpilogue(blockShapeMNK, blockCoordMNK, actualBlockShapeMNK, gmBlockC, layoutBlockC);
-                Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishComputeList[stageId]);
-
-                stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
+                    bool isFirstLoopK = (loopK == 0);
+                    bool isLastLoopK = (loopK == params.quantGroupNum - 1);
+                    Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
+                    blockEpilogue(blockShapeMNK, blockCoordMNK, actualBlockShapeMNK, gmBlockC, layoutBlockC, isFirstLoopK, isLastLoopK);
+                    Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishComputeList[stageId]);
+                    stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
+                }
             }
 
             gmGroupOffsetPerTokenScale += inGroupProblemShape.m();

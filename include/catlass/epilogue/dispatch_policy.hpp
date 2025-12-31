@@ -86,10 +86,11 @@ struct EpilogueAtlasA2PerTokenDequant {
 };
 
 // For AtlasA2, per token dequant a4w4
-template <uint32_t UB_STAGES_>
+template <uint32_t UB_STAGES_, uint32_t M_MAX_>
 struct EpilogueAtlasA2PerTokenDequantAdd {
     using ArchTag = Arch::AtlasA2;
     static constexpr uint32_t UB_STAGES = UB_STAGES_;
+    static constexpr uint32_t M_MAX = M_MAX_;
 };
 ////////////////////////////
 /// new add
