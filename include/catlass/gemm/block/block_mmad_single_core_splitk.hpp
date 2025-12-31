@@ -101,6 +101,8 @@ public:
     static_assert(L0TileShape::K <= L1TileShape::K, "L0TileShape::K cannot exceed L1TileShape::K");
     static_assert(L0TileShape::M <= L1TileShape::M, "L0TileShape::M cannot exceed L1TileShape::M");
     static_assert(L0TileShape::N <= L1TileShape::N, "L0TileShape::N cannot exceed L1TileShape::N");
+    static_assert(!std::is_same_v<ElementA, int8_t> || (L1TileShape::M % 32 == 0 && L1TileShape::K % 32 == 0), "L1TileShape::M and L1TileShape::K must be 32B aligned.");
+    static_assert(!std::is_same_v<ElementB, int8_t> || (L1TileShape::K % 32 == 0 && L1TileShape::N % 32 == 0), "L1TileShape::K and L1TileShape::N must be 32B aligned.");
 
     static constexpr uint32_t L0A_PINGPONG_BUF_SIZE = ArchTag::L0A_SIZE / L0AB_STAGES;
     static constexpr uint32_t L0B_PINGPONG_BUF_SIZE = ArchTag::L0B_SIZE / L0AB_STAGES;
