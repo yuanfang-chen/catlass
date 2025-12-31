@@ -96,6 +96,8 @@ void PrintTilingParams(TilingParams &tilingParams, PlatformInfo& platformInfo)
               << "├───────────────────┼─────────────────────────┤\n"
               << "│ m1Factor:    " << std::setw(30) << static_cast<uint32_t>(tilingParams.m1Factor) << " │\n"
               << "│ n1Factor:    " << std::setw(30) << static_cast<uint32_t>(tilingParams.n1Factor) << " │\n"
+              << "│ splitkFactor:" << std::setw(30) << static_cast<uint32_t>(tilingParams.splitkFactor) << " │\n"
+              << "├───────────────────┼─────────────────────────┤\n"
               << "├───────────────────┼─────────────────────────┤\n"
               << "│ mTileInL0:   " << std::setw(30) << static_cast<uint32_t>(m0) << " │\n"
               << "│ nTileInL0:   " << std::setw(30) << static_cast<uint32_t>(n0) << " │\n"
