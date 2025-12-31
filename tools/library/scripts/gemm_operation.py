@@ -693,8 +693,6 @@ class QuantMatmulKernelInstance:
             >
         >"""
         
-# {block_swizzle},
-
     def gen_src(self, gemm_operation):
         src = self.template.format(
             l1_m=str(gemm_operation.l1_tile_shape[0]),
