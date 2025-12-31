@@ -373,6 +373,51 @@ bool PaddingStreamkMatmulB16Handler(TilingParams& params, PlatformInfo& platform
     return false;
 }
 
+uint32_t PaddingSingleCoreSplitkLoadBalance(uint32_t m, uint32_t n, uint32_t m1, uint32_t n1, uint32_t coreNum, bool reuseL1A)
+{
+    struct LogicBlockCompareInfo {
+        uint32_t factor;
+        uint32_t tailLogicBlocks; // blocks - coreNum * (logicBlocksPerCore - 1)
+        uint32_t tailLogicBlockLen; // CeilDiv(n, n1) - (logicCols-1)*factor  or CeilDiv(m, m1) - (logicRows-1)*factor
+    };
+    // find best m1Factor/n1Factor in range [8, 16]
+    uint32_t minFactor = 8, maxFactor = 16;
+    std::vector<LogicBlockCompareInfo> logicBlocksInfoVec(maxFactor-minFactor+1);
+    auto compareFunc = [](const LogicBlockCompareInfo &it1, const LogicBlockCompareInfo &it2) {
+        if (it1.tailLogicBlocks != it2.tailLogicBlocks) {
+            return it1.tailLogicBlocks < it2.tailLogicBlocks;
+        } else {
+            return it1.tailLogicBlockLen < it2.tailLogicBlockLen;
+        }
+    };
+
+    if (reuseL1A) {
+        for (uint32_t factor = minFactor; factor <= maxFactor; factor++) {
+            uint32_t logicRows = CeilDiv(m, m1);
+            uint32_t logicCols = CeilDiv(n, n1*factor);
+            uint32_t blocks = logicRows * logicCols;
+            uint32_t logicBlocksPerCore = CeilDiv(blocks, coreNum);
+            uint32_t tailLogicBlocks = blocks - coreNum * (logicBlocksPerCore - 1);
+            uint32_t tailLogicBlockLen = CeilDiv(n, n1) - (logicCols - 1) * factor;
+            logicBlocksInfoVec[factor-minFactor] = LogicBlockCompareInfo{factor, tailLogicBlocks, tailLogicBlockLen};
+        }
+        auto maxIter = std::max_element(logicBlocksInfoVec.begin(), logicBlocksInfoVec.end(), compareFunc);
+        return maxIter->factor;
+    } else {
+        for (uint32_t factor = minFactor; factor <= maxFactor; factor++) {
+            uint32_t logicRows = CeilDiv(m, m1*factor);
+            uint32_t logicCols = CeilDiv(n, n1);
+            uint32_t blocks = logicRows * logicCols;
+            uint32_t logicBlocksPerCore = CeilDiv(blocks, coreNum);
+            uint32_t tailLogicBlocks = blocks - coreNum * (logicBlocksPerCore - 1);
+            uint32_t tailLogicBlockLen = CeilDiv(m, m1) - (logicRows - 1) * factor;
+            logicBlocksInfoVec[factor-minFactor] = LogicBlockCompareInfo{factor, tailLogicBlocks, tailLogicBlockLen};
+        }
+        auto maxIter = std::max_element(logicBlocksInfoVec.begin(), logicBlocksInfoVec.end(), compareFunc);
+        return maxIter->factor;
+    }
+}
+
 bool PaddingSingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformInfo &platformInfo)
 {
     LayoutTag layoutTagA = static_cast<LayoutTag>(params.layoutTagA);
@@ -389,10 +434,12 @@ bool PaddingSingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformIn
         m1 = 256, n1 = 128, k1 = 384, m0 = 256, n0 = 128, k0 = 64;
     }
 
+    uint32_t mnFactor = PaddingSingleCoreSplitkLoadBalance(m, n, m1, n1, platformInfo.coreNum, true);
+
     if (n % 256 != 0) { // C unaligned
         if ((m >= 4096 && n >= 4096) || (m >= 2048 && n >= 8192)) {
             params.m1Factor = 1;
-            params.n1Factor = 12;
+            params.n1Factor = mnFactor;
             params.swizzleOffset = 12;
             params.swizzleDirection = 0;
             SetTile(params, m1, n1, k1, m0, n0, k0);
@@ -405,7 +452,7 @@ bool PaddingSingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformIn
     } else { // C aligned
         if (m >= 2048 && n >= 65536) {
             params.m1Factor = 1;
-            params.n1Factor = 12;
+            params.n1Factor = mnFactor;
             params.swizzleOffset = 1;
             params.swizzleDirection = 1;
             SetTile(params, m1, n1, k1, m0, n0, k0);
@@ -440,8 +487,8 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
     } else if (m > 256 && m <= 384) {
         m1 = 384, k1 = 384;
     }
-
     uint32_t blocks = CeilDiv(m, m1) * CeilDiv(n, n1);
+    uint32_t mnFactor = PaddingSingleCoreSplitkLoadBalance(m, n, m1, n1, platformInfo.coreNum, true);
 
     // try to reuseL1A
     if (m <= m1) { // m1Cnt=1
@@ -449,11 +496,9 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
             return false;
         }
         if (blocks > 16 * platformInfo.coreNum) {
-            // load balance
-            // for offset=8..16, find best
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.m1Factor = 1, params.n1Factor = 12; // TODO: load to be balenced
+            params.m1Factor = 1, params.n1Factor = mnFactor;
             params.swizzleOffset = 1, params.swizzleDirection = 1; // logic block swizzle direction 0
             params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
@@ -462,24 +507,21 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
         } else {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.swizzleOffset = 12, params.swizzleDirection = 1;
+            params.swizzleOffset = mnFactor, params.swizzleDirection = 1;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
+            params.splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;
         }
     } else if (n >= 1024 && (blocks >= 8*platformInfo.coreNum) && layoutTagB == LayoutTag::TagColumnMajor) {
-        uint32_t factor = 12;
         uint32_t logicRows = CeilDiv(m, m1);
-        uint32_t logicCols = CeilDiv(n, n1*factor);
-        if (logicCols <= 6) {
-            factor = CeilDiv(CeilDiv(n, n1), logicCols); // load balance
-            logicCols = CeilDiv(n, n1*factor);
-        }
+        uint32_t logicCols = CeilDiv(n, n1*mnFactor);
+
         if (logicRows * logicCols >= platformInfo.coreNum * 2.5) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.m1Factor = 1, params.n1Factor = factor;
+            params.m1Factor = 1, params.n1Factor = mnFactor;
             params.swizzleOffset = 1, params.swizzleDirection = 1; // logic block swizzle direction 0
             params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
@@ -488,8 +530,9 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
         } else {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.swizzleOffset = 12, params.swizzleDirection = 1;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
+            params.swizzleOffset = 12, params.swizzleDirection = 1;
+            params.splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;
@@ -507,18 +550,17 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
     } else if (n > 256 && n <= 384) {
         n1 = 384, k1 = 384;
     }
-
     blocks = CeilDiv(m, m1) * CeilDiv(n, n1);
-
     if (blocks < 8 * platformInfo.coreNum) {
         return false;
     }
+    mnFactor = PaddingSingleCoreSplitkLoadBalance(m, n, m1, n1, platformInfo.coreNum, false);
 
     if (n <= n1) { // n1Cnt == 1
         if (blocks > 16 * platformInfo.coreNum) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.m1Factor = 12, params.n1Factor = 1; // TODO: load to be balenced
+            params.m1Factor = mnFactor, params.n1Factor = 1;
             params.swizzleOffset = 1, params.swizzleDirection = 0;
             params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
@@ -529,22 +571,19 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
             GetPaddingTag(params, platformInfo);
             params.swizzleOffset = 12, params.swizzleDirection = 0;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
+            params.splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;
         }
     } else {
-        uint32_t factor = 12;
-        uint32_t logicRows = CeilDiv(m, m1*factor);
+        uint32_t logicRows = CeilDiv(m, m1*mnFactor);
         uint32_t logicCols = CeilDiv(n, n1);
-        if (logicRows <= 6) {
-            factor = CeilDiv(CeilDiv(m, m1), logicRows); // load balance
-            logicRows = CeilDiv(m, m1*factor);
-        }
+
         if (logicRows * logicCols >= platformInfo.coreNum * 2.5) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.m1Factor = factor, params.n1Factor = 1; // load to be balenced
+            params.m1Factor = mnFactor, params.n1Factor = 1;
             params.swizzleOffset = 1, params.swizzleDirection = 0; // logic block swizzle direction 1
             params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
@@ -553,8 +592,9 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
         } else if (blocks >= 8*platformInfo.coreNum) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.swizzleOffset = 12, params.swizzleDirection = 0;
+            params.swizzleOffset = mnFactor, params.swizzleDirection = 0;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
+            params.splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;
