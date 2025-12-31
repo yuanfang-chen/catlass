@@ -438,12 +438,9 @@ bool PaddingSingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformIn
 
     if (n % 256 != 0) { // C unaligned
         if ((m >= 4096 && n >= 4096) || (m >= 2048 && n >= 8192)) {
-            params.m1Factor = 1;
-            params.n1Factor = mnFactor;
-            params.swizzleOffset = 12;
-            params.swizzleDirection = 0;
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
+            SetSingleCoreSplitkParams(params, mnFactor, 0, 1, mnFactor);
             params.paddingTagC = 1;
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkForSmallK,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
@@ -451,13 +448,10 @@ bool PaddingSingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformIn
         }
     } else { // C aligned
         if (m >= 2048 && n >= 65536) {
-            params.m1Factor = 1;
-            params.n1Factor = mnFactor;
-            params.swizzleOffset = 1;
-            params.swizzleDirection = 1;
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
             params.paddingTagC = 0;
+            SetSingleCoreSplitkParams(params, mnFactor, 0, 1, mnFactor);
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkForSmallK,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;
@@ -498,18 +492,17 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
         if (blocks > 16 * platformInfo.coreNum) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.m1Factor = 1, params.n1Factor = mnFactor;
-            params.swizzleOffset = 1, params.swizzleDirection = 1; // logic block swizzle direction 0
-            params.paddingTagC = 0; // k loop middle version specified 0
+            SetSingleCoreSplitkParams(params, 1, 1, 1, mnFactor);
+            params.paddingTagC = 1;
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;
         } else {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.swizzleOffset = mnFactor, params.swizzleDirection = 1;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-            params.splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+            uint32_t splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+            SetSingleCoreSplitkParams(params, mnFactor, 1, 1, 1, splitkFactor); // outer version mnFactor as swizzleOffset
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;
@@ -521,9 +514,8 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
         if (logicRows * logicCols >= platformInfo.coreNum * 2.5) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.m1Factor = 1, params.n1Factor = mnFactor;
-            params.swizzleOffset = 1, params.swizzleDirection = 1; // logic block swizzle direction 0
-            params.paddingTagC = 0; // k loop middle version specified 0
+            SetSingleCoreSplitkParams(params, 1, 1, 1, mnFactor);
+            params.paddingTagC = 1;
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;
@@ -531,8 +523,8 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-            params.swizzleOffset = 12, params.swizzleDirection = 1;
-            params.splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+            uint32_t splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+            SetSingleCoreSplitkParams(params, mnFactor, 1, 1, 1, splitkFactor);
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;
@@ -560,8 +552,7 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
         if (blocks > 16 * platformInfo.coreNum) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.m1Factor = mnFactor, params.n1Factor = 1;
-            params.swizzleOffset = 1, params.swizzleDirection = 0;
+            SetSingleCoreSplitkParams(params, 1, 0, mnFactor, 1);
             params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
@@ -569,9 +560,9 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
         } else {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.swizzleOffset = 12, params.swizzleDirection = 0;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-            params.splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+            uint32_t splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+            SetSingleCoreSplitkParams(params, mnFactor, 0, 1, 1, splitkFactor);
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;
@@ -583,8 +574,7 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
         if (logicRows * logicCols >= platformInfo.coreNum * 2.5) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.m1Factor = mnFactor, params.n1Factor = 1;
-            params.swizzleOffset = 1, params.swizzleDirection = 0; // logic block swizzle direction 1
+            SetSingleCoreSplitkParams(params, 1, 0, mnFactor, 1);
             params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
@@ -592,9 +582,9 @@ bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo 
         } else if (blocks >= 8*platformInfo.coreNum) {
             SetTile(params, m1, n1, k1, m0, n0, k0);
             GetPaddingTag(params, platformInfo);
-            params.swizzleOffset = mnFactor, params.swizzleDirection = 0;
             params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-            params.splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+            uint32_t splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+            SetSingleCoreSplitkParams(params, mnFactor, 0, 1, 1, splitkFactor);
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
             return true;

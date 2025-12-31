@@ -49,6 +49,16 @@ void SetTile(TilingParams &tilingParams, uint32_t m1, uint32_t n1, uint32_t k1, 
     tilingParams.k0 = static_cast<uint16_t>(k0);
 }
 
+void SetSingleCoreSplitkParams(TilingParams &params, uint32_t swizzleOffset, uint32_t swizzleDirection,
+    uint32_t m1Factor, uint32_t n1Factor, uint32_t splitkFactor = 1)
+{
+    params.swizzleOffset = static_cast<uint8_t>(swizzleOffset);
+    params.swizzleDirection = static_cast<uint8_t>(swizzleDirection);
+    params.m1Factor = static_cast<uint16_t>(m1Factor);
+    params.n1Factor = static_cast<uint16_t>(n1Factor);
+    params.splitkFactor = static_cast<uint16_t>(splitkFactor);
+}
+
 bool IsExStrideLimit(uint32_t rows, uint32_t cols, uint32_t layoutTag)
 {
     if (static_cast<LayoutTag>(layoutTag) == LayoutTag::TagColumnMajor) {
