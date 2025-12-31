@@ -1,62 +1,98 @@
 # FlashAttentionInfer Example Readme
+
+## 功能说明
+
+- 算子功能：完成 Flash Attention 推理，整体流程为 $P=\mathrm{softmax}(Q \times K^\top)$，再计算 $O=P \times V$ 并按需要进行掩码和缩放。
+- 计算公式：
+  $$
+    \begin{aligned}
+    S &= Q \times K^\top \\
+    P &= \mathrm{softmax}(S + \mathrm{mask}) \\
+    O &= P \times V
+    \end{aligned}
+  $$
+  其中 mask 可选，用于支持特定的注意力区域。
+
+## 参数说明
+
+### 运行参数
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `batch` | 批大小 | - |
+| `qSeqlen` | Query 序列长度 | - |
+| `kvSeqlen` | Key/Value 序列长度 | - |
+| `numHeads` | Query 头数 | - |
+| `kvHeads` | Key/Value 头数 | - |
+| `embeddingSize` | 单头维度 | - |
+| `isVariedLen` | 是否为变长场景（0/1） | - |
+| `maskType` | 掩码类型：0 为无掩码，1 为使用外部掩码 | - |
+| `--device` | 使用的 NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
+| `--dtype` | 计算精度，支持 `half` 或 `bf16` | 仅限 `half`、`bf16` |
+| `--datapath` | 输入/校准数据目录（默认 `../../examples/23_flash_attention_infer/data`） | 目录下需包含 gen_data.py 生成的所有二进制文件 |
+
+### 模板参数
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementQ` | Q 的数据类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementK` | K 的数据类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementV` | V 的数据类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementS` | 注意力得分累加类型 | `float` |
+| `ElementP` | softmax 概率类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementO` | 输出 O 的类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementMask` | 掩码类型 | `fp16_t` \| `bfloat16_t` |
+| `ElementOTmp` | 中间 O（累加）类型 | `float` |
+| `ElementUpdate` | 缩放更新类型 | `float` |
+| `LayoutQ` | Q 的排布 | `layout::RowMajor` |
+| `LayoutK` | K 的排布 | `layout::ColumnMajor` |
+| `LayoutV` | V 的排布 | `layout::RowMajor` |
+| `LayoutS` | 注意力得分排布 | `layout::RowMajor` |
+| `LayoutP` | softmax 概率排布 | `layout::RowMajor` |
+| `LayoutO` | 输出 O 排布 | `layout::RowMajor` |
+| `LayoutMask` | 掩码排布 | `layout::RowMajor` |
+| `LayoutOTmp` | 中间 O 排布 | `layout::RowMajor` |
+| `LayoutUpdate` | 缩放更新排布 | `layout::RowMajor` |
+
+## 约束说明
+
+### 参数类型映射表:
+|ElementQ|ElementK|ElementV|ElementP|ElementO|ElementMask|ElementS|ElementOTmp|ElementUpdate|
+|-|-|-|-|-|-|-|-|-|
+|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|`fp16_t`|`float`|`float`|`float`|
+|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`bfloat16_t`|`float`|`float`|`float`|
+
+- `maskType` 为 1 时需要提供 `mask.bin`，为 0 时不加载掩码。
+- `dtype` 仅支持 `half`、`bf16`，其它取值会直接返回错误。
+- 运行前需确保 `--datapath` 目录下存在 `gen_data.py` 生成的 `q/k/v`、`mask`、`block_table` 等文件。
+
 ## 代码组织
 ```
 ├── 23_flash_attention_infer
-│   ├── CMakeLists.txt # CMake编译文件
-│   ├── gen_data.py
-│   ├── kernel_common.hpp 
-│   ├── main.cpp
-│   ├── fai_kernel.cpp
-│   ├── fai_tiling.cpp
-│   └── README.md
+│   ├── CMakeLists.txt     # CMake 编译文件
+│   ├── README.md
+│   ├── fai.cpp            # 主入口，解析参数并调用推理
+│   ├── fai_kernel.cpp     # 核函数定义
+│   ├── fai_tiling.cpp     # tiling 计算
+│   ├── kernel_common.hpp  # 公共常量/结构定义
+│   └── gen_data.py        # 数据生成脚本
 ```
+
 ## 使用示例
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)   
-
-- 接下来，先执行`gen_data.py`，生成测试样例，测试用例需要从命令行输入, 执行该命令后会在当前路径下生成data目录，包含算子的输入数据和用于精度验证的golden数据。   
-- 然后执行算子，这里要注意的是执行算子的输入shape和上面第一步生成数据的shape一致。
-
-以下是一个完整的shell脚本示例
+1. 生成测试数据（在样例目录执行）。
 ```
-batch=1
-qSeqlen=177
-kvSeqlen=512
-numHeads=1
-kvHeads=1
-headSize=128
-isVariedLen=0
-maskType=1
-dtype="bf16"
-cacheMode=1
-layout_dtype=0
-num_blocks=2048
-inner_prec=0
-lse_flag=0
-device=0
-
-function build() {
-    rm -rf build
-    rm -rf output
-    bash scripts/build.sh 23_flash_attention_infer
-}
-
-function gen_data() {
-    python3 examples/23_flash_attention_infer/gen_data.py $batch $qSeqlen $kvSeqlen $numHeads $kvHeads $headSize $isVariedLen $maskType "$dtype" $cacheMode $layout_dtype $num_blocks $inner_prec $lse_flag
-    echo "Data gen finished"
-}
-
-function run_kernel {
-    echo 'Case: B=' $batch ' qS=' $qSeqlen ' kvS=' $kvSeqlen ' qN=' $numHeads ' kvN=' $kvHeads ' D=' $headSize ' mask=' $maskType
-    cd output/bin/
-    ./23_flash_attention_infer $batch $qSeqlen $kvSeqlen $numHeads $kvHeads $headSize $isVariedLen $maskType --device $device --dtype $dtype
-}
-
-build
-gen_data
-run_kernel
+python3 gen_data.py 1 177 512 1 1 128 0 1 half 1 0 2048 0 0
+```
+2. 编译样例并生成可执行文件。
+```
+bash scripts/build.sh 23_flash_attention_infer
 ```
 
-执行结果如下，说明精度比对成功。
+3. 运行算子（需与数据生成时形状一致）。
+```
+cd output/bin
+./23_flash_attention_infer 1 177 512 1 1 128 0 1 --device 0 --dtype half
+```
+
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```

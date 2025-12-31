@@ -1,41 +1,63 @@
 # MatmulSwish Example Readme
+
+## 功能说明
+
+- 算子功能：完成矩阵乘并对结果应用 Swish 激活，计算 $D = \mathrm{Swish}(A \times B)$。
+- 计算公式：
+  $$
+    D_{m,n} = \mathrm{Swish}\left(\sum_{k} A_{m,k} \times B_{k,n}\right) = X \cdot \sigma(X),\; X=A\times B
+  $$
+
+## 参数说明
+
+### 运行参数
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `m` | 矩阵 A 的行数 | - |
+| `n` | 矩阵 B 的列数 | - |
+| `k` | 矩阵 A 的列数（矩阵 B 的行数） | - |
+| `deviceId` | NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
+
+### 模板参数
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 矩阵 A 类型 | `fp16_t` |
+| `ElementB` | 矩阵 B 类型 | `fp16_t` |
+| `ElementAccumulator` | 累加类型 | `float` |
+| `ElementD` | 激活后输出类型 | `fp16_t` |
+| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` |
+| `LayoutB` | 矩阵 B 排布 | `layout::RowMajor` |
+| `LayoutD` | 输出排布 | `layout::RowMajor` |
+
+
+## 约束说明
+
+### 参数类型映射表:
+|ElementA|ElementB|ElementD|ElementAccumulator|
+|-|-|-|-|
+|`fp16_t`|`fp16_t`|`fp16_t`|`float`|
+
+
 ## 代码组织
 ```
 ├── 28_matmul_swish
-│   ├── CMakeLists.txt   # CMake编译文件
-│   ├── README.md
-│   └── matmul_swish.cpp # 主文件
+│   ├── CMakeLists.txt   # CMake 编译文件
+│   ├── README.md
+│   └── matmul_swish.cpp # 主程序
 ```
-## 功能介绍
-
-Swish:
-$$
-Swish(x) = x \cdot Sigmoid(x)
-$$
-Sigmoid：
-$$
-Sigmoid(x)=\frac{1}{1+e^{-x}}
-$$
-因此计算函数为：
-$$
-x = a \times b\\
-Sigmoid(out)=\frac{x}{1+e^{-x}}
-$$
-
 
 ## 使用示例
-
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
-- 执行算子
+1. 编译样例代码。
 ```
-# 编译指定用例
 bash scripts/build.sh 28_matmul_swish
+```
+
+2. 运行算子。
+```
 cd output/bin
-# 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
-# Device ID可选，默认为0
 ./28_matmul_swish 256 512 1024 0
 ```
-执行结果如下，说明精度比对成功。
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```

@@ -1,72 +1,75 @@
 # A2Fp8E4M3Matmul Example Readme
+
+## 功能说明
+
+- 算子功能：演示 FP8 E4M3（软实现）输入的矩阵乘，先将 FP8 数据伪量化为 FP16，再完成 GEMM 并输出 FP16。
+- 计算公式：
+  $$
+    C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
+  $$
+  其中 A、B 为 FP8（E4M3）格式存储，经伪量化后参与计算。
+
+## 参数说明
+
+### 运行参数
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `m` | 矩阵 A 的行数 | - |
+| `n` | 矩阵 B 的列数 | - |
+| `k` | 矩阵 A 的列数（矩阵 B 的行数） | - |
+| `deviceId` | NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
+
+### 模板参数
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementPrologueA` | A 的输入（FP8 存储）类型 | `int8_t` |
+| `ElementPrologueB` | B 的输入（FP8 存储）类型 | `int8_t` |
+| `ElementA` | 伪量化后 A 的计算类型 | `fp16_t` |
+| `ElementB` | 伪量化后 B 的计算类型 | `fp16_t` |
+| `ElementC` | 累加类型 | `float` |
+| `LayoutPrologueA` | A 的输入排布 | `layout::RowMajor` |
+| `LayoutPrologueB` | B 的输入排布 | `layout::RowMajor` |
+| `LayoutA` | 计算时 A 的排布 | `layout::RowMajor` |
+| `LayoutB` | 计算时 B 的排布 | `layout::RowMajor` |
+| `LayoutC` | 输出排布 | `layout::RowMajor` |
+
+## 约束说明
+
+### 参数类型映射表:
+|ElementPrologueA|ElementPrologueB|ElementA|ElementB|ElementC|
+|-|-|-|-|-|
+|`int8_t`|`int8_t`|`fp16_t`|`fp16_t`|`float`|
+
+- 可执行文件仅支持 `trans_a`、`trans_b` 均为 0 的场景，如需转置需修改源码中对应布局。
+- 输入数据需要通过 `gen_data.py` 生成，包含 `input/a_8.bin`、`input/b_8.bin` 以及 `output/expected_data.bin`。
+- 算子内部固定使用 `mScalar=2`、`nScalar=2` 与 `splitkLength=1024` 进行分片。
+
 ## 代码组织
 ```
 ├── 29_a2_fp8_e4m3_matmul
-│   ├── CMakeLists.txt   # CMake编译文件
-│   ├── README.md
+│   ├── CMakeLists.txt   # CMake 编译文件
+│   ├── README.md
 │   ├── gen_data.py      # 数据生成脚本
-│   └── fp8_matmul.cpp   # 主文件
+│   └── fp8_matmul.cpp   # 主程序
 ```
-## 功能介绍
-该算子支持输入A矩阵和B矩阵的数据类型为FP8 E4M3格式（软实现），然后进行矩阵乘输出C矩阵（FP16）。
-## 实现细节
-1、输入处理：接收两个FP8 E4M3格式的输入矩阵A和B
 
-2、伪量化：将FP8数据伪量化成FP16格式（per-tensor量化模式）
-
-3、矩阵乘：使用FP16数据进行矩阵乘，中间结果使用FP32精度进行累加
-
-4、输出转换：将最终结果转换成FP16格式输出
 ## 使用示例
-example使用
-- 第一步，编译
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
+1. 生成测试数据（在样例目录执行，trans 参数用于生成不同布局的输入）。
 ```
-# 编译指定用例
+python3 gen_data.py 256 512 1024 0 0
+```
+2. 编译样例代码。
+```
 bash scripts/build.sh 29_a2_fp8_e4m3_matmul
 ```
-- 第二步，首先执行`gen_data.py`，生成测试样例，测试用例需要从命令行输入
+
+3. 运行算子。
 ```
-cd examples/29_a2_fp8_e4m3_matmul && python gen_data.py 256 512 1024 0 0 && cd ../..
-# 输入参数分别对应 m, n, k, trans_a, trans_b
-# trans_a表示A矩阵是否转置，0是不转置，1是转置
-# trans_b表示B矩阵是否转置，0是不转置，1是转置
-```
-执行该命令后会在当前路径下生成input和output目录，包含算子的输入数据和用于精度验证的golden数据
-```
-├── input
-│   ├── a_8.bin
-│   ├── b_8.bin
-└── output
-    └── expected_data.bin
+cd output/bin
+./29_a2_fp8_e4m3_matmul 256 512 1024 0
 ```
 
-- 第三步，执行算子，这里要注意执行算子的输入shape和上面第二步生成数据的shape一致
-```
-# 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
-# Device ID可选，默认为0
-./output/bin/29_a2_fp8_e4m3_matmul 256 512 1024 0
-```
-执行结果如下，说明精度比对成功。
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```
-
-## 说明
-
-1、 `gen_data.py`的输入支持trans_a和trans_b，但29_a2_fp8_e4m3_matmul可执行文件不支持，仅仅是trans_a和trans_b均为0的example示例。
-
-若要对应转置情况请修改example示例中的layout，因为layout隐式表征转置状态，即layout::RowMajor表示不转置，layout::ColumnMajor表示转置。
-
-其对应关系如下表：
-
-| trans_a | trans_b | LayoutA             | LayoutB             |
-|---------|---------|---------------------|---------------------|
-| 0       | 0       | layout::RowMajor    | layout::RowMajor    |
-| 0       | 1       | layout::RowMajor    | layout::ColumnMajor |
-| 1       | 0       | layout::ColumnMajor | layout::RowMajor    |
-| 1       | 1       | layout::ColumnMajor | layout::ColumnMajor |
-
-2、对比FP16 Matmul，该样例针对大shape的case有较为明显的显存收益
-
-3、针对小shape场景，可以参考[catlass_optimize_guidance](../../docs/contents/advanced/catlass_optimize_guidance.md#tiling优化)对样例进行tiling调优

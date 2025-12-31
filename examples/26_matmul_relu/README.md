@@ -1,31 +1,61 @@
 # MatmulRelu Example Readme
+
+## 功能说明
+
+- 算子功能：完成矩阵乘并对结果应用 ReLU 激活，计算 $D = \mathrm{ReLU}(A \times B)$。
+- 计算公式：
+  $$
+    D_{m,n} = \max\left(0,\; \sum_{k} A_{m,k} \times B_{k,n}\right)
+  $$
+
+## 参数说明
+
+### 运行参数
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `m` | 矩阵 A 的行数 | - |
+| `n` | 矩阵 B 的列数 | - |
+| `k` | 矩阵 A 的列数（矩阵 B 的行数） | - |
+| `deviceId` | NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
+
+### 模板参数
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 矩阵 A 类型 | `fp16_t` |
+| `ElementB` | 矩阵 B 类型 | `fp16_t` |
+| `ElementC` | 输出矩阵类型 | `fp16_t` |
+| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` \| `layout::ColumnMajor` \| `layout::zN` \| `layout::nZ` |
+| `LayoutB` | 矩阵 B 排布 | `layout::RowMajor` \| `layout::ColumnMajor` \| `layout::zN` \| `layout::nZ` |
+| `LayoutC` | 输出矩阵排布 | `layout::RowMajor` |
+
+## 约束说明
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|`fp16_t`|`fp16_t`|`float`|
+- 当 `LayoutA` 或 `LayoutB` 为 `layout::RowMajor`/`layout::ColumnMajor` 时，会按 512 字节对齐（块状 Padding）将输入搬入 L1，以满足硬件对齐要求；`layout::zN`/`layout::nZ` 不进行额外 Padding。
+- 若 `LayoutA` 与 `LayoutB` 同为 `layout::ColumnMajor`，算子自动选择更优的 tile 形状（`L1TileShape=256×128×256`）以提升性能。
+
 ## 代码组织
 ```
 ├── 26_matmul_relu
-│   ├── CMakeLists.txt   # CMake编译文件
-│   ├── README.md
-│   └── matmul_relu.cpp # 主文件
+│   ├── CMakeLists.txt   # CMake 编译文件
+│   ├── README.md
+│   └── matmul_relu.cpp  # 主程序
 ```
-## 功能介绍
-
-执行以下公式数学计算
-$$
-out = ReLU(a × b)
-$$
 
 ## 使用示例
-
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
-- 执行算子
+1. 编译样例代码。
 ```
-# 编译指定用例
 bash scripts/build.sh 26_matmul_relu
+```
+
+2. 运行算子。
+```
 cd output/bin
-# 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
-# Device ID可选，默认为0
 ./26_matmul_relu 256 512 1024 0
 ```
-执行结果如下，说明精度比对成功。
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```

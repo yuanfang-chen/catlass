@@ -1,30 +1,66 @@
 # MatmulFullLoadA Example Readme
+
+## 功能说明
+
+- 算子功能：在基础矩阵乘 $C=A \times B$ 上引入 A 矩阵全载策略，将单个 L1TileShape 的 A 分块一次性搬入 L1，后续在 N 轴方向复用以减少 A 的搬运开销。
+- 计算公式：
+  $$
+    C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
+  $$
+- 当 `problemShape.M \leq L1TileShape::M` 时，使用常规 `GemmIdentityBlockSwizzle`；否则使用 `GemmIdentityBlockSwizzleL1FullLoad` 让分核任务连续，提升 A 全载复用率。
+
+## 参数说明
+
+### 运行参数
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `m` | 矩阵 A 行数 | - |
+| `n` | 矩阵 B 列数 | - |
+| `k` | 矩阵 A 列数 / 矩阵 B 行数 | - |
+| `deviceId` | NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
+
+### 模板参数
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 矩阵 A 类型 | `fp16_t` |
+| `ElementB` | 矩阵 B 类型 | `fp16_t` |
+| `ElementC` | 输出矩阵类型 | `fp16_t` |
+| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` |
+| `LayoutB` | 矩阵 B 排布 | `layout::RowMajor` |
+| `LayoutC` | 输出矩阵排布 | `layout::RowMajor` |
+
+## 约束说明
+
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|`fp16_t`|`fp16_t`|`float`|
+
+- 仅在 A 分块能完全放入 L1 时启用全载，否则直接退出。判定公式：
+  - `L1UsedSpace = L1TileShape::M \times k \times sizeof(fp16) + L1TileShape::K \times L1TileShape::N \times 2 \times sizeof(fp16)`
+  - 需满足 `L1UsedSpace \leq ArchTag::L1_SIZE`，其中 `L1TileShape` 为 $128 \times 256 \times 256$。
+- 当 `m &gt; L1TileShape::M` 时使用 `GemmIdentityBlockSwizzleL1FullLoad`，保证每个核处理的基本块连续。
+
 ## 代码组织
 ```
 ├── 25_matmul_full_loadA
-│   ├── CMakeLists.txt   # CMake编译文件
-│   ├── README.md
-│   └── matmul_full_loadA.cpp # 主文件
+│   ├── CMakeLists.txt       # CMake 编译文件
+│   ├── README.md
+│   └── matmul_full_loadA.cpp# 主程序
 ```
-## 功能介绍
-- 该算子在00_basic_matmul基础上支持A矩阵全载（需要一半的L1空间可以放入L1TileShape::M * problemShape.K），计算每个基本块时完整搬入A矩阵分块，而后pingpong搬入B矩阵；若L1空间不够A矩阵全载，则返回报错；
-- A矩阵全载时，N轴越大，单核越能多次复用L1中的A矩阵、无需再从GM或L2Cache搬运A矩阵，性能收益就越大；
-- A矩阵全载时，N轴较小，无法复用A矩阵，性能收益较00_basic_matmul可能会出现劣化；
-- 若problemShape.M <= L1TileShape::M，即M方向不切块分核，此时常用GemmIdentityBlockSwizzle策略即可适用；
-- 若problemShape.M > L1TileShape::M，新增配套的GemmIdentityBlockSwizzleL1FullLoad<SwizzleOffset, SwizzleDirection, AicCoreNum>，使得每个核需要处理的基本块尽可能地连在一起，提升A矩阵分核全载时的块间复用率；
-- 以24个cube核为例，常用的GemmIdentityBlockSwizzle策略，基本块分核顺序为0-1-2-...-22-23-0-1-2...-22-23-0-1-2...，每个核需要处理的基本块跳跃分布。新增的GemmIdentityBlockSwizzleL1FullLoad策略，基本块分核顺序为0-0..-0-1-1...-1-2-2...-23，每个核需要处理的基本块连续分布。
+
 ## 使用示例
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
-- 执行算子
+1. 编译样例代码。
 ```
-# 编译指定用例
 bash scripts/build.sh 25_matmul_full_loadA
+```
+
+2. 运行算子（需满足 L1 全载约束）。
+```
 cd output/bin
-# 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
-# Device ID可选，默认为0
 ./25_matmul_full_loadA 256 512 1024 0
 ```
-执行结果如下，说明精度比对成功。
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```

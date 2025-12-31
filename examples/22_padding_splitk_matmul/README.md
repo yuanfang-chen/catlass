@@ -1,25 +1,63 @@
 # PaddingSplitkMatmul Example Readme
+
+## 功能说明
+
+- 算子功能：对输入矩阵进行必要的 padding，并结合 split-k 策略完成矩阵乘法，计算 $C = A \times B$。
+- 计算公式：
+  $$
+    C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
+  $$
+
+## 参数说明
+
+以下是本样例的运行参数：
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `m` | 矩阵A的行数 | - |
+| `n` | 矩阵B的列数 | - |
+| `k` | 矩阵A的列数（同时为矩阵B的行数） | - |
+| `deviceId` | 使用的NPU卡ID（默认0） | 在设备的NPU有效范围内 |
+
+以下是PaddingSplitkMatmul所涉及的模板参数:
+
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 矩阵A的数据类型 | `fp16_t` |
+| `ElementB` | 矩阵B的数据类型 | `fp16_t` |
+| `ElementC` | split-k 归约后的输出数据类型 | `float` |
+| `LayoutA` | 矩阵A的排布方式 | `layout::RowMajor` |
+| `LayoutB` | 矩阵B的排布方式 | `layout::ColumnMajor` |
+| `LayoutC` | 输出矩阵的排布方式 | `layout::RowMajor` |
+
+## 约束说明
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|`fp16_t`|`fp16_t`|`float`|
+### padding 与 split-k
+1. **对齐要求**：内部对 A/B 使用 `256` 字节对齐的 workspace 进行 padding。
+2. **workspace**：需预留 padding 后的 A/B 工作区与 split-k 归约所需的临时空间。
+
 ## 代码组织
 ```
 ├── 22_padding_splitk_matmul
-│   ├── CMakeLists.txt   # CMake编译文件
-│   ├── README.md
-│   └── padding_splitk_matmul.cpp # 主文件
+│   ├── CMakeLists.txt     # CMake编译文件
+│   ├── README.md
+│   └── padding_splitk_matmul.cpp # 主文件
 ```
-## 功能介绍
-该算子支持A、B矩阵做完padding后，额外切分k轴用于分核，在m轴、n轴较小时提高cube核利用率。
+
 ## 使用示例
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
-- 执行算子
+1. 编译样例代码，并编译生成相应的算子可执行文件。
 ```
-# 编译指定用例
 bash scripts/build.sh 22_padding_splitk_matmul
+```
+
+2. 切换到可执行文件的编译目录`output/bin`下，执行算子样例程序。
+```
 cd output/bin
-# 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
-# Device ID可选，默认为0
 ./22_padding_splitk_matmul 256 512 1024 0
 ```
-执行结果如下，说明精度比对成功。
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```

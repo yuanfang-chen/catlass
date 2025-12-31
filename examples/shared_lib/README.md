@@ -88,9 +88,9 @@ void CustomMatmul(uint32_t blockNum, aclrtStream stream, kernelInfo kernelInfo) 
 
 | 参数名       | 类型          | 作用                                                |
 | ------------ | ------------- | --------------------------------------------------- |
-| `blockNum`   | `uint32_t`    | 设定aiCore个数                                      |
-| `stream`     | `aclrtStream` | NPU流                                               |
-| `kernelInfo` | `KernelInfo`  | 算子执行的数据地址和输入详细情况，如mnk等维度的大小 |
+| `blockNum` \| `uint32_t`    | 设定aiCore个数                                      |
+| `stream` \| `aclrtStream` | NPU流                                               |
+| `kernelInfo` \| `KernelInfo`  | 算子执行的数据地址和输入详细情况，如mnk等维度的大小 |
 
 可根据实际需要自行修改参数。
 

@@ -35,14 +35,15 @@ DynamicOptimizedMatmul根据shape动态确定Tiling参数，并尽力选择最�
 - 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
 - 执行算子
 ```
-# 编译指定用例
 bash scripts/build.sh 102_dynamic_optimized_matmul
+```
+
+2. 切换到可执行文件的编译目录`output/bin`下，执行算子样例程序。测试样例数据随机生成。
+```
 cd output/bin
-# 可执行文件名 |矩阵m轴|n轴|k轴|LayoutA|LayoutB|Device ID
-# 0 is RowMajor, 1 is ColumnMajor
 ./102_dynamic_optimized_matmul 256 512 1024 0 1 0
 ```
-执行结果如下，说明精度比对成功。
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```

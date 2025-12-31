@@ -1,74 +1,61 @@
 # MatmulGelu Example Readme
+
+## 功能说明
+
+- 算子功能：完成矩阵乘并对结果应用 GELU 激活，计算 $D = \mathrm{GELU}(A \times B)$。
+- 计算公式：
+  $$
+    D_{m,n} = \mathrm{GELU}\left(\sum_{k} A_{m,k} \times B_{k,n}\right)
+  $$
+
+## 参数说明
+
+### 运行参数
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `m` | 矩阵 A 的行数 | - |
+| `n` | 矩阵 B 的列数 | - |
+| `k` | 矩阵 A 的列数（矩阵 B 的行数） | - |
+| `deviceId` | NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
+
+### 模板参数
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 矩阵 A 类型 | `fp16_t` |
+| `ElementB` | 矩阵 B 类型 | `fp16_t` |
+| `ElementAccumulator` | 累加类型 | `float` |
+| `ElementD` | 激活后输出类型 | `fp16_t` |
+| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` |
+| `LayoutB` | 矩阵 B 排布 | `layout::RowMajor` |
+| `LayoutD` | 输出排布 | `layout::RowMajor` |
+
+## 约束说明
+
+### 参数类型映射表:
+|ElementA|ElementB|ElementD|ElementAccumulator|
+|-|-|-|-|
+|`fp16_t`|`fp16_t`|`fp16_t`|`float`|
+
 ## 代码组织
 ```
 ├── 27_matmul_gelu
-│   ├── CMakeLists.txt   # CMake编译文件
-│   ├── README.md
-│   └── matmul_gelu.cpp # 主文件
+│   ├── CMakeLists.txt   # CMake 编译文件
+│   ├── README.md
+│   └── matmul_gelu.cpp  # 主程序
 ```
-## 功能介绍
-
-执行以下函数的计算
-
-Gelu:
-$$
-out = Gelu(a × b)
-
-$$
-其中Gelu的公式为：
-$$
-Gelu(x) =0.5∗x∗(1+Tanh(\sqrt {2/π}∗(x+0.044715∗x^3 )))
-$$
-Sigmoid：
-$$
-Sigmoid(x)=\frac{1}{1+e^{-x}}
-$$
-Tanh:
-$$
-\begin{aligned}
-Tanh(x) &= \frac{(e^x - e^{-x})}{(e^x + e^{-x})}\\
-&= \frac{(e^x - e^{-x})\times e^{-x}}{(e^x + e^{-x}) \times e^{-x} }\\
-&= \frac{1 - e^{-2x} }{1 + e^{-2x}}\\
-&= 1 - 2\times \frac{e^{-2x}}{1 + e^{-2x}}\\
-&= 1 - 2\times (1 - \frac{1}{1 + e^{-2x}})\\
-&= 1 - 2\times (1 - Sigmoid(2x))
-\end{aligned}
-$$
-因此可化简为：
-$$
-Tanh(x) = 2\times Sigmoid(2x) - 1
-$$
-
-基于上述讨论，回顾Gelu的计算式：
-$$
-Gelu(x) =0.5∗x∗(1+Tanh(\sqrt {2/π}∗(x+0.044715∗x^3 )))
-$$
-让$Z=\sqrt {2/π}∗(x+0.044715∗x^3)$，代入上式化简得：
-$$
-Gelu(x) =x∗Sigmoid( 2Z )
-$$
-再次展开，并取近似：$\sqrt {8/π}\approx 1.595769$，有:
-$$
-Gelu(x) \approx x∗Sigmoid( 1.595769∗(x+0.044715∗x^3 ))
-$$
-在上式中展开$Sigmoid$函数，最终Gelu的计算形式为：
-$$
-Gelu(x) = \frac{x}{1+e^{-1.595769∗(x+0.044715∗x^3 )}}
-$$
 
 ## 使用示例
-
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
-- 执行算子
+1. 编译样例代码。
 ```
-# 编译指定用例
 bash scripts/build.sh 27_matmul_gelu
+```
+
+2. 运行算子。
+```
 cd output/bin
-# 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
-# Device ID可选，默认为0
 ./27_matmul_gelu 256 512 1024 0
 ```
-执行结果如下，说明精度比对成功。
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```

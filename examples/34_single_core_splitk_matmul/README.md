@@ -1,61 +1,66 @@
-# SingleSplitK_Matmul Example Readme
+# SingleCoreSplitKMatmul Example Readme
 
 ## 功能说明
 
- - 算子功能：优化的矩阵乘计算（优化策略详见[单核切K策略说明](../../docs/contents/example_design/34_single_slice_k_matmul.md))
-
+- 算子功能：基于单核切 K 的矩阵乘 $C = A \times B$，在单核内对 K 轴分片以减小 L1 占用。
+- 计算公式：
+  $$
+    C_{m,n} = \sum_{k} A_{m,k} \times B_{k,n}
+  $$
 
 ## 参数说明
 
-本样例直调参数包括m, n, k, deviceId，与[00_basic_matmul参数](../00_basic_matmul/README.md#参数说明)条件一致。
-相应地，算子原型有如下设计：
-|名称/Name|类型/Class|数据类型/Dtype|维度/Dims|格式/Format|描述/Description|
-|---|---|---|---|---|---|
-|matA|inTensor|fp16\|bf16\|fp32|[m, k]|ND\|NZ|左矩阵，支持转置|
-|matB|inTensor|fp16\|bf16\|fp32|[k, n]|ND\|NZ|右矩阵，支持转置|
-|matC|outTensor|fp16\|bf16\|fp32|[m, n]|ND|输出矩阵|
+### 运行参数
+| 参数名 | 描述 | 约束 |
+| --- | --- | --- |
+| `m` | 矩阵 A 的行数 | - |
+| `n` | 矩阵 B 的列数 | - |
+| `k` | 矩阵 A 的列数（矩阵 B 的行数） | - |
+| `deviceId` | NPU 卡 ID（默认 0） | 在设备的 NPU 有效范围内 |
+
+### 模板参数
+| 模板参数 | 描述 | 有效范围 |
+| --- | --- | --- |
+| `ElementA` | 矩阵 A 类型 | `fp16_t` |
+| `ElementB` | 矩阵 B 类型 | `fp16_t` |
+| `ElementC` | 输出矩阵类型 | `fp16_t` |
+| `LayoutA` | 矩阵 A 排布 | `layout::RowMajor` \| `layout::ColumnMajor` \| `layout::zN` \| `layout::nZ` |
+| `LayoutB` | 矩阵 B 排布 | `layout::RowMajor` \| `layout::ColumnMajor` \| `layout::zN` \| `layout::nZ` |
+| `LayoutC` | 输出排布 | `layout::RowMajor` |
+
+参数类型映射表:
+
+| 模板参数 | 场景 | 类型取值 |
+| --- | --- | --- |
+| `ElementA`/`ElementB`/`ElementC` | 默认 | `fp16_t` |
 
 ## 约束说明
 
-
-
-无
+### 参数类型映射表:
+|ElementA|ElementB|ElementC|
+|-|-|-|
+|`fp16_t`|`fp16_t`|`fp16_t`|
 
 ## 代码组织
-本样例组织结构如下：
 ```
-├── 34_single_splitk_matmul
-│   ├── CMakeLists.txt           # CMake编译文件
-│   ├── single_core_splitk.cpp   # 主文件
-│   └── README.md                
+├── 34_single_core_splitk_matmul
+│   ├── CMakeLists.txt         # CMake 编译文件
+│   ├── README.md
+│   └── single_core_splitk.cpp # 主程序
 ```
 
 ## 使用示例
-
-1. 编译样例代码，并编译生成相应的算子可执行文件。
-```bash
-# 编译指定用例
+1. 编译样例代码。
+```
 bash scripts/build.sh 34_single_core_splitk_matmul
 ```
 
-2. 切换到可执行文件的编译目录`output/bin`下，并执行算子样例程序。类似于基础样例[00_basic_matmul](../00_basic_matmul/README.md)，测试数据根据命令行输入尺寸随机生成。
-
-```bash
+2. 运行算子。
+```
 cd output/bin
-# 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
-# Device ID可选，默认为0
 ./34_single_core_splitk_matmul 256 512 1024 0
 ```
-• 256：矩阵m轴
-
-• 512：n轴
-
-• 1024：k轴
-
-• 0：Device ID，可选，默认为0
-
-
-执行结果如下，说明精度比对成功。
+执行结果如下，说明样例执行成功。
 ```
 Compare success.
 ```
