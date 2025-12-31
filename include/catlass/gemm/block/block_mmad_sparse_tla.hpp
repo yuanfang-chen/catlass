@@ -197,22 +197,22 @@ public:
 
         for (auto mIndex = 0; mIndex < mIter; ++mIndex) {
             for (auto nIndex = 0; nIndex < nIter; ++nIndex) {
-                int baseM = (mIndex + 1 == mIter) ? tailBaseM : L0_M;
-                int baseN = (nIndex + 1 == nIter) ? tailBaseN : L0_N;
+                int mPartActual = (mIndex + 1 == mIter) ? tailBaseM : L0_M;
+                int nPartActual = (nIndex + 1 == nIter) ? tailBaseN : L0_N;
                 auto l0CLayout = tla::MakeLayout(
-                    tla::MakeShape(tla::MakeShape(tla::Int<16>{}, CeilDiv(baseM, C0_NUM_PER_FRACTAL)),
-                                   tla::MakeShape(tla::Int<16>{}, CeilDiv(baseN, C0_NUM_PER_FRACTAL))),
+                    tla::MakeShape(tla::MakeShape(tla::Int<16>{}, CeilDiv(mPartActual, C0_NUM_PER_FRACTAL)),
+                                   tla::MakeShape(tla::Int<16>{}, CeilDiv(nPartActual, C0_NUM_PER_FRACTAL))),
                     tla::MakeStride(tla::MakeStride(tla::Int<16>{}, tla::_256{}),
                                     tla::MakeStride(tla::Int<1>{},
-                                                    CeilDiv(baseM, C0_NUM_PER_FRACTAL) * C0_NUM_PER_FRACTAL * C0_NUM_PER_FRACTAL)));
+                                                    CeilDiv(mPartActual, C0_NUM_PER_FRACTAL) * C0_NUM_PER_FRACTAL * C0_NUM_PER_FRACTAL)));
                 auto l0C = qidL0C_.template AllocTensor<ElementAccumulator>();
                 auto l0CTensor = tla::MakeTensor(l0C, l0CLayout, Arch::PositionL0C{});
 
                 for (auto kOuterIndex = 0; kOuterIndex < kOuterIter; ++kOuterIndex) {
                     int l1K = (kOuterIndex + 1 == kOuterIter) ? tailL1K : L1_K;
                     // -----------------Step1: GM -> L1 -----------------
-                    auto aTileHeight = TRANS_A ? l1K : baseM;
-                    auto aTileWidth = TRANS_A ? baseM : l1K;
+                    auto aTileHeight = TRANS_A ? l1K : mPartActual;
+                    auto aTileWidth = TRANS_A ? mPartActual : l1K;
                     auto aL1Row = TRANS_A ? kOuterIndex : mIndex;
                     auto aL1Col = TRANS_A ? mIndex : kOuterIndex;
 
@@ -230,7 +230,7 @@ public:
                     
                     qidL1A_.EnQue(l1A_);
 
-                    auto bTileHeight = baseN;
+                    auto bTileHeight = nPartActual;
                     auto bTileWidth = l1K;
                     auto bL1Row = nIndex;
                     auto bL1Col = kOuterIndex;
@@ -275,8 +275,8 @@ public:
                         // -----------------Step2: L1 -> L0-----------------
                         auto& bufferPool = tbufPoolL0_.Allocate();
 
-                        auto aBaseHeight = TRANS_A ? baseK : baseM;
-                        auto aBaseWidth = TRANS_A ? baseM : baseK;
+                        auto aBaseHeight = TRANS_A ? baseK : mPartActual;
+                        auto aBaseWidth = TRANS_A ? mPartActual : baseK;
                         auto aL0Row = TRANS_A ? kInnerIndex : mIndex;
                         auto aL0Col = TRANS_A ? mIndex : kInnerIndex;
                         auto l0ALayout = tla::MakeLayout<ElementA, layout::zZ>(aBaseHeight, aBaseWidth);
@@ -291,7 +291,7 @@ public:
                         copyA1ToA2_(l0ATensor, l1ATensor);
 
 
-                        auto bBaseHeight = baseN;
+                        auto bBaseHeight = nPartActual;
                         auto bBaseWidth = baseK;
                         auto bL0Row = nIndex;
                         auto bL0Col = kInnerIndex;
@@ -317,13 +317,13 @@ public:
 
                         AscendC::MmadParams mmadParams;
                         // GEMV is automatically enabled when setting M=1 in normal mode
-                        mmadParams.m = (baseM == 1 ? ALIGN_NUM : baseM);
+                        mmadParams.m = (mPartActual == 1 ? ALIGN_NUM : mPartActual);
                         mmadParams.k = baseK;
-                        mmadParams.n = baseN;
+                        mmadParams.n = nPartActual;
                         mmadParams.unitFlag = 0;
                         mmadParams.cmatrixInitVal = (kOuterIndex == 0) && (kInnerIndex == 0) ? true : false;
                         MmadWithSparse(l0C, l0ALocal, l0BLocal, mmadParams);
-                        if ((baseM / ALIGN_NUM) * (baseN / ALIGN_NUM) < LIMIT_MNSIZE) {
+                        if ((mPartActual / ALIGN_NUM) * (nPartActual / ALIGN_NUM) < LIMIT_MNSIZE) {
                             AscendC::PipeBarrier<PIPE_M>();
                         }
                         bufferPool.Free();
