@@ -97,10 +97,13 @@ public:
     static_assert((L0B_TILE_SIZE * STAGES) <= L0B_SIZE, "L0TileShape exceeding the L0B space!");
     static_assert(L0C_TILE_SIZE <= L0C_SIZE, "L0TileShape exceeding the L0C space!");
 
+    // Check tileshape
     static_assert(L1TileShape::M == L0TileShape::M && L1TileShape::N == L0TileShape::N,
         "The situation where the basic blocks of L1 and L0 differ on the m and n axes is not supported yet");
     static_assert(L0TileShape::K <= L1TileShape::K, "L0TileShape::K cannot exceed L1TileShape::K");
-
+    static_assert(!std::is_same_v<ElementA, int8_t> || (L1TileShape::M % 32 == 0 && L1TileShape::K % 32 == 0), "L1TileShape::M and L1TileShape::K must be 32B aligned.");
+    static_assert(!std::is_same_v<ElementB, int8_t> || (L1TileShape::K % 32 == 0 && L1TileShape::N % 32 == 0), "L1TileShape::K and L1TileShape::N must be 32B aligned.");
+    
     /// Construct
     CATLASS_DEVICE
     BlockMmad(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
