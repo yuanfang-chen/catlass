@@ -165,7 +165,6 @@ struct BlockSchedulerL2MisplaceCore {
         nL2TileNumTmp_ = (nL2Idx_ == nL2Num_ - 1) ? GetTailNum(nTileNum_, nL2TileNum_) : nL2TileNum_;
 
         uint32_t startIdx = mL2Idx_ * mL2TileNum_ * nTileNum_ + nL2Idx_ * nL2TileNum_ * mL2TileNumTmp_;
-        uint32_t startBlockIdx = startIdx % blockNum_;
         newBlockIdx_ = tileIdx - startIdx;
     }
 
