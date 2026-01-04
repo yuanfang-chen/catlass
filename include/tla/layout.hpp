@@ -106,9 +106,14 @@ template <class Shape, class Stride>
 CATLASS_HOST_DEVICE constexpr
 auto MakeLayout(Shape const& shape, Stride const& stride)
 {
-    static_assert(is_tuple<Shape>::value || is_integral<Shape>::value);
-    static_assert(is_tuple<Stride>::value || is_integral<Stride>::value);
-    return Layout<Shape, Stride>(shape, stride);
+    auto constexpr is_valid_type = []<class T>() constexpr {
+        return is_tuple<T>::value || is_integral<T>::value;
+    };
+    static_assert(is_valid_type.operator()<Shape>(), 
+                  "Shape must be tuple or integral type");
+    static_assert(is_valid_type.operator()<Stride>(), 
+                  "Stride must be tuple or integral type");
+    return Layout<Shape, Stride>{shape, stride};
 }
 
 // Convenience tags for common layouts
