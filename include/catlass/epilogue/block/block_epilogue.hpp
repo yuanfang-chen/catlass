@@ -41,4 +41,9 @@ class BlockEpilogue {
 #include "catlass/epilogue/block/block_epilogue_mla_tp1_rescale_o.hpp"
 #include "catlass/epilogue/block/block_epilogue_online_softmax_no_mask.hpp"
 #include "catlass/epilogue/block/block_epilogue_rescale_o_no_split_row.hpp"
+#include "catlass/epilogue/block/block_epilogue_mp_rms_norm_quant.hpp"
+#include "catlass/epilogue/block/block_epilogue_mp_dequant.hpp"
+#include "catlass/epilogue/block/block_epilogue_mp_ropeq.hpp"
+#include "catlass/epilogue/block/block_epilogue_mp_quant.hpp"
+#include "catlass/epilogue/block/block_epilogue_mp_rms_norm_ropek.hpp"
 #endif  // CATLASS_EPILOGUE_BLOCK_BLOCK_EPILOGUE_HPP

@@ -110,6 +110,34 @@ struct EpilogueAtlasA2Gemv {
     using ArchTag = Arch::AtlasA2;
 };
 ///////////////////////////
+
+// For AtlasA2, MlaPreprocess RmsNormQuant
+struct EpilogueAtlasA2MPRmsNormQuant {
+    using ArchTag = Arch::AtlasA2;
+};
+
+// For AtlasA2, MlaPreprocess Dequant
+struct EpilogueAtlasA2MPDequant {
+    using ArchTag = Arch::AtlasA2;
+};
+
+// For AtlasA2, MlaPreprocess RopeQ
+struct EpilogueAtlasA2MPRopeq {
+    using ArchTag = Arch::AtlasA2;
+};
+
+// For AtlasA2, MlaPreprocess Quant
+struct EpilogueAtlasA2MPQuant {
+    using ArchTag = Arch::AtlasA2;
+};
+
+// For AtlasA2, MlaPreprocess RopeK
+template <uint8_t CACHE_MODE_>
+struct EpilogueAtlasA2MPRmsNormRopek {
+    using ArchTag = Arch::AtlasA2;
+    static constexpr uint8_t CACHE_MODE = CACHE_MODE_;
+};
+
 }  // namespace Catlass::Epilogue
 
 #endif  // CATLASS_EPILOGUE_DISPATCH_POLICY_HPP

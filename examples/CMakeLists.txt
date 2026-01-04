@@ -129,6 +129,7 @@ foreach(EXAMPLE
     33_basic_conv2d
     34_single_core_splitk_matmul
     102_dynamic_optimized_matmul
+    500_mla_preprocess
     501_grouped_matmul_slice_m_dequant_moe_combine
     502_quant_grouped_matmul_slice_k_reducesum
     503_quant_grouped_matmul_slice_m_reducesum
