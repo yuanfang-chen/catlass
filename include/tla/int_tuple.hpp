@@ -42,8 +42,9 @@ template <class T0, class T1, class F, class G, int... I>
 CATLASS_HOST_DEVICE constexpr
 auto tapply(T0&& t0, T1&& t1, F&& f, G&& g, seq<I...>)
 {
-    return g(f(get<I>(static_cast<T0&&>(t0)),
-               get<I>(static_cast<T1&&>(t1)))...);
+    auto&& tuple0 = static_cast<T0&&>(t0);
+    auto&& tuple1 = static_cast<T1&&>(t1);
+    return g(f(get<I>(tuple0), get<I>(tuple1))...);
 }
 
 } // end namespace detail
@@ -59,11 +60,12 @@ template <class T, class F, class G>
 CATLASS_HOST_DEVICE constexpr
 auto transform_apply(T&& t, F&& f, G&& g)
 {
-    if constexpr (is_tuple<remove_cvref_t<T>>::value) {
-        return detail::tapply(static_cast<T&&>(t), f, g, tuple_seq<T>{});
-    } else {
-        return g(f(static_cast<T&&>(t)));
+    using base_type = remove_cvref_t<T>;
+    auto&& t_ref = static_cast<T&&>(t);
+    if constexpr (is_tuple<base_type>::value) {
+        return detail::tapply(t_ref, f, g, tuple_seq<T>{});
     }
+    return g(f(t_ref));
 }
 
 struct UnpackedMakeTuple {
@@ -91,7 +93,7 @@ template <size_t I, class T,
 CATLASS_HOST_DEVICE constexpr
 decltype(auto) get(T&& t) noexcept
 {
-    static_assert(I == 0, "Index out of range");
+    static_assert(I == 0, "Invalid index for integral type");
     return static_cast<T&&>(t);
 }
 
@@ -133,14 +135,12 @@ template <int... Is, class Tuple>
 CATLASS_HOST_DEVICE constexpr
 auto rank(Tuple const& t)
 {
-    if constexpr (sizeof...(Is) == 0) {
-        if constexpr (is_tuple<Tuple>::value) {
-            return Int<tuple_size<Tuple>::value>{};
-        } else {
-            return Int<1>{};
-        }
-    } else {
+    if constexpr (sizeof...(Is) != 0) {
         return rank(get<Is...>(t));
+    } else if constexpr (is_tuple<Tuple>::value) {
+        return Int<tuple_size<Tuple>::value>{};
+    } else {
+        return Int<1>{};
     }
 }
 

@@ -55,9 +55,7 @@ public:
     /// Gets the workspace size
     static size_t GetWorkspaceSize(Arguments const &args)
     {
-        size_t workspace_bytes = 0;
-        workspace_bytes += ConvKernel::GetWorkspaceSize(args);
-        return workspace_bytes;
+        return ConvKernel::GetWorkspaceSize(args);
     }
 
     /// Initializes Conv state from arguments
