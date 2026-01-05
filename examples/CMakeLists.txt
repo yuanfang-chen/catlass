@@ -135,6 +135,9 @@ foreach(EXAMPLE
     503_quant_grouped_matmul_slice_m_reducesum
     504_grouped_matmul_add_slice_k
     505_grouped_matmul_add_slice_m
+    506_symm_matmul
+    507_matmul_add
+    508_optimized_matmul_add
 )
     add_subdirectory(${EXAMPLE})
 endforeach()
