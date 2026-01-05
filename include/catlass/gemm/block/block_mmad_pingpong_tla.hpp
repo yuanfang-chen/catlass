@@ -19,6 +19,7 @@
 #include "catlass/gemm/helper.hpp"
 #include "catlass/gemm/tile/tile_copy.hpp"
 #include "catlass/gemm/tile/tile_mmad.hpp"
+#include "catlass/layout/layout.hpp"
 #include "tla/layout.hpp"
 #include "tla/tensor.hpp"
 
@@ -71,6 +72,7 @@ public:
     using LayoutTagL1B = typename TileCopy_::LayoutTagL1B;
     using LayoutTagL0A = typename TileCopy_::LayoutTagL0A;
     using LayoutTagL0B = typename TileCopy_::LayoutTagL0B;
+    using LayoutTagL0C = typename TileCopy_::LayoutTagL0C;
 
     using L1AAlignHelper = typename TileCopy_::L1AAlignHelper;
     using L1BAlignHelper = typename TileCopy_::L1BAlignHelper;
@@ -174,8 +176,7 @@ public:
         CopyGmToL1B copyGmToL1B;
         CopyL0CToGm copyL0CToGm;
 
-        auto layoutInL0C = tla::MakeLayoutL0C(tensorC);
-        auto tensorL0C = tla::MakeTensor(l0CTensor, layoutInL0C, Arch::PositionL0C{});
+        auto tensorL0C = tla::make_tensor_like<LayoutTagL0C, ElementAccumulator>(l0CTensor, tensorC, Arch::PositionL0C{});
 
         // load first matrix A tile from GM to L1
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[l1ListId]);

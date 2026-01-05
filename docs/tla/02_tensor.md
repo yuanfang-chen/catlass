@@ -118,10 +118,15 @@ template <class LayoutTagDst, class BuiltinTensor, class LikeTensor, class Posit
 auto make_tensor_like(BuiltinTensor const& builtinTensor,
                       LikeTensor const& likeTensor,
                       PositionType)
+
+template <class LayoutTagDst, class ElementDst, class BuiltinTensor, class LikeTensor, class PositionType>
+auto make_tensor_like(BuiltinTensor const& builtinTensor,
+                      LikeTensor const& likeTensor,
+                      PositionType)
 ```
 
 **工作原理**：
-目标 layout 根据 LayoutTagDst 构造，从 LikeTensor::Element 推断 ElementDst，从 likeTensor 的 origin_shape 提取尺寸。
+目标 layout 根据 LayoutTagDst 构造，指定或从 LikeTensor::Element 推断 ElementDst，从 likeTensor 的 origin_shape 提取尺寸。
 
 **核心特性**：
 1. **自动继承**：自动从源 tensor 继承 `origin_shape`，无需手动传递

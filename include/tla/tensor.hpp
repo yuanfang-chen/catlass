@@ -270,12 +270,24 @@ auto make_tensor_like(BuiltinTensor const& builtinTensor,
                       LikeTensor const& likeTensor,
                       PositionType)
 {
-    static_assert(LikeTensor::rank == 2, "make_tensor_like<LayoutTag>(..., likeTensor) expects rank-2 likeTensor.");
     using ElementDst = typename LikeTensor::Element;
     static_assert(std::is_same_v<typename BuiltinTensor::PrimType, ElementDst>,
                   "BuiltinTensor element type must match LikeTensor element type");
-    // 根据目标布局格式（LayoutTagDst）构造 layout
-    // 注意：不能直接使用 likeTensor 的 shape/stride，因为源和目标可能使用不同的布局格式（如 RowMajor → zN）
+    return make_tensor_like<LayoutTagDst, ElementDst, BuiltinTensor, LikeTensor, PositionType>(builtinTensor, likeTensor, PositionType{});
+}
+
+/// 创建一个与另一个 Tensor 类似的 Tensor：使用目标布局格式和指定的元素类型，从 likeTensor 的 origin_shape 提取尺寸。
+/// 允许 BuiltinTensor 的元素类型与 LikeTensor 的元素类型不同（例如 L0C 使用 ElementAccumulator 而不是 ElementC）。
+template <class LayoutTagDst, class ElementDst, class BuiltinTensor, class LikeTensor, class PositionType>
+CATLASS_HOST_DEVICE constexpr
+auto make_tensor_like(BuiltinTensor const& builtinTensor,
+                      LikeTensor const& likeTensor,
+                      PositionType)
+{
+    static_assert(LikeTensor::rank == 2, "make_tensor_like<LayoutTag, Element>(..., likeTensor) expects rank-2 likeTensor.");
+    static_assert(std::is_same_v<typename BuiltinTensor::PrimType, ElementDst>,
+                  "BuiltinTensor element type must match specified ElementDst type");
+    // 根据目标布局格式（LayoutTagDst）和指定的元素类型构造 layout
     auto layoutNominal = MakeLayout<ElementDst, LayoutTagDst>(get<0>(likeTensor.layout().origin_shape()), get<1>(likeTensor.layout().origin_shape()));
     
     using Coord0 = detail::MakeZeroTuple<decltype(layoutNominal)::rank>;
