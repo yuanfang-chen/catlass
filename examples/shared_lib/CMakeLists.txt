@@ -28,13 +28,13 @@ add_dependencies(shared_lib catlass_kernel)
 add_dependencies(shared_lib catlass_kernel_static)
 
 if(DEFINED CATLASS_BUILD_USAGE AND CATLASS_BUILD_USAGE)
-message(STATUS "Building basic_matmul_shared_lib")
     add_executable(basic_matmul_shared_lib basic_matmul_shared_lib.cpp)
     target_compile_definitions(basic_matmul_shared_lib PRIVATE CATLASS_EXAMPLE_NAME=basic_matmul_shared_lib)
-    target_include_directories(basic_matmul_shared_lib PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${ASCEND_HOME_PATH}/include
-    ${ASCEND_HOME_PATH}/include/aclnn)
-    target_link_libraries(basic_matmul_shared_lib PRIVATE catlass_kernel)
+    target_include_directories(basic_matmul_shared_lib PRIVATE 
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${ASCEND_HOME_PATH}/include
+        ${ASCEND_HOME_PATH}/include/aclnn)
+    target_link_libraries(basic_matmul_shared_lib PRIVATE catlass_kernel_static)
     add_dependencies(shared_lib basic_matmul_shared_lib)
     install(TARGETS basic_matmul_shared_lib DESTINATION bin COMPONENT shared_lib)
 endif()
