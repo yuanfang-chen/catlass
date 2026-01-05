@@ -116,6 +116,9 @@ normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "503_quant_grouped_matmul_slice_m_reducesum 128 512 1024 2048 0"
                 "504_grouped_matmul_add_slice_k 4 512 1024 2048 0"
                 "505_grouped_matmul_add_slice_m 4 512 1024 2048 0"
+                "506_symm_matmul 256 256 256 0"
+                "507_matmul_add 256 512 1024 0",
+                "508_optimized_matmul_add 256 512 1024 0"
                 ]
 
 

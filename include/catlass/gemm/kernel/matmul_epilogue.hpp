@@ -14,11 +14,291 @@
 #include "catlass/catlass.hpp"
 #include "catlass/arch/resource.hpp"
 #include "catlass/arch/cross_core_sync.hpp"
+#include "catlass/detail/callback.hpp"
 #include "catlass/layout/layout.hpp"
 #include "catlass/gemm_coord.hpp"
 #include "catlass/matrix_coord.hpp"
 
 namespace Catlass::Gemm::Kernel {
+// Template for matmul add kernel. Compute D = A * B + X
+// Use multi_stage workspace
+template <
+    class BlockMmad_,
+    class BlockEpilogue_,
+    class BlockScheduler_,
+    uint32_t WORKSPACE_STAGES_ = 0
+>
+class MatmulEpilogue {
+public:
+    using BlockMmad = BlockMmad_;
+    using ArchTag = typename BlockMmad::ArchTag;
+    using L1TileShape = typename BlockMmad::L1TileShape;
+    using ElementA = typename BlockMmad::ElementA;
+    using LayoutA = typename BlockMmad::LayoutA;
+    using ElementB = typename BlockMmad::ElementB;
+    using LayoutB = typename BlockMmad::LayoutB;
+    using ElementC = typename BlockMmad::ElementC;
+    using LayoutC = typename BlockMmad::LayoutC;
+
+    using BlockEpilogue = BlockEpilogue_;
+    using ElementD = typename BlockEpilogue::ElementD;
+    using LayoutD = typename BlockEpilogue::LayoutD;
+    using EpilogueParams = typename BlockEpilogue::Params;
+
+    using BlockScheduler = BlockScheduler_;
+
+    static constexpr uint32_t WORKSPACE_STAGES = WORKSPACE_STAGES_;
+    static_assert(std::is_same_v<typename BlockEpilogue::ElementC, ElementC> &&
+        std::is_same_v<typename BlockEpilogue::LayoutC, LayoutC>,
+        "The CType of Mmad and Epilogue should be consistent.");
+
+    /// Parameters structure
+    struct Params {
+        // Data members
+        GemmCoord problemShape;
+        GM_ADDR ptrA;
+        LayoutA layoutA;
+        GM_ADDR ptrB;
+        LayoutB layoutB;
+        GM_ADDR ptrWorkspace;
+        EpilogueParams epilogueParams;
+
+        // Methods
+        CATLASS_HOST_DEVICE
+        Params() {}
+
+        CATLASS_HOST_DEVICE
+        Params(
+            GemmCoord const &problemShape_,
+            GM_ADDR ptrA_, LayoutA const &layoutA_,
+            GM_ADDR ptrB_, LayoutB const &layoutB_,
+            GM_ADDR ptrWorkspace_, EpilogueParams const &epilogueParams_
+        ) : problemShape(problemShape_), ptrA(ptrA_), layoutA(layoutA_), ptrB(ptrB_), layoutB(layoutB_),
+            ptrWorkspace(ptrWorkspace_), epilogueParams(epilogueParams_) {}
+    };
+
+    struct Arguments {
+        GemmCoord problemShape;
+        size_t elementSize;
+        GM_ADDR ptrA;
+        GM_ADDR ptrB;
+        GM_ADDR ptrC;
+        uint32_t aicCoreNum;
+    };
+
+    static bool CanImplement(const Arguments &args)
+    {
+        return true;
+    }
+
+    static size_t GetWorkspaceSize(const Arguments &args)
+    {
+        // return args.elementSize * args.problemShape.m() * args.problemShape.n();
+        return static_cast<size_t>(sizeof(ElementC)) *
+               L1TileShape::M * L1TileShape::N * args.aicCoreNum * WORKSPACE_STAGES;
+    }
+
+    static Params ToUnderlyingArguments(const Arguments &args, uint8_t *workspace)
+    {
+        GemmCoord problemShape = args.problemShape;
+        uint32_t m = problemShape.m();
+        uint32_t n = problemShape.n();
+        uint32_t k = problemShape.k();
+        LayoutA layoutA{m, k};
+        LayoutB layoutB{k, n};
+        LayoutC layoutC{m, n};
+        typename BlockEpilogue::Params epilogueParams{args.ptrC, layoutC, args.ptrC, layoutC};
+        Params params{problemShape, args.ptrA, layoutA, args.ptrB, layoutB, workspace, epilogueParams};
+        return params;
+    }
+
+    // Methods
+    CATLASS_DEVICE
+    MatmulEpilogue() {
+        Arch::FlagID flagId = 0;
+        for (uint32_t stageId = 0; stageId < WORKSPACE_STAGES; ++stageId) {
+            flagAicFinishStoreList[stageId] = Arch::CrossCoreFlag(flagId++);
+            flagAivFinishComputeList[stageId] = Arch::CrossCoreFlag(flagId++);
+            aicWaitFuncList[stageId] = {this, stageId};
+            aicSetFuncList[stageId] = {this, stageId};
+        }
+    }
+
+    template <int32_t CORE_TYPE = g_coreType>
+    CATLASS_DEVICE
+    void operator()(Params const &params);
+
+    template <>
+    CATLASS_DEVICE
+    void operator()<AscendC::AIV>(Params const &params)
+    {
+        BlockScheduler matmulBlockScheduler(params.problemShape, MakeCoord(L1TileShape::M, L1TileShape::N));
+        uint32_t coreLoops = matmulBlockScheduler.GetCoreLoops();
+
+        BlockEpilogue blockEpilogue(resource, params.epilogueParams);
+
+        // Represent the full gm
+        AscendC::GlobalTensor<ElementC> gmC;
+        gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrWorkspace);
+
+        // Get aicore information
+        uint32_t aicoreIndex = AscendC::GetBlockIdx() / AscendC::GetSubBlockNum();
+        uint32_t aicoreNum = AscendC::GetBlockNum();
+
+        auto layoutC = layout::RowMajor{L1TileShape::M * aicoreNum * WORKSPACE_STAGES, L1TileShape::N};
+        uint32_t stageId = 0;
+        uint32_t subcoreIndex = AscendC::GetSubBlockIdx();
+
+        // Loop through the epilogue calculations of each basic block
+        GemmCoord blockShape = L1TileShape::ToCoord();
+        for (uint32_t loopIdx = aicoreIndex; loopIdx < coreLoops; loopIdx += aicoreNum) {
+            // Compute block location
+            GemmCoord blockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx);
+            GemmCoord actualBlockShape = matmulBlockScheduler.GetActualBlockShape(blockCoord);
+            // Get the data and layout of C under the current basic block
+            MatrixCoord offsetC{(stageId * aicoreNum + aicoreIndex) * L1TileShape::M, 0};
+            int64_t gmOffsetC = layoutC.GetOffset(offsetC);
+            auto gmBlockC = gmC[gmOffsetC];
+            auto layoutBlockC = layoutC.GetTileLayout(actualBlockShape.GetCoordMN());
+            Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
+            blockEpilogue(
+                blockShape, blockCoord, actualBlockShape, gmBlockC, layoutBlockC
+            );
+            Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishComputeList[stageId]);
+
+            stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
+        }
+
+        AscendC::PipeBarrier<PIPE_ALL>();
+    }
+
+    template <>
+    CATLASS_DEVICE
+    void operator()<AscendC::AIC>(Params const &params)
+    {
+        BlockScheduler matmulBlockScheduler(params.problemShape, MakeCoord(L1TileShape::M, L1TileShape::N));
+        uint32_t coreLoops = matmulBlockScheduler.GetCoreLoops();
+
+        BlockMmad blockMmad(resource);
+
+        // Represent the full gm
+        AscendC::GlobalTensor<ElementA> gmA;
+        gmA.SetGlobalBuffer((__gm__ ElementA *)params.ptrA);
+        AscendC::GlobalTensor<ElementB> gmB;
+        gmB.SetGlobalBuffer((__gm__ ElementB *)params.ptrB);
+        AscendC::GlobalTensor<ElementC> gmC;
+        gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrWorkspace);
+
+        uint32_t coreIdx = AscendC::GetBlockIdx();
+        uint32_t coreNum = AscendC::GetBlockNum();
+
+        auto layoutC = layout::RowMajor{L1TileShape::M * coreNum * WORKSPACE_STAGES, L1TileShape::N};
+        uint32_t stageId = 0;
+        uint32_t stageUsed = 0;
+
+        for (uint32_t loopIdx = AscendC::GetBlockIdx(); loopIdx < coreLoops; loopIdx += AscendC::GetBlockNum()) {
+            // Compute block location
+            GemmCoord blockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx);
+            GemmCoord actualBlockShape = matmulBlockScheduler.GetActualBlockShape(blockCoord);
+
+            Callback callbackBeforeFixpipe{};
+            if (stageUsed == WORKSPACE_STAGES) {
+                callbackBeforeFixpipe = MakeCallback(&aicWaitFuncList[stageId]);
+            } else {
+                ++stageUsed;
+            }
+            Callback callbackAfterFixpipe = MakeCallback(&aicSetFuncList[stageId]);
+
+            // Compute initial location in logical coordinates
+            MatrixCoord offsetA{blockCoord.m() * L1TileShape::M, blockCoord.k() * L1TileShape::K};
+            MatrixCoord offsetB{blockCoord.k() * L1TileShape::K, blockCoord.n() * L1TileShape::N};
+            MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
+            int64_t gmOffsetA = params.layoutA.GetOffset(offsetA);
+            int64_t gmOffsetB = params.layoutB.GetOffset(offsetB);
+            int64_t gmOffsetC = layoutC.GetOffset(offsetC);
+
+            // Compute block-scoped matrix multiply-add
+            if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
+                blockMmad(
+                    gmA[gmOffsetA], params.layoutA,
+                    gmB[gmOffsetB], params.layoutB,
+                    gmC[gmOffsetC], layoutC,
+                    actualBlockShape,
+                    callbackBeforeFixpipe, callbackAfterFixpipe
+                );
+            } else {
+                callbackBeforeFixpipe();
+                blockMmad(
+                    gmA[gmOffsetA], params.layoutA,
+                    gmB[gmOffsetB], params.layoutB,
+                    gmC[gmOffsetC], layoutC,
+                    actualBlockShape
+                );
+                callbackAfterFixpipe();
+            }
+            stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
+        }
+
+        if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
+            blockMmad.SynchronizeBlock();
+        }
+
+        while (stageUsed > 0) {
+            uint32_t aivComputeStageId = (stageId >= stageUsed) ?
+                (stageId - stageUsed) : (stageId + WORKSPACE_STAGES - stageUsed);
+            Arch::CrossCoreWaitFlag(flagAivFinishComputeList[aivComputeStageId]);
+            --stageUsed;
+        }
+
+        AscendC::PipeBarrier<PIPE_ALL>();
+    }
+
+private:
+    // ID used for inter-core synchronization
+    friend struct AicWaitFunc;
+    friend struct AicSetFunc;
+
+    struct AicWaitFunc {
+        using MatmulKernel = MatmulEpilogue<BlockMmad, BlockEpilogue, BlockScheduler,
+            WORKSPACE_STAGES>;
+
+        CATLASS_DEVICE
+        AicWaitFunc() = default;
+
+        CATLASS_DEVICE
+        void operator()() const
+        {
+            Arch::CrossCoreWaitFlag(ptr->flagAivFinishComputeList[stageId]);
+        }
+
+        MatmulKernel *ptr{nullptr};
+        uint32_t stageId;
+    };
+
+    struct AicSetFunc {
+        using MatmulKernel = MatmulEpilogue<BlockMmad, BlockEpilogue, BlockScheduler,
+            WORKSPACE_STAGES>;
+
+        CATLASS_DEVICE
+        AicSetFunc() = default;
+
+        CATLASS_DEVICE
+        void operator()() const
+        {
+            Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(ptr->flagAicFinishStoreList[stageId]);
+        }
+
+        MatmulKernel *ptr{nullptr};
+        uint32_t stageId;
+    };
+
+    Arch::CrossCoreFlag flagAicFinishStoreList[WORKSPACE_STAGES];
+    Arch::CrossCoreFlag flagAivFinishComputeList[WORKSPACE_STAGES];
+
+    AicWaitFunc aicWaitFuncList[WORKSPACE_STAGES];
+    AicSetFunc aicSetFuncList[WORKSPACE_STAGES];
+    Arch::Resource<ArchTag> resource;
+};
 
 // Template for matmul add kernel. Compute D = A * B + X
 template <
@@ -26,7 +306,7 @@ template <
     class BlockEpilogue_,
     class BlockScheduler_
 >
-class MatmulEpilogue {
+class MatmulEpilogue<BlockMmad_, BlockEpilogue_, BlockScheduler_, 0> {
 public:
     using BlockMmad = BlockMmad_;
     using ArchTag = typename BlockMmad::ArchTag;
@@ -202,7 +482,6 @@ private:
     Arch::CrossCoreFlagWithReverse<> flagAicFinishStore{FLAG_AIC_FINISH_STORE, RV_FLAG_AIC_FINISH_STORE};
     Arch::Resource<ArchTag> resource;
 };
-
 } // namespace Catlass::Gemm::Kernel
 
 #endif // CATLASS_GEMM_KERNEL_MATMUL_EPILOGUE_HPP

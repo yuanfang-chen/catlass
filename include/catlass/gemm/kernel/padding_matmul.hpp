@@ -345,7 +345,8 @@ struct PaddingMatrixNZ {
         bool cond2 = computeLayoutSrc.shape(1) < vnchwMaxInnerAxisLen * 2 && computeLayoutSrc.shape(1) % 2 == 0;
         bool cond3 = computeLayoutSrc.shape(1) < vnchwMaxInnerAxisLen * 4 && computeLayoutSrc.shape(1) % 4 == 0;
         bool cond4 = computeLayoutSrc.shape(0) > 1024; // Empirical parameters
-        if (cond0 && cond4 && (cond1 || cond2 || cond3)) {
+        bool cond5 = std::is_same_v<Element, float> || std::is_same_v<Element, half>;
+        if (cond0 && cond4 && cond5 && (cond1 || cond2 || cond3)) {
             VnchwND2NZ(dst, src, computeLayoutDst, computeLayoutSrc);
         } else {
             CommonND2NZ(dst, src, computeLayoutDst, computeLayoutSrc);

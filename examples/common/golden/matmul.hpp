@@ -69,6 +69,42 @@ void ComputeGemm(
     }
 }
 
+// simple gemm with control Flag
+template<class NeedAddType, class NeedAlphaType, class NeedBetaType,
+    typename Element, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC, class ElementGolden, class LayoutGolden>
+void ComputeGemm(
+    const GemmCoord &problemShape,
+    Element alpha, Element beta,
+    const std::vector<ElementA> &dataA, const LayoutA &layoutA,
+    const std::vector<ElementB> &dataB, const LayoutB &layoutB,
+    const std::vector<ElementC> &dataC, const LayoutC &layoutC,
+    std::vector<ElementGolden> &dataGolden, const LayoutGolden &layoutGolden
+)
+{
+    for (uint32_t i = 0; i < problemShape.m(); ++i) {
+        for (uint32_t j = 0; j < problemShape.n(); ++j) {
+            size_t offsetGolden = layoutGolden.GetOffset(MakeCoord(i, j));
+            ElementGolden accumulator = 0;
+            for (uint32_t k = 0; k < problemShape.k(); ++k) {
+                size_t offsetA = layoutA.GetOffset(MakeCoord(i, k));
+                size_t offsetB = layoutB.GetOffset(MakeCoord(k, j));
+                accumulator += static_cast<ElementGolden>(dataA[offsetA]) * static_cast<ElementGolden>(dataB[offsetB]);
+            }
+            if constexpr(NeedAlphaType::value) {
+                accumulator *= static_cast<ElementGolden>(alpha);
+            }
+            dataGolden[offsetGolden] = static_cast<ElementGolden>(accumulator);
+            if constexpr(NeedAddType::value) {
+                if constexpr(NeedBetaType::value) {
+                    dataGolden[offsetGolden] += static_cast<ElementGolden>(beta) * static_cast<ElementGolden>(dataC[offsetGolden]);
+                } else {
+                    dataGolden[offsetGolden] += static_cast<ElementGolden>(dataC[offsetGolden]);
+                }
+            }
+        }
+    }
+}
+
 template<typename Element, class ElementA, class LayoutA, class ElementX, class LayoutX, class ElementY, class LayoutY, class ElementGolden, class LayoutGolden>
 void ComputeGemv(
     const Catlass::GemvCoord &problemShape,
