@@ -87,7 +87,7 @@ public:
     {
         ubC = resource.ubBuf.template GetBufferByByte<ElementC>(0);
         ubD = resource.ubBuf.template GetBufferByByte<ElementD>(COMPUTE_LENGTH * sizeof(ElementC));
-        if constexpr (std::is_same_v<ElementCompute, ElementD>){
+        if constexpr (!std::is_same_v<ElementCompute, ElementD>){
             ubCompute = resource.ubBuf.template GetBufferByByte<ElementCompute>( 
                 COMPUTE_LENGTH * (sizeof(ElementC) + sizeof(ElementD))
             );
