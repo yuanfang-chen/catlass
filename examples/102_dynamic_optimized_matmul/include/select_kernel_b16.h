@@ -474,7 +474,7 @@ bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
 
 }
 
-void SetSwizzleParams(TilingParams &tilingParams)
+void SetSwizzleParamsB16(TilingParams &tilingParams)
 {
     if (tilingParams.m > tilingParams.n) {
         tilingParams.swizzleOffset = 3;
@@ -501,6 +501,9 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
         tilingParams.layoutTagB = static_cast<uint8_t>(LayoutTag::TagColumnMajor);
     }
 
+    // set default swizzle params
+    SetSwizzleParamsB16(tilingParams);
+
     using HandlerPtr = bool (*)(TilingParams& tilingParams, PlatformInfo& platformInfo);
     HandlerPtr handlers[] = {
         AivMatmulB16Handler,
@@ -520,8 +523,6 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
     // Restore to the original layout
     tilingParams.layoutTagA = layoutTagATmp;
     tilingParams.layoutTagB = layoutTagBTmp;
-
-    SetSwizzleParams(tilingParams);
 }
 
 #endif  // SELECT_KERNEL_HALF_H
