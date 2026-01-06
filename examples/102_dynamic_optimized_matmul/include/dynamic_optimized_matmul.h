@@ -71,6 +71,16 @@ void PrintTilingParams(TilingParams &tilingParams, PlatformInfo& platformInfo)
     if (tilingParams.k == 1) {
         m0 = n0 = k0 = 0;
     }
+    // single core splitk kernels
+    KernelSerial kernelSerial = tilingParams.tilingKey.GetKernelSerial();
+    if (kernelSerial == KernelSerial::PaddingSingleCoreSplitkKLoopOuter
+        || kernelSerial == KernelSerial::PaddingSingleCoreSplitkKLoopMiddle
+        || kernelSerial == KernelSerial::SingleCoreSplitkForSmallK
+        || kernelSerial == KernelSerial::PaddingSingleCoreSplitkForSmallK
+    ) {
+        m0 = tilingParams.m0, n0 = tilingParams.n0, k0 = tilingParams.k0;
+    }
+
     std::cout << std::dec << "┌─────────────────────────────────────────────┐\n"
               << "│            Tiling Parameters                │\n"
               << "├───────────────────┬─────────────────────────┤\n"
@@ -85,6 +95,10 @@ void PrintTilingParams(TilingParams &tilingParams, PlatformInfo& platformInfo)
               << "│ mTileInL1:   " << std::setw(30) << static_cast<uint32_t>(tilingParams.m1) << " │\n"
               << "│ nTileInL1:   " << std::setw(30) << static_cast<uint32_t>(tilingParams.n1) << " │\n"
               << "│ kTileInL1:   " << std::setw(30) << static_cast<uint32_t>(tilingParams.k1) << " │\n"
+              << "├───────────────────┼─────────────────────────┤\n"
+              << "│ m1Factor:    " << std::setw(30) << static_cast<uint32_t>(tilingParams.m1Factor) << " │\n"
+              << "│ n1Factor:    " << std::setw(30) << static_cast<uint32_t>(tilingParams.n1Factor) << " │\n"
+              << "│ splitkFactor:" << std::setw(30) << static_cast<uint32_t>(tilingParams.splitkFactor) << " │\n"
               << "├───────────────────┼─────────────────────────┤\n"
               << "│ mTileInL0:   " << std::setw(30) << static_cast<uint32_t>(m0) << " │\n"
               << "│ nTileInL0:   " << std::setw(30) << static_cast<uint32_t>(n0) << " │\n"
