@@ -39,7 +39,9 @@ struct TileCast {
         AscendC::LocalTensor<ElementSrc> const &ubIn
     )
     {
-        AscendC::Cast(ubOut, ubIn, AscendC::RoundMode::CAST_RINT, TileShape::COUNT);
+        if constexpr (!std::is_same_v<ElementDst, ElementSrc>){
+            AscendC::Cast(ubOut, ubIn, AscendC::RoundMode::CAST_NONE, TileShape::COUNT);
+        }
     }
 };
 
