@@ -13,6 +13,7 @@
 
 #include "catlass/catlass.hpp"
 #include "tla/numeric/integral_constant.hpp"
+#include "tla/numeric/math.hpp"
 #include "tla/tuple.hpp"
 #include "tla/int_tuple.hpp"
 #include "catlass/layout/layout.hpp"
@@ -405,15 +406,30 @@ auto MakeLayout(T const& rows, U const& cols)
 
 
 /// 创建 tile layout：使用指定的 tile 尺寸用于内存布局计算，同时携带实际逻辑尺寸（origin_shape）。
-template <class Layout, class ShapeTile, class OriginShape>
+/// coord 是元素坐标，用于计算实际的 origin_shape（处理边界情况）。
+template <class Layout, class ShapeTile, class Coord>
 CATLASS_HOST_DEVICE constexpr
-auto MakeLayoutTile(Layout const& layout, ShapeTile const& shapeTile, OriginShape const& originShape)
+auto GetTileLayout(Layout const& layout, ShapeTile const& shapeTile, Coord const& coord)
 {
     static_assert(is_tuple<ShapeTile>::value && depth_v<ShapeTile> == 1 && rank_v<ShapeTile> == 2);
-    static_assert(is_tuple<OriginShape>::value && depth_v<OriginShape> == 1);
+    static_assert(is_tuple<Coord>::value && depth_v<Coord> == 1 && rank_v<Coord> == 2);
+
+    // 从 coord 提取元素偏移量
+    uint32_t off0 = static_cast<uint32_t>(get<0>(coord));
+    uint32_t off1 = static_cast<uint32_t>(get<1>(coord));
+
+    // 计算实际的 origin_shape：从 layout.origin_shape() 获取基础尺寸，然后根据 coord 和 shapeTile 计算
+    auto originBase = layout.origin_shape();
+    uint32_t base0 = get<0>(originBase);
+    uint32_t base1 = get<1>(originBase);
+    uint32_t remain0 = (off0 < base0) ? (base0 - off0) : 0u;
+    uint32_t remain1 = (off1 < base1) ? (base1 - off1) : 0u;
+    uint32_t actual0 = tla::min(static_cast<uint32_t>(get<0>(shapeTile)), remain0);
+    uint32_t actual1 = tla::min(static_cast<uint32_t>(get<1>(shapeTile)), remain1);
+    auto originActual = MakeShape(actual0, actual1);
 
     if constexpr (Layout::depth == 1 && Layout::rank == 2) {
-        return MakeLayout(shapeTile, layout.stride(), originShape);
+        return MakeLayout(shapeTile, layout.stride(), originActual);
     } else if constexpr (is_static<decltype(shape<0, 0>(layout))>::value &&
                          is_static<decltype(shape<1, 0>(layout))>::value) {
         const uint32_t rows = get<0>(shapeTile);
@@ -424,7 +440,7 @@ auto MakeLayoutTile(Layout const& layout, ShapeTile const& shapeTile, OriginShap
             MakeShape(MakeShape(Int<dstInnerShapeRow>{}, CeilDiv<dstInnerShapeRow>(rows)),
                       MakeShape(Int<dstInnerShapeCol>{}, CeilDiv<dstInnerShapeCol>(cols))),
             layout.stride(),
-            originShape);
+            originActual);
     } else {
         const uint32_t rows = get<0>(shapeTile);
         const uint32_t cols = get<1>(shapeTile);
@@ -434,7 +450,7 @@ auto MakeLayoutTile(Layout const& layout, ShapeTile const& shapeTile, OriginShap
             MakeShape(MakeShape(dstInnerShapeRow, CeilDiv(rows, dstInnerShapeRow)),
                       MakeShape(dstInnerShapeCol, CeilDiv(cols, dstInnerShapeCol))),
             layout.stride(),
-            originShape);
+            originActual);
     }
 }
 

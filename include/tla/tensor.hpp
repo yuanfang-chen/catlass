@@ -153,23 +153,9 @@ auto GetTile(Tensor const& tensor, Coord const& coord, Shape const& shape)
     static_assert(is_tuple<Shape>::value && depth_v<Shape> == 1 && rank_v<Shape> == 2,
                   "Shape must be rank-2 tuple.");
     
-    // coord is element coordinate
-    uint32_t off0 = static_cast<uint32_t>(get<0>(coord));
-    uint32_t off1 = static_cast<uint32_t>(get<1>(coord));
-    
-    // Calculate actual origin_shape from parent tensor's origin_shape
-    auto originBase = tensor.layout().origin_shape();
-    uint32_t base0 = get<0>(originBase);
-    uint32_t base1 = get<1>(originBase);
-    uint32_t remain0 = (off0 < base0) ? (base0 - off0) : 0u;
-    uint32_t remain1 = (off1 < base1) ? (base1 - off1) : 0u;
-    uint32_t actual0 = tla::min(static_cast<uint32_t>(get<0>(shape)), remain0);
-    uint32_t actual1 = tla::min(static_cast<uint32_t>(get<1>(shape)), remain1);
-    auto originActual = MakeShape(actual0, actual1);
-    
     auto layout = tensor.layout();
     auto builtinTensor = tensor.data();
-    auto layoutNew = MakeLayoutTile(layout, shape, originActual);  // Pass actual origin_shape
+    auto layoutNew = GetTileLayout(layout, shape, coord);
     auto coordNew = Add(tensor.coord(), coord);
     return MakeTensor(builtinTensor, layoutNew, coordNew, Catlass::Arch::PositionType<Tensor::position>{});
 }
@@ -243,18 +229,9 @@ auto local_tile(TensorT const& tensor, TileCoord const& tileCoord, TileShape con
     uint32_t off1 = static_cast<uint32_t>(get<1>(tileCoord)) * static_cast<uint32_t>(get<1>(resolvedShape));
     auto elementOffset = MakeCoord(off0, off1);
 
-    // 在当前 view 范围内裁剪实际 origin shape：originActual = min(resolvedShape, originBase - elementOffset)
-    auto originBase = tensor.layout().origin_shape();
-    uint32_t base0 = get<0>(originBase);
-    uint32_t base1 = get<1>(originBase);
-    uint32_t remain0 = (off0 < base0) ? (base0 - off0) : 0u;
-    uint32_t remain1 = (off1 < base1) ? (base1 - off1) : 0u;
-    uint32_t actual0 = tla::min(static_cast<uint32_t>(get<0>(resolvedShape)), remain0);
-    uint32_t actual1 = tla::min(static_cast<uint32_t>(get<1>(resolvedShape)), remain1);
-    auto originActual = MakeShape(actual0, actual1);
-
     // 创建新 layout：使用 resolvedShape 用于内存布局，携带实际 origin shape
-    auto layoutNew = MakeLayoutTile(tensor.layout(), resolvedShape, originActual);
+    // GetTileLayout 内部会根据 elementOffset 和 resolvedShape 计算实际的 origin_shape
+    auto layoutNew = GetTileLayout(tensor.layout(), resolvedShape, elementOffset);
 
     // 新坐标：全局基坐标加上局部元素偏移量
     auto coordNew = Add(tensor.coord(), elementOffset);

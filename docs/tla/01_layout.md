@@ -174,15 +174,16 @@ print(crd2offset(tla::MakeCoord(1, 5), shape, stride));  // 37
 ### 获取 Tilelayout
 
 Tilelayout 可以用下列方式获取：
-`MakeLayoutTile`接口改变了原本layout的shape，不改变stride。
+`GetTileLayout`接口改变了原本layout的shape，不改变stride。
 
-- 三个参数：`MakeLayoutTile(layout, shapeTile, originShape)` - 显式指定 `origin_shape`
+- 三个参数：`GetTileLayout(layout, shapeTile, coord)` - 使用元素坐标自动计算 `origin_shape`
 
 ```cpp
-// 示例：创建一个 tile layout，用于内存布局的尺寸为 (16, 16)，但实际逻辑尺寸为 (10, 12)
-Layout tileLayout = MakeLayoutTile(originalLayout, 
-                                   MakeShape(16, 16),      // 用于内存布局的尺寸
-                                   MakeShape(10, 12));     // 实际逻辑尺寸
+// 示例：创建一个 tile layout，用于内存布局的尺寸为 (16, 16)
+// GetTileLayout 会根据 coord 和原始 layout 的 origin_shape 自动计算实际的逻辑尺寸
+Layout tileLayout = GetTileLayout(originalLayout, 
+                                  MakeShape(16, 16),      // 用于内存布局的尺寸
+                                  MakeCoord(0, 0));       // 元素坐标，用于计算实际的 origin_shape
 ```
 
 ### Origin Shape 说明
