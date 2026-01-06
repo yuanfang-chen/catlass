@@ -373,51 +373,6 @@ bool PaddingStreamkMatmulB16Handler(TilingParams& params, PlatformInfo& platform
     return false;
 }
 
-uint32_t PaddingSingleCoreSplitkLoadBalance(uint32_t m, uint32_t n, uint32_t m1, uint32_t n1, uint32_t coreNum, bool reuseL1A)
-{
-    struct LogicBlockCompareInfo {
-        uint32_t factor;
-        uint32_t tailLogicBlocks; // blocks - coreNum * (logicBlocksPerCore - 1)
-        uint32_t tailLogicBlockLen; // CeilDiv(n, n1) - (logicCols-1)*factor  or CeilDiv(m, m1) - (logicRows-1)*factor
-    };
-    // find best m1Factor/n1Factor in range [8, 16]
-    uint32_t minFactor = 8, maxFactor = 16;
-    std::vector<LogicBlockCompareInfo> logicBlocksInfoVec(maxFactor-minFactor+1);
-    auto compareFunc = [](const LogicBlockCompareInfo &it1, const LogicBlockCompareInfo &it2) {
-        if (it1.tailLogicBlocks != it2.tailLogicBlocks) {
-            return it1.tailLogicBlocks < it2.tailLogicBlocks;
-        } else {
-            return it1.tailLogicBlockLen < it2.tailLogicBlockLen;
-        }
-    };
-
-    if (reuseL1A) {
-        for (uint32_t factor = minFactor; factor <= maxFactor; factor++) {
-            uint32_t logicRows = CeilDiv(m, m1);
-            uint32_t logicCols = CeilDiv(n, n1*factor);
-            uint32_t blocks = logicRows * logicCols;
-            uint32_t logicBlocksPerCore = CeilDiv(blocks, coreNum);
-            uint32_t tailLogicBlocks = blocks - coreNum * (logicBlocksPerCore - 1);
-            uint32_t tailLogicBlockLen = CeilDiv(n, n1) - (logicCols - 1) * factor;
-            logicBlocksInfoVec[factor-minFactor] = LogicBlockCompareInfo{factor, tailLogicBlocks, tailLogicBlockLen};
-        }
-        auto maxIter = std::max_element(logicBlocksInfoVec.begin(), logicBlocksInfoVec.end(), compareFunc);
-        return maxIter->factor;
-    } else {
-        for (uint32_t factor = minFactor; factor <= maxFactor; factor++) {
-            uint32_t logicRows = CeilDiv(m, m1*factor);
-            uint32_t logicCols = CeilDiv(n, n1);
-            uint32_t blocks = logicRows * logicCols;
-            uint32_t logicBlocksPerCore = CeilDiv(blocks, coreNum);
-            uint32_t tailLogicBlocks = blocks - coreNum * (logicBlocksPerCore - 1);
-            uint32_t tailLogicBlockLen = CeilDiv(m, m1) - (logicRows - 1) * factor;
-            logicBlocksInfoVec[factor-minFactor] = LogicBlockCompareInfo{factor, tailLogicBlocks, tailLogicBlockLen};
-        }
-        auto maxIter = std::max_element(logicBlocksInfoVec.begin(), logicBlocksInfoVec.end(), compareFunc);
-        return maxIter->factor;
-    }
-}
-
 bool PaddingSingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformInfo &platformInfo)
 {
     LayoutTag layoutTagA = static_cast<LayoutTag>(params.layoutTagA);
@@ -461,165 +416,166 @@ bool PaddingSingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformIn
     return false;
 }
 
-bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo &platformInfo)
+auto GetSingleCoreSplitkTilingB16(TilingParams &params, bool reuseL1A)
 {
     uint32_t m = params.m, n = params.n, k = params.k;
     LayoutTag layoutTagA = static_cast<LayoutTag>(params.layoutTagA);
     LayoutTag layoutTagB = static_cast<LayoutTag>(params.layoutTagB);
+    uint32_t m1, n1, k1, m0, n0, k0;
+    if (reuseL1A) {
+        m1 = 256, n1 = 128, k1 = 512, m0 = 128, n0 = 128, k0 = 128;
+        if (layoutTagB == LayoutTag::TagColumnMajor && m <= 64) {
+            m1 = 64, k1 = 768;
+        } else if (layoutTagB == LayoutTag::TagColumnMajor && m <= 128) {
+            m1 = 128, k1 = 640;
+        }
+        if (m > 256 && m <= 384) {
+            m1 = 384, k1 = 384;
+        }
+        // Optional: sometimes k1=256 is better
+        // if (layoutTagA == LayoutTag::TagColumnMajor &&layoutTagB == LayoutTag::TagRowMajor && m <= m1) {
+        //     k1 = 256;
+        // }
+    } else {
+        m1 = 128, n1 = 256, k1 = 512, m0 = 128, n0 = 128, k0 = 128;
+        if (layoutTagA == LayoutTag::TagRowMajor && n <= 64) {
+            n1 = 64, k1 = 768;
+        } else if (layoutTagA == LayoutTag::TagRowMajor && n <= 128) {
+            n1 = 128, k1 = 640;
+        }
+        if (n > 256 && n <= 384) {
+            n1 = 384, k1 = 384;
+        }
+        // Optional: sometimes k1=256 is better
+        // if (layoutTagA == LayoutTag::TagColumnMajor &&layoutTagB == LayoutTag::TagRowMajor && n <= n1) {
+        //     k1 = 256;
+        // }
+    }
+    return std::tuple<uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t>(m1, n1, k1, m0, n0, k0);
+}
 
-    // k is not big enough, or AB layout is 10
-    // if (k < 20000 || (layoutTagA == LayoutTag::TagColumnMajor && layoutTagB == LayoutTag::TagRowMajor)) {
-    //     return false;
-    // }
-
-    uint32_t m1 = 256, n1 = 128, k1 = 512, m0 = 128, n0 = 128, k0 = 128;
+bool PaddingSingleCoreSplitkMatmulB16Handler(TilingParams &params, PlatformInfo &platformInfo)
+{
+    if (params.k < 4096) {
+        return false;
+    }
+    uint32_t m = params.m, n = params.n, k = params.k;
+    LayoutTag layoutTagA = static_cast<LayoutTag>(params.layoutTagA);
+    LayoutTag layoutTagB = static_cast<LayoutTag>(params.layoutTagB);
+    uint32_t coreNum = platformInfo.coreNum;
 
     // -----------------------------------------------------------------------------------------------------------------
     // prefer to reuse L1 A
-    if (m <= 64 && (layoutTagB == LayoutTag::TagColumnMajor)) {
-        m1 = 64, k1 = 768;
-    } else if (m <= 128 && (layoutTagB == LayoutTag::TagColumnMajor)) {
-        m1 = 128, k1 = 640;
-    } else if (m > 256 && m <= 384) {
-        m1 = 384, k1 = 384;
-    }
-    if (layoutTagB == LayoutTag::TagRowMajor) {
-        m1 = 256, n1 = 128, k1 = 256;
-    }
+    auto [m1, n1, k1, m0, n0, k0] = GetSingleCoreSplitkTilingB16(params, true);
     uint32_t blocks = CeilDiv(m, m1) * CeilDiv(n, n1);
     uint32_t mnFactor = PaddingSingleCoreSplitkLoadBalance(m, n, m1, n1, platformInfo.coreNum, true);
+    uint32_t logicRows = CeilDiv(m, m1), logicCols = CeilDiv(n, n1*mnFactor);
+    uint32_t logicBlocks = logicRows * logicCols;
 
-    // try to reuseL1A
-    if (m <= m1) { // m1Cnt=1
-        if (blocks < 8 * platformInfo.coreNum || k < 8192) {
+    if (m <= m1) { // m1Cnt==1
+        if ((blocks < coreNum * 8) || (k < 8192 && (blocks < coreNum * 16 || layoutTagB == LayoutTag::TagRowMajor))) {
             return false;
         }
         SetTile(params, m1, n1, k1, m0, n0, k0);
         GetPaddingTag(params, platformInfo);
         params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-        uint32_t splitkFactor = params.paddingTagB ? CeilDiv(k, k1) : 1;
-        SetSingleCoreSplitkParams(params, mnFactor, 1, 1, 1, splitkFactor);
-        params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
-            params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
-        return true;
-        // if (blocks > 16 * platformInfo.coreNum) {
-        //     SetTile(params, m1, n1, k1, m0, n0, k0);
-        //     GetPaddingTag(params, platformInfo);
-        //     SetSingleCoreSplitkParams(params, 1, 1, 1, mnFactor);
-        //     params.paddingTagC = 1;
-        //     params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
-        //         params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
-        //     return true;
-        // } else {
-        //     SetTile(params, m1, n1, k1, m0, n0, k0);
-        //     GetPaddingTag(params, platformInfo);
-        //     params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-        //     uint32_t splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
-        //     SetSingleCoreSplitkParams(params, mnFactor, 1, 1, 1, splitkFactor); // outer version mnFactor as swizzleOffset
-        //     params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
-        //         params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
-        //     return true;
-        // }
-    } else if (n >= 1024 && (blocks >= 8*platformInfo.coreNum) && layoutTagB == LayoutTag::TagColumnMajor) {
-        uint32_t logicRows = CeilDiv(m, m1);
-        uint32_t logicCols = CeilDiv(n, n1*mnFactor);
-
-        if (logicRows * logicCols >= platformInfo.coreNum * 4) {
-            SetTile(params, m1, n1, k1, m0, n0, k0);
-            GetPaddingTag(params, platformInfo);
+        if (blocks > coreNum * 16 && k < 65536) {
             SetSingleCoreSplitkParams(params, 1, 1, 1, mnFactor);
-            params.paddingTagC = 1;
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
-            return true;
         } else {
-            SetTile(params, m1, n1, k1, m0, n0, k0);
-            GetPaddingTag(params, platformInfo);
-            params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-            uint32_t splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+            uint32_t splitkFactor = params.paddingTagB ? CeilDiv(k, k1) : 1;
             SetSingleCoreSplitkParams(params, mnFactor, 1, 1, 1, splitkFactor);
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+        }
+    } else if (n >= 1024) {
+        bool reuseL1A = true;
+        if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagColumnMajor) { // 01
+            if (k < 8192) {
+                return false;
+            }
+            if (m >= n * 2) {
+                reuseL1A = false;
+            }
+        } else if (layoutTagA == LayoutTag::TagColumnMajor && layoutTagB == LayoutTag::TagColumnMajor) { // 11
+            if (k < 16384) {
+                return false;
+            }
+        } else if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagRowMajor) { // 00
+            reuseL1A = false;
+        } else if (layoutTagA == LayoutTag::TagColumnMajor && layoutTagB == LayoutTag::TagRowMajor) { // 10
+            if (k < 16384) {
+                return false;
+            }
+        }
+
+        if ((k < 8192 && blocks <= coreNum * 16) || (k <= 16384 && blocks <= coreNum * 8)) {
+            reuseL1A = false;
+        }
+
+        if (reuseL1A) {
+            SetTile(params, m1, n1, k1, m0, n0, k0);
+            GetPaddingTag(params, platformInfo);
+            params.paddingTagC = (n % 128 != 0) ? 1 : 0;
+
+            if (logicBlocks >= coreNum * 2.5) {
+                SetSingleCoreSplitkParams(params, 1, 1, 1, mnFactor);
+                params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
+                    params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+            } else {
+                uint32_t splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+                SetSingleCoreSplitkParams(params, mnFactor, 1, 1, 1, splitkFactor);
+                params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
+                    params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+            }
             return true;
         }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // try to reuse B
-    // if (layoutTagA == LayoutTag::TagColumnMajor) {
-    //     return false;
-    // }
-    m1 = 128, n1 = 256, k1 = 512, m0 = 128, n0 = 128, k0 = 128;
-    if (n <= 128 && (layoutTagA == LayoutTag::TagRowMajor)) {
-        n1 = 128, k1 = 640;
-    } else if (n > 256 && n <= 384) {
-        n1 = 384, k1 = 384;
-    }
-    if (layoutTagA == LayoutTag::TagColumnMajor) {
-        m1 =128, n1 = 256, k1 = 256;
-    }
-    blocks = CeilDiv(m, m1) * CeilDiv(n, n1);
-    if (blocks < 8 * platformInfo.coreNum) {
-        return false;
-    }
+    // reuse L1 B
+    std::tie(m1, n1, k1, m0, n0, k0) = GetSingleCoreSplitkTilingB16(params, false);
     mnFactor = PaddingSingleCoreSplitkLoadBalance(m, n, m1, n1, platformInfo.coreNum, false);
+    logicRows = CeilDiv(m, m1*mnFactor), logicCols = CeilDiv(n, n1);
+    logicBlocks = logicRows * logicCols;
 
-    if (n <= n1) { // n1Cnt == 1
-        if (k <= 8192) {
+    if (n <= n1) { // n1Cnt==1
+        if (blocks < coreNum * 4 || layoutTagA == LayoutTag::TagColumnMajor) {
             return false;
         }
         SetTile(params, m1, n1, k1, m0, n0, k0);
         GetPaddingTag(params, platformInfo);
         params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-        uint32_t splitkFactor = params.paddingTagA ? CeilDiv(k, k1) : 1;
-        SetSingleCoreSplitkParams(params, mnFactor, 0, 1, 1, splitkFactor);
-        params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
-            params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
-        return true;
-
-        // if (blocks > 16 * platformInfo.coreNum) {
-        //     SetTile(params, m1, n1, k1, m0, n0, k0);
-        //     GetPaddingTag(params, platformInfo);
-        //     SetSingleCoreSplitkParams(params, 1, 0, mnFactor, 1);
-        //     params.paddingTagC = 0; // k loop middle version specified 0
-        //     params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
-        //         params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
-        //     return true;
-        // } else {
-        //     SetTile(params, m1, n1, k1, m0, n0, k0);
-        //     GetPaddingTag(params, platformInfo);
-        //     params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-        //     uint32_t splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
-        //     SetSingleCoreSplitkParams(params, mnFactor, 0, 1, 1, splitkFactor);
-        //     params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
-        //         params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
-        //     return true;
-        // }
-    } else {
-        if (k <= 20000) {
-            return false;
-        }
-        uint32_t logicRows = CeilDiv(m, m1*mnFactor);
-        uint32_t logicCols = CeilDiv(n, n1);
-
-        if (logicRows * logicCols >= platformInfo.coreNum * 4) {
-            SetTile(params, m1, n1, k1, m0, n0, k0);
-            GetPaddingTag(params, platformInfo);
+        if (blocks > coreNum * 16 && k < 65536) {
             SetSingleCoreSplitkParams(params, 1, 0, mnFactor, 1);
-            params.paddingTagC = 0; // k loop middle version specified 0
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
-            return true;
-        } else if (blocks >= 8*platformInfo.coreNum) {
-            SetTile(params, m1, n1, k1, m0, n0, k0);
-            GetPaddingTag(params, platformInfo);
-            params.paddingTagC = (n % 128 != 0) ? 1 : 0;
-            uint32_t splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 1;
+        } else {
+            uint32_t splitkFactor = params.paddingTagA ? CeilDiv(k, k1) : 1;
             SetSingleCoreSplitkParams(params, mnFactor, 0, 1, 1, splitkFactor);
             params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
                 params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
-            return true;
         }
+        return true;
+    } else {
+        if (blocks < coreNum * 8 || m < 1024 || k < 16384) {
+            return false;
+        }
+        SetTile(params, m1, n1, k1, m0, n0, k0);
+        GetPaddingTag(params, platformInfo);
+        params.paddingTagC = (n % 128 != 0) ? 1 : 0;
+        if (logicBlocks > coreNum * 2.5) {
+            SetSingleCoreSplitkParams(params, 1, 0, mnFactor, 1);
+            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopMiddle,
+                params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+        } else {
+            uint32_t splitkFactor = (params.paddingTagA || params.paddingTagB) ? CeilDiv(k, k1) : 0;
+            SetSingleCoreSplitkParams(params, mnFactor, 0, 1, 1, splitkFactor);
+            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkKLoopOuter,
+                params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+        }
+        return true;
     }
 
     return false;
@@ -658,8 +614,8 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
         SmallMatmulB16Handler,
         PaddingSingleCoreSplitkForSmallKB16Handler,
         PaddingMultiCoreSplitkMatmulB16Handler,
-        PaddingStreamkMatmulB16Handler,
         PaddingSingleCoreSplitkMatmulB16Handler,
+        PaddingStreamkMatmulB16Handler,
         PaddingCommonMatmulB16Handler,
         CommonMatmulB16Handler
     };

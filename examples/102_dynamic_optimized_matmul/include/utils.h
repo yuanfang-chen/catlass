@@ -12,6 +12,7 @@
 #define UTILS_H
 
 #include <vector>
+#include <algorithm>
 #include "tiling_params.h"
 #include "platform_info.h"
 #include "catlass/catlass.hpp"
@@ -57,6 +58,51 @@ void SetSingleCoreSplitkParams(TilingParams &params, uint32_t swizzleOffset, uin
     params.m1Factor = static_cast<uint16_t>(m1Factor);
     params.n1Factor = static_cast<uint16_t>(n1Factor);
     params.splitkFactor = static_cast<uint16_t>(splitkFactor);
+}
+
+uint32_t PaddingSingleCoreSplitkLoadBalance(uint32_t m, uint32_t n, uint32_t m1, uint32_t n1, uint32_t coreNum, bool reuseL1A)
+{
+    struct LogicBlockCompareInfo {
+        uint32_t factor;
+        uint32_t tailLogicBlocks; // blocks - coreNum * (logicBlocksPerCore - 1)
+        uint32_t tailLogicBlockLen; // CeilDiv(n, n1) - (logicCols-1)*factor  or CeilDiv(m, m1) - (logicRows-1)*factor
+    };
+    // find best m1Factor/n1Factor in range [8, 16]
+    uint32_t minFactor = 8, maxFactor = 16;
+    std::vector<LogicBlockCompareInfo> logicBlocksInfoVec(maxFactor-minFactor+1);
+    auto compareFunc = [](const LogicBlockCompareInfo &it1, const LogicBlockCompareInfo &it2) {
+        if (it1.tailLogicBlocks != it2.tailLogicBlocks) {
+            return it1.tailLogicBlocks < it2.tailLogicBlocks;
+        } else {
+            return it1.tailLogicBlockLen < it2.tailLogicBlockLen;
+        }
+    };
+
+    if (reuseL1A) {
+        for (uint32_t factor = minFactor; factor <= maxFactor; factor++) {
+            uint32_t logicRows = CeilDiv(m, m1);
+            uint32_t logicCols = CeilDiv(n, n1*factor);
+            uint32_t blocks = logicRows * logicCols;
+            uint32_t logicBlocksPerCore = CeilDiv(blocks, coreNum);
+            uint32_t tailLogicBlocks = blocks - coreNum * (logicBlocksPerCore - 1);
+            uint32_t tailLogicBlockLen = CeilDiv(n, n1) - (logicCols - 1) * factor;
+            logicBlocksInfoVec[factor-minFactor] = LogicBlockCompareInfo{factor, tailLogicBlocks, tailLogicBlockLen};
+        }
+        auto maxIter = std::max_element(logicBlocksInfoVec.begin(), logicBlocksInfoVec.end(), compareFunc);
+        return maxIter->factor;
+    } else {
+        for (uint32_t factor = minFactor; factor <= maxFactor; factor++) {
+            uint32_t logicRows = CeilDiv(m, m1*factor);
+            uint32_t logicCols = CeilDiv(n, n1);
+            uint32_t blocks = logicRows * logicCols;
+            uint32_t logicBlocksPerCore = CeilDiv(blocks, coreNum);
+            uint32_t tailLogicBlocks = blocks - coreNum * (logicBlocksPerCore - 1);
+            uint32_t tailLogicBlockLen = CeilDiv(m, m1) - (logicRows - 1) * factor;
+            logicBlocksInfoVec[factor-minFactor] = LogicBlockCompareInfo{factor, tailLogicBlocks, tailLogicBlockLen};
+        }
+        auto maxIter = std::max_element(logicBlocksInfoVec.begin(), logicBlocksInfoVec.end(), compareFunc);
+        return maxIter->factor;
+    }
 }
 
 bool IsExStrideLimit(uint32_t rows, uint32_t cols, uint32_t layoutTag)
