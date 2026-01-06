@@ -337,7 +337,7 @@ struct PaddingMatrixNZ {
 
     CATLASS_DEVICE
     void operator()(AscendC::GlobalTensor<Element> const &dst, AscendC::GlobalTensor<Element> const &src,
-        LayoutOut const &layoutDst, LayoutIn const &layoutSrc)
+        LayoutOut const &layoutDst, LayoutIn const &layoutSrc, bool useCommonOnly=false)
     {
         auto computeLayoutSrc = GetPaddingComputeLayout(layoutSrc);
         auto computeLayoutDst = GetPaddingComputeLayout(layoutDst);
@@ -349,7 +349,7 @@ struct PaddingMatrixNZ {
         bool cond4 = computeLayoutSrc.shape(0) > 1024; // Empirical parameters
         // VnchwND2NZ requires that the shape must be equal the stride
         bool cond5 = computeLayoutSrc.shape(1) == computeLayoutSrc.stride(0);
-        if (cond0 && cond4 && (cond1 || cond2 || cond3) && cond5) {
+        if (cond0 && cond4 && (cond1 || cond2 || cond3) && !useCommonOnly) {
             VnchwND2NZ(dst, src, computeLayoutDst, computeLayoutSrc);
         } else {
             CommonND2NZ(dst, src, computeLayoutDst, computeLayoutSrc);

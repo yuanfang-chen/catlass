@@ -938,6 +938,13 @@ public:
         return stride_[idx];
     }
 
+    /// Returns the length of the layout
+    CATLASS_HOST_DEVICE
+    LongIndex Capacity() const
+    {
+        return static_cast<LongIndex>(shape_[1]) * stride_[1];
+    }
+
 private:
     //
     // Data members
@@ -1077,6 +1084,12 @@ public:
         return stride_[idx];
     }
 
+    /// Returns the length of the layout
+    CATLASS_HOST_DEVICE
+    LongIndex Capacity() const
+    {
+        return static_cast<LongIndex>(shape_[3]) * stride_[3];
+    }
 
 private:
     //
