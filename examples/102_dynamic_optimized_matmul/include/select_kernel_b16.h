@@ -473,6 +473,57 @@ bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
     return true;
 
 }
+
+bool PaddingSingleCoreSplitkForSmallKB16Handler(TilingParams &params, PlatformInfo &platformInfo)
+{
+    LayoutTag layoutTagA = static_cast<LayoutTag>(params.layoutTagA);
+    LayoutTag layoutTagB = static_cast<LayoutTag>(params.layoutTagB);
+    uint32_t m = params.m, n = params.n, k = params.k;
+
+    uint32_t m1 = 256, n1 = 256, k1 = 256, m0 = 128, n0 = 256, k0 = 64;
+    if (k > 384) { // (384, 512]
+        m1 = 256, n1 = 128, k1 = 512, m0 = 256, n0 = 128, k0 = 64;
+    } else if (k > 256) { // (256, 384]
+        m1 = 256, n1 = 128, k1 = 384, m0 = 256, n0 = 128, k0 = 64;
+    }
+
+    if (k > k1) {
+        return false;
+    }
+
+    uint32_t mnFactor = PaddingSingleCoreSplitkLoadBalance(m, n, m1, n1, platformInfo.coreNum, true);
+
+    if (n % 256 != 0) { // C unaligned
+        if ((m >= 4096 && n >= 4096) || (m >= 2048 && n >= 8192)) {
+            SetTile(params, m1, n1, k1, m0, n0, k0);
+            GetPaddingTag(params, platformInfo);
+            SetSingleCoreSplitkParams(params, mnFactor, 0, 1, mnFactor);
+            params.paddingTagC = 1;
+            params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkForSmallK,
+                params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+            return true;
+        }
+    } else { // C aligned
+        if (m >= 2048 && n >= 65536) {
+            SetTile(params, m1, n1, k1, m0, n0, k0);
+            GetPaddingTag(params, platformInfo);
+            SetSingleCoreSplitkParams(params, 1, 1, 1, mnFactor);
+            if (params.paddingTagA || params.paddingTagB || params.paddingTagC) {
+                params.paddingTagC = 1;
+                params.tilingKey.SetTilingKey(KernelSerial::PaddingSingleCoreSplitkForSmallK,
+                    params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+            } else {
+                params.paddingTagC = 0;
+                params.tilingKey.SetTilingKey(KernelSerial::SingleCoreSplitkForSmallK,
+                    params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+            }
+            return true;
+        }
+    }
+
+    return false;
+}
+
 auto GetSingleCoreSplitkTilingB16(TilingParams &params, bool reuseL1A)
 {
     uint32_t m = params.m, n = params.n, k = params.k;
@@ -674,6 +725,7 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
         AivMatmulB16Handler,
         SmallMatmulB16Handler,
         PaddingMultiCoreSplitkMatmulB16Handler,
+        PaddingSingleCoreSplitkForSmallKB16Handler,
         PaddingSingleCoreSplitkMatmulB16Handler,
         PaddingStreamkMatmulB16Handler,
         PaddingCommonMatmulB16Handler,
