@@ -19,13 +19,6 @@
 
 namespace tla {
 
-// 占位符类型，表示从 tensor 推断使用剩余的全部
-struct Underscore {
-    constexpr Underscore() {}
-};
-
-// 全局占位符常量
-constexpr Underscore _ {};
 //
 // Tensor
 //
@@ -111,16 +104,7 @@ struct Tensor {
             return CeilDiv<TILE_SIZE>(tla::get<1>(layout().origin_shape()));
         }
     }
-
-    /// Return a new Tensor view with coord offset applied (layout unchanged).
-    template <class DeltaCoord>
-    CATLASS_HOST_DEVICE constexpr
-    decltype(auto) operator()(DeltaCoord const& delta)
-    {
-        auto coordNew = Add(coord(), delta);
-        return MakeTensor(data(), layout(), coordNew, Catlass::Arch::PositionType<position>{});
-    }
-
+    
     tla::tuple<BuiltinTensor, Layout, Coord> rep_;
 };
 
@@ -160,56 +144,9 @@ auto GetTile(Tensor const& tensor, Coord const& coord, Shape const& shape)
     return MakeTensor(builtinTensor, layoutNew, coordNew, Catlass::Arch::PositionType<Tensor::position>{});
 }
 
-namespace detail {
-    // 检查类型是否为 Underscore
-    template <class T>
-    struct is_underscore_type : std::false_type {};
-    
-    template <>
-    struct is_underscore_type<Underscore> : std::true_type {};
-    
-    // 解析占位符，从 tensor.origin_shape() 推断
-    // 占位符表示使用从当前 tileCoord 到 origin_shape 边界的全部剩余大小
-    template <class TensorT, class TileCoord, class TileShape>
-    CATLASS_DEVICE constexpr
-    auto resolve_placeholder_shape(TensorT const& tensor, TileCoord const& tileCoord, TileShape const& tileShape)
-    {
-        auto originShape = tensor.layout().origin_shape();
-        using Shape0Type = decltype(get<0>(tileShape));
-        using Shape1Type = decltype(get<1>(tileShape));
-        
-        // 处理 dim 0
-        uint32_t dim0 = 0;
-        if constexpr (is_underscore_type<Shape0Type>::value) {
-            // 占位符：使用从当前坐标到边界的全部剩余大小
-            uint32_t base0 = get<0>(originShape);
-            // 对于占位符，我们使用 origin_shape 的完整大小（因为 tileCoord 是 tile 单位坐标）
-            // 实际剩余大小会在后续的边界处理中计算
-            dim0 = base0;
-        } else if constexpr (std::is_integral_v<Shape0Type>) {
-            dim0 = static_cast<uint32_t>(get<0>(tileShape));
-        } else {
-            dim0 = static_cast<uint32_t>(get<0>(tileShape));
-        }
-        
-        // 处理 dim 1
-        uint32_t dim1 = 0;
-        if constexpr (is_underscore_type<Shape1Type>::value) {
-            uint32_t base1 = get<1>(originShape);
-            dim1 = base1;
-        } else if constexpr (std::is_integral_v<Shape1Type>) {
-            dim1 = static_cast<uint32_t>(get<1>(tileShape));
-        } else {
-            dim1 = static_cast<uint32_t>(get<1>(tileShape));
-        }
-        
-        return MakeShape(dim0, dim1);
-    }
-} // namespace detail
 
 /// 从 tensor 中获取一个 tile，自动处理边界情况（tail tile）。
 /// tileCoord 是 tile 单位坐标；tileShape 是用于内存布局的 tile 尺寸（rank-2）。
-/// 支持占位符语义：使用 tla::_ 表示从 tensor.origin_shape() 自动推断该维度大小。
 /// 返回的 Tensor 的 layout.shape() 用于内存布局计算，layout.origin_shape() 是实际逻辑尺寸（可能小于 tileShape）。
 template <class TensorT, class TileCoord, class TileShape>
 CATLASS_DEVICE constexpr
@@ -221,17 +158,14 @@ auto local_tile(TensorT const& tensor, TileCoord const& tileCoord, TileShape con
     static_assert(is_tuple<TileShape>::value && depth_v<TileShape> == 1 && rank_v<TileShape> == 2,
                   "TileShape must be rank-2 tuple.");
 
-    // 解析占位符（内部访问 origin_shape）
-    auto resolvedShape = detail::resolve_placeholder_shape(tensor, tileCoord, tileShape);
-
-    // 计算元素偏移量：elementOffset = tileCoord ⊙ resolvedShape
-    uint32_t off0 = static_cast<uint32_t>(get<0>(tileCoord)) * static_cast<uint32_t>(get<0>(resolvedShape));
-    uint32_t off1 = static_cast<uint32_t>(get<1>(tileCoord)) * static_cast<uint32_t>(get<1>(resolvedShape));
+    // 计算元素偏移量：elementOffset = tileCoord ⊙ tileShape
+    uint32_t off0 = static_cast<uint32_t>(get<0>(tileCoord)) * static_cast<uint32_t>(get<0>(tileShape));
+    uint32_t off1 = static_cast<uint32_t>(get<1>(tileCoord)) * static_cast<uint32_t>(get<1>(tileShape));
     auto elementOffset = MakeCoord(off0, off1);
 
-    // 创建新 layout：使用 resolvedShape 用于内存布局，携带实际 origin shape
-    // GetTileLayout 内部会根据 elementOffset 和 resolvedShape 计算实际的 origin_shape
-    auto layoutNew = GetTileLayout(tensor.layout(), resolvedShape, elementOffset);
+    // 创建新 layout：使用 tileShape 用于内存布局，携带实际 origin shape
+    // GetTileLayout 内部会根据 elementOffset 和 tileShape 计算实际的 origin_shape
+    auto layoutNew = GetTileLayout(tensor.layout(), tileShape, elementOffset);
 
     // 新坐标：全局基坐标加上局部元素偏移量
     auto coordNew = Add(tensor.coord(), elementOffset);

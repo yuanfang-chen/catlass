@@ -467,17 +467,6 @@ auto MakeLayoutL0C(T const& rows, U const& cols)
         MakeShape(rows, cols));
 }
 
-template <class Tensor>
-CATLASS_HOST_DEVICE constexpr
-auto MakeLayoutL0C(Tensor const& tensor)
-{
-    static_assert(Tensor::rank == 2, "MakeLayoutL0C(tensor) requires rank-2 tensor");
-    return MakeLayoutL0C(
-        tla::get<0>(tensor.layout().origin_shape()),
-        tla::get<1>(tensor.layout().origin_shape())
-    );
-}
-
 } // end namespace tla
 
 # endif // TLA_LAYOUT_HPP

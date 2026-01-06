@@ -72,7 +72,7 @@ auto tensor_tile = GetTile(tensor_8x16, tla::MakeCoord(2, 4), MakeShape(4, 8));
 
 ### local_tile
 
-`local_tile` 是一个更强大的接口，用于从 tensor 中获取一个 tile，并自动处理边界情况（tail tile）。它返回的 tensor 的 `layout.shape()` 用于内存布局计算，而 `layout.origin_shape()` 是实际逻辑尺寸（可能小于 `layout.shape()`）。
+`local_tile` 与`GetTile`类似，输入coord的语义为tileCoord(非元素coord)，用于从 tensor 中获取一个 tile，并自动处理边界情况（tail tile）。它返回的 tensor 的 `layout.shape()` 用于内存布局计算，而 `layout.origin_shape()` 是实际逻辑尺寸（可能小于 `layout.shape()`）。
 
 **函数签名**：
 ```cpp
@@ -99,10 +99,6 @@ auto tensorTileA = tla::local_tile(tensorA,
 // tensorTileA.layout().shape() 返回用于内存布局的尺寸 (L1_TILE_M, L1_TILE_K)
 // tensorTileA.layout().origin_shape() 返回实际逻辑尺寸（可能小于 shape）
 ```
-
-**占位符支持**：
-- 使用 `tla::_` 表示从 tensor 的 `origin_shape` 自动推断该维度大小
-
 **注意**：`local_tile` 目前只支持 rank-2 的 tensor。
 
 ## 创建类似的 Tensor
