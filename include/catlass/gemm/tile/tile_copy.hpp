@@ -452,20 +452,20 @@ struct SparseTileCopyTla {
     using L1BAlignHelper = Gemm::helper::L1AlignHelper<ElementB, LayoutTagB>;
 
     template <class TensorA>
-    using CopyGmToA1 = Gemm::Tile::TileCopySparseTla<ArchTag, TensorA, TensorL1A>;
+    using CopyGmToL1A = Gemm::Tile::TileCopySparseTla<ArchTag, TensorA, TensorL1A>;
 
     template <class TensorB>
-    using CopyGmToB1 = Gemm::Tile::TileCopySparseTla<ArchTag, TensorB, TensorL1B>;
+    using CopyGmToL1B = Gemm::Tile::TileCopySparseTla<ArchTag, TensorB, TensorL1B>;
 
     template <class TensorIdx>
-    using CopyGmToB1Idx = Gemm::Tile::TileCopySparseTla<ArchTag, TensorIdx, TensorL1BIdx>;
+    using CopyGmToL1BIdx = Gemm::Tile::TileCopySparseTla<ArchTag, TensorIdx, TensorL1BIdx>;
 
-    using CopyA1ToA2 = Gemm::Tile::TileCopySparseTla<ArchTag, TensorL1A, TensorL0A>;
+    using CopyA1ToL0A = Gemm::Tile::TileCopySparseTla<ArchTag, TensorL1A, TensorL0A>;
 
-    using CopyB1ToB2 = Gemm::Tile::CopyL1ToL0BSparseTla<ArchTag, ElementA, TensorL1B, TensorL0B, TensorL1BIdx>;
+    using CopyB1ToL0B = Gemm::Tile::CopyL1ToL0BSparseTla<ArchTag, ElementA, TensorL1B, TensorL0B, TensorL1BIdx>;
 
     template <class TensorC>
-    using CopyCo1ToGm = Gemm::Tile::CopyL0CToGmSparseTla<ArchTag, TensorL0C, TensorC>;
+    using CopyL0CToGm = Gemm::Tile::CopyL0CToGmSparseTla<ArchTag, TensorL0C, TensorC>;
 };
 
 } // namespace Catlass::Gemm::Tile
