@@ -337,7 +337,7 @@ struct PaddingMatrixNZ {
 
     CATLASS_DEVICE
     void operator()(AscendC::GlobalTensor<Element> const &dst, AscendC::GlobalTensor<Element> const &src,
-        LayoutOut const &layoutDst, LayoutIn const &layoutSrc)
+        LayoutOut const &layoutDst, LayoutIn const &layoutSrc, bool useCommonOnly=false)
     {
         auto computeLayoutSrc = GetPaddingComputeLayout(layoutSrc);
         auto computeLayoutDst = GetPaddingComputeLayout(layoutDst);
@@ -349,7 +349,7 @@ struct PaddingMatrixNZ {
         bool cond4 = computeLayoutSrc.shape(0) > 1024; // Empirical parameters
         // VnchwND2NZ requires that the shape must be equal the stride
         bool cond5 = computeLayoutSrc.shape(1) == computeLayoutSrc.stride(0);
-        if (cond0 && cond4 && (cond1 || cond2 || cond3) && cond5) {
+        if (cond0 && cond4 && (cond1 || cond2 || cond3) && !useCommonOnly) {
             VnchwND2NZ(dst, src, computeLayoutDst, computeLayoutSrc);
         } else {
             CommonND2NZ(dst, src, computeLayoutDst, computeLayoutSrc);
@@ -622,13 +622,19 @@ public:
     CATLASS_DEVICE
     void operator()(AscendC::GlobalTensor<Element> const &dst,
                     AscendC::GlobalTensor<Element> const &src,
-                    Layout const &layoutDst, Layout const &layoutSrc)
+                    Layout const &layoutDst, Layout const &layoutSrc, bool useSingleCore = false)
     {
         ComputeLayout computeLayoutSrc = GetPaddingComputeLayout(layoutSrc);
         ComputeLayout computeLayoutDst = GetPaddingComputeLayout(layoutDst);
 
-        uint32_t aivNum = AscendC::GetBlockNum() * AscendC::GetSubBlockNum();
-        uint32_t aivId = AscendC::GetBlockIdx();
+        uint32_t aivNum, aivId;
+        if (useSingleCore) {
+            aivNum = AscendC::GetSubBlockNum();
+            aivId = AscendC::GetSubBlockIdx();
+        } else {
+            aivNum = AscendC::GetBlockNum() * AscendC::GetSubBlockNum();
+            aivId = AscendC::GetBlockIdx();
+        }
 
         // Each line is a tile.
         uint32_t tilesNum = computeLayoutSrc.shape(0);
