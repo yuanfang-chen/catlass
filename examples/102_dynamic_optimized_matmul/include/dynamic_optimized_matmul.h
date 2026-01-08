@@ -81,6 +81,7 @@ void PrintTilingParams(TilingParams &tilingParams, PlatformInfo& platformInfo)
         m0 = tilingParams.m0, n0 = tilingParams.n0, k0 = tilingParams.k0;
     }
 
+    std::cout << "--BATCH_TEST_MARKER--" << std::endl;
     std::cout << std::dec << "┌─────────────────────────────────────────────┐\n"
               << "│            Tiling Parameters                │\n"
               << "├───────────────────┬─────────────────────────┤\n"
