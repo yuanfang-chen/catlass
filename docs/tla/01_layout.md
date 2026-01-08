@@ -64,7 +64,7 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 * `shape<I...>(x)  := shape(get<I...>(x))`： 获取第 `I...` 个单元的形状。
 
-* `origin_shape<I...>(x)  := origin_shape(get<I...>(x))`： 获取第 `I...` 个单元的实际逻辑形状。
+* `origin_shape<I...>(x)  := origin_shape(get<I...>(x))`： 获取第 `I...` 个单元的实际形状。
 
 * ...
 
@@ -191,7 +191,7 @@ Layout tileLayout = GetTileLayout(originalLayout,
 `OriginShape` 用于区分用于内存布局的尺寸和实际逻辑尺寸：
 
 - **Shape**：用于内存布局计算的尺寸，可能包含 padding/对齐后的尺寸。它描述了数据在内存中的实际布局结构。
-- **OriginShape**：实际逻辑尺寸，用于处理边界情况（tail tile）。它描述了数据的逻辑维度。
+- **OriginShape**：实际逻辑尺寸，用于处理边界情况（tail tile）。它描述了数据的逻辑维度，默认为一个rank-2，depth-1的shape。
 
 **示例**：
 - 假设有一个 100x100 的矩阵，使用 zN 布局

@@ -44,8 +44,6 @@ TLA `Tensor` 提供获取相应特性的接口：
 
 * `.origin_shape()`. 返回 `Tensor` 的 `origin_shape`（实际逻辑形状）。
 
-* `.GetLoopCount<TILE_SIZE, DIM>()`. 计算给定 tile 大小和维度的循环次数，`DIM` 必须是 0 或 1（对于 rank-2 tensor）。
-
 ## 获取 TileTensor
 
 ### GetTile
@@ -110,19 +108,20 @@ auto tensorTileA = tla::local_tile(tensorA,
 **函数签名**：
 
 ```cpp
+// 从 LikeTensor::Element 推断 ElementDst
 template <class LayoutTagDst, class BuiltinTensor, class LikeTensor, class PositionType>
 auto make_tensor_like(BuiltinTensor const& builtinTensor,
                       LikeTensor const& likeTensor,
                       PositionType)
-
-template <class LayoutTagDst, class ElementDst, class BuiltinTensor, class LikeTensor, class PositionType>
+// 指定ElementDst（例如L0C场景）
+template <class LayoutTagDst, class ElementDst, class BuiltinTensor, class LikeTensor, class PositionType> 
 auto make_tensor_like(BuiltinTensor const& builtinTensor,
                       LikeTensor const& likeTensor,
                       PositionType)
 ```
 
 **工作原理**：
-目标 layout 根据 LayoutTagDst 构造，指定或从 LikeTensor::Element 推断 ElementDst，从 likeTensor 的 origin_shape 提取尺寸。
+目标 layout 根据 LayoutTagDst 构造，指定ElementDst（例如L0C场景）或从 LikeTensor::Element 推断 ElementDst，从 likeTensor 的 origin_shape 提取尺寸。
 
 **核心特性**：
 1. **自动继承**：自动从源 tensor 继承 `origin_shape`，无需手动传递
@@ -146,12 +145,3 @@ auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(
 在 block 层和 kernel 层，推荐使用以下模式：
 1. 使用 `local_tile` 创建 tile view，自动处理边界情况
 2. 使用 `make_tensor_like` 在不同位置创建 tensor，自动继承 `origin_shape`
-3. 使用 `tensor.GetLoopCount<TILE_SIZE, DIM>()` 计算循环次数
-
-**使用示例**：
-```cpp
-// 计算循环次数
-uint32_t mPartLoop = tensorL0C.GetLoopCount<L0_TILE_M, 0>();  // dim 0 = M
-uint32_t nPartLoop = tensorL0C.GetLoopCount<L0_TILE_N, 1>();  // dim 1 = N
-uint32_t kTileCount = tensorA.GetLoopCount<L1_TILE_K, 1>();   // dim 1 = K
-```

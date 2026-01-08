@@ -813,8 +813,8 @@ private:
 };
 
 /// Mapping function for L0C matrices
-/// A special data layout for L0C (Level 0 Cache) memory, used for accumulator storage.
-/// This layout uses C0_NUM_PER_FRACTAL for both row and column inner dimensions.
+/// A special data layout for L0C memory, used for accumulator storage.
+/// This layout similar to zN layout, but uses C0_NUM_PER_FRACTAL for both row and column inner dimensions.
 struct L0C {
 public:
     /// Logical rank of tensor

@@ -12,13 +12,11 @@
 #define TLA_TENSOR_HPP
 
 #include "catlass/arch/arch.hpp"
-#include "catlass/detail/alignment.hpp"       // CeilDiv
 #include "tla/layout.hpp"                     // tla::Shape
 #include "tla/numeric/integral_constant.hpp"  // tla::is_integral
 #include "tla/int_tuple.hpp"
 
 namespace tla {
-
 //
 // Tensor
 //
@@ -91,20 +89,6 @@ struct Tensor {
         return layout().origin_shape();
     }
 
-    /// Calculate loop count for a given tile size and dimension.
-    /// Uses origin_shape to automatically handle tail tiles.
-    template <uint32_t TILE_SIZE, int DIM>
-    CATLASS_DEVICE constexpr
-    uint32_t GetLoopCount() const
-    {
-        static_assert(DIM == 0 || DIM == 1, "DIM must be 0 or 1 for rank-2 tensor");
-        if constexpr (DIM == 0) {
-            return CeilDiv<TILE_SIZE>(tla::get<0>(layout().origin_shape()));
-        } else {
-            return CeilDiv<TILE_SIZE>(tla::get<1>(layout().origin_shape()));
-        }
-    }
-    
     tla::tuple<BuiltinTensor, Layout, Coord> rep_;
 };
 
