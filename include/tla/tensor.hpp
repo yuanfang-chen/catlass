@@ -172,6 +172,21 @@ auto make_tensor_like(BuiltinTensor const& builtinTensor,
     return make_tensor_like<LayoutTagDst, ElementDst, BuiltinTensor, LikeTensor, PositionType>(builtinTensor, likeTensor, PositionType{});
 }
 
+/// 创建一个与另一个 Tensor 类似的 Tensor：使用 layoutBase 的 shape/stride，但继承 likeTensor 的 origin_shape。
+template <class LayoutTagDst, class BuiltinTensor, class LikeTensor, class PositionType, class LayoutBase>
+CATLASS_HOST_DEVICE constexpr
+auto make_tensor_like(BuiltinTensor const& builtinTensor,
+                      LikeTensor const& likeTensor,
+                      PositionType,
+                      LayoutBase const& layoutBase)
+{
+    using ElementDst = typename LikeTensor::Element;
+    static_assert(std::is_same_v<typename BuiltinTensor::PrimType, ElementDst>,
+                  "BuiltinTensor element type must match LikeTensor element type");
+    return make_tensor_like<LayoutTagDst, ElementDst, BuiltinTensor, LikeTensor, PositionType, LayoutBase>(
+        builtinTensor, likeTensor, PositionType{}, layoutBase);
+}
+
 /// 创建一个与另一个 Tensor 类似的 Tensor：使用目标布局格式和指定的元素类型，从 likeTensor 的 origin_shape 提取尺寸。
 /// 允许 BuiltinTensor 的元素类型与 LikeTensor 的元素类型不同（例如 L0C 使用 ElementAccumulator 而不是 ElementC）。
 /// 注意：返回 tensor 的 coord 会初始化为 0（它是新 buffer 的视图，不沿用 likeTensor 的 coord）。
@@ -189,6 +204,23 @@ auto make_tensor_like(BuiltinTensor const& builtinTensor,
     
     using Coord0 = detail::MakeZeroTuple<decltype(layoutNominal)::rank>;
     return Tensor<BuiltinTensor, decltype(layoutNominal), Coord0, PositionType::value>(builtinTensor, layoutNominal);
+}
+
+/// 创建一个与另一个 Tensor 类似的 Tensor：使用 layoutBase 的 shape/stride，但继承 likeTensor 的 origin_shape。
+template <class LayoutTagDst, class ElementDst, class BuiltinTensor, class LikeTensor, class PositionType, class LayoutBase>
+CATLASS_HOST_DEVICE constexpr
+auto make_tensor_like(BuiltinTensor const& builtinTensor,
+                      LikeTensor const& likeTensor,
+                      PositionType,
+                      LayoutBase const& layoutBase)
+{
+    static_assert(LikeTensor::rank == 2, "make_tensor_like<LayoutTag, Element>(..., likeTensor, layoutBase) expects rank-2 likeTensor.");
+    static_assert(std::is_same_v<typename BuiltinTensor::PrimType, ElementDst>,
+                  "BuiltinTensor element type must match specified ElementDst type");
+
+    auto layoutFixedStride = MakeLayout(layoutBase.shape(), layoutBase.stride(), likeTensor.origin_shape());
+    using Coord0 = detail::MakeZeroTuple<decltype(layoutFixedStride)::rank>;
+    return Tensor<BuiltinTensor, decltype(layoutFixedStride), Coord0, PositionType::value>(builtinTensor, layoutFixedStride);
 }
 
 } // end namespace tla
