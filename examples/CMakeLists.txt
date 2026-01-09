@@ -91,6 +91,9 @@ if(DEFINED ENABLE_ASCENDC_DUMP AND ENABLE_ASCENDC_DUMP)
     link_libraries(ascend_dump)
 endif()
 
+link_directories(${ASCEND_HOME_PATH}/${CMAKE_SYSTEM_PROCESSOR}-linux/devlib)
+link_libraries(ascend_hal)
+
 # regular examples
 foreach(EXAMPLE
     00_basic_matmul
@@ -121,7 +124,7 @@ foreach(EXAMPLE
     25_matmul_full_loadA
     26_matmul_relu
     27_matmul_gelu
-    28_matmul_swish
+    28_matmul_silu
     29_a2_fp8_e4m3_matmul
     30_w8a16_matmul
     31_small_matmul
@@ -129,6 +132,8 @@ foreach(EXAMPLE
     33_basic_conv2d
     34_single_core_splitk_matmul
     37_streamk_matmul
+    38_w4a4_matmul_per_token_per_channel_dequant
+    39_big_matmul_tla
     102_dynamic_optimized_matmul
 )
     add_subdirectory(${EXAMPLE})
