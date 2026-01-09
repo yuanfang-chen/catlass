@@ -11,7 +11,6 @@
 #ifndef CATLASS_GEMM_KERNEL_PADDING_SPLITK_MATMUL_HPP
 #define CATLASS_GEMM_KERNEL_PADDING_SPLITK_MATMUL_HPP
 
-#include <cmath>
 #include "catlass/catlass.hpp"
 #include "catlass/arch/resource.hpp"
 #include "catlass/arch/cross_core_sync.hpp"
