@@ -28,23 +28,32 @@ template <class T, class F, int... I>
 CATLASS_HOST_DEVICE constexpr
 auto apply(T&& t, F&& f, seq<I...>)
 {
-    return f(get<I>(static_cast<T&&>(t))...);
+    auto invoke_f = [&f](auto&&... elems) CATLASS_HOST_DEVICE constexpr {
+        return static_cast<F&&>(f)(static_cast<decltype(elems)>(elems)...);
+    };
+    return invoke_f(get<I>(static_cast<T&&>(t))...);
 }
 
 template <class T, class F, class G, int... I>
 CATLASS_HOST_DEVICE constexpr
 auto tapply(T&& t, F&& f, G&& g, seq<I...>)
 {
-    return g(f(get<I>(static_cast<T&&>(t)))...);
+    auto invoke_f = [&f](auto&& elem) CATLASS_HOST_DEVICE constexpr {
+        return static_cast<F&&>(f)(static_cast<decltype(elem)>(elem));
+    };
+    return g(invoke_f(get<I>(static_cast<T&&>(t)))...);
 }
 
 template <class T0, class T1, class F, class G, int... I>
 CATLASS_HOST_DEVICE constexpr
 auto tapply(T0&& t0, T1&& t1, F&& f, G&& g, seq<I...>)
 {
-    auto&& tuple0 = static_cast<T0&&>(t0);
-    auto&& tuple1 = static_cast<T1&&>(t1);
-    return g(f(get<I>(tuple0), get<I>(tuple1))...);
+    auto invoke_f = [&f](auto&& lhs, auto&& rhs) CATLASS_HOST_DEVICE constexpr {
+        return static_cast<F&&>(f)(static_cast<decltype(lhs)>(lhs),
+                                   static_cast<decltype(rhs)>(rhs));
+    };
+    return g(invoke_f(get<I>(static_cast<T0&&>(t0)),
+                      get<I>(static_cast<T1&&>(t1)))...);
 }
 
 } // end namespace detail
@@ -53,47 +62,49 @@ template <class T, class F>
 CATLASS_HOST_DEVICE constexpr
 auto apply(T&& t, F&& f)
 {
-    return detail::apply(static_cast<T&&>(t), f, tuple_seq<T>{});
+    using indices = tuple_seq<T>;
+    auto forward_apply = [](auto&& obj, auto&& fn, indices) CATLASS_HOST_DEVICE constexpr {
+        return detail::apply(static_cast<decltype(obj)>(obj),
+                             static_cast<decltype(fn)>(fn),
+                             indices{});
+    };
+    return forward_apply(static_cast<T&&>(t), static_cast<F&&>(f), indices{});
 }
 
 template <class T, class F, class G>
 CATLASS_HOST_DEVICE constexpr
 auto transform_apply(T&& t, F&& f, G&& g)
 {
-    using base_type = remove_cvref_t<T>;
-    auto&& t_ref = static_cast<T&&>(t);
-    if constexpr (is_tuple<base_type>::value) {
-        return detail::tapply(t_ref, f, g, tuple_seq<T>{});
+    using tuple_indices = tuple_seq<T>;
+    constexpr bool is_tuple_type = is_tuple<remove_cvref_t<T>>::value;
+    auto&& forwarded = static_cast<T&&>(t);
+    if constexpr (is_tuple_type) {
+        return detail::tapply(forwarded, f, g, tuple_indices{});
     }
-    return g(f(t_ref));
+    return g(f(forwarded));
 }
-
-struct UnpackedMakeTuple {
-    template <class... T>
-    CATLASS_HOST_DEVICE constexpr
-    auto operator()(T const&... a) const {
-        return tla::MakeTuple(a...);
-    }
-};
 
 template <class T0, class T1, class F>
 CATLASS_HOST_DEVICE constexpr
 auto transform(T0 const& t0, T1 const& t1, F&& f)
 {
     if constexpr (is_tuple<T0>::value) {
+        using indices = tuple_seq<T0>;
         static_assert(tuple_size<T0>::value == tuple_size<T1>::value, "Mismatched tuple_size");
-        return detail::tapply(t0, t1, f, UnpackedMakeTuple{}, tuple_seq<T0>{});
-    } else {
-        return f(t0, t1);
+        auto pack_tuple = [](auto const&... a) CATLASS_HOST_DEVICE constexpr {
+            return tla::MakeTuple(a...);
+        };
+        return detail::tapply(t0, t1, f, pack_tuple, indices{});
     }
+    return f(t0, t1);
 }
 
 template <size_t I, class T,
-          TLA_REQUIRES(tla::is_integral<tla::remove_cvref_t<T>>::value)>
+          class = std::enable_if_t<tla::is_integral<tla::remove_cvref_t<T>>::value>>
 CATLASS_HOST_DEVICE constexpr
 decltype(auto) get(T&& t) noexcept
 {
-    static_assert(I == 0, "Invalid index for integral type");
+    static_assert(I == 0, "Invalid integral index");
     return static_cast<T&&>(t);
 }
 
@@ -101,7 +112,8 @@ template <size_t I0, size_t I1, size_t... Is, class T>
 CATLASS_HOST_DEVICE constexpr
 decltype(auto) get(T&& t) noexcept
 {
-    return get<I1, Is...>(get<I0>(static_cast<T&&>(t)));
+    auto&& head = get<I0>(static_cast<T&&>(t));
+    return get<I1, Is...>(static_cast<decltype(head)>(head));
 }
 
 // max
@@ -117,17 +129,24 @@ struct UnpackedMax {
     }
 };
 
+template <class T>
+CATLASS_HOST_DEVICE constexpr
+auto normalize_max(T const& x)
+{
+    if constexpr (is_tuple<T>::value) {
+        return tla::apply(x, UnpackedMax{});
+    } else {
+        return x;
+    }
+}
+
 template <class T0, class... Ts>
 CATLASS_HOST_DEVICE constexpr
 auto max(T0 const& t0, Ts const&... ts)
 {
-    if constexpr (is_tuple<T0>::value) {
-        return tla::max(tla::apply(t0, UnpackedMax{}), ts...);
-    } else if constexpr (sizeof...(Ts) == 0) {
-        return t0;
-    } else {
-        return tla::max(t0, tla::max(ts...));
-    }
+    auto r = normalize_max(t0);
+    ((r = tla::max(r, normalize_max(ts))), ...);
+    return r;
 }
 
 // rank
@@ -136,7 +155,10 @@ CATLASS_HOST_DEVICE constexpr
 auto rank(Tuple const& t)
 {
     if constexpr (sizeof...(Is) != 0) {
-        return rank(get<Is...>(t));
+        auto descend = [](auto const& sub) CATLASS_HOST_DEVICE constexpr {
+            return rank(sub);
+        };
+        return descend(get<Is...>(t));
     } else if constexpr (is_tuple<Tuple>::value) {
         return Int<tuple_size<Tuple>::value>{};
     } else {
@@ -151,28 +173,26 @@ template <class Tuple>
 constexpr auto rank_v = rank_t<Tuple>::value;
 
 // depth
-template <int... Is, class Tuple>
+template <class Tuple>
 CATLASS_HOST_DEVICE constexpr
-auto depth(Tuple const& t);
-
-struct UnpackedDepth {
-    template <class... T>
-    CATLASS_HOST_DEVICE constexpr
-    auto operator()(T const&... v) const {
-        return tla::max(depth(v)...);
+auto normalize_depth(Tuple const& t)
+{
+    if constexpr (is_tuple<Tuple>::value) {
+        auto combine = [](auto const&... v) CATLASS_HOST_DEVICE constexpr {
+            return tla::max(normalize_depth(v)...);
+        };
+        return Int<1>{} + tla::apply(t, combine);
+    } else {
+        return Int<0>{};
     }
-};
+}
 
 template <int... Is, class Tuple>
 CATLASS_HOST_DEVICE constexpr
 auto depth(Tuple const& t)
 {
     if constexpr (sizeof...(Is) == 0) {
-        if constexpr (is_tuple<Tuple>::value) {
-            return Int<1>{} + tla::apply(t, UnpackedDepth{});
-        } else {
-            return Int<0>{};
-        }
+        return normalize_depth(t);
     } else {
         return depth(get<Is...>(t));
     }
@@ -184,13 +204,23 @@ using depth_t = decltype(depth(std::declval<Tuple>()));
 template <class Tuple>
 constexpr auto depth_v = depth_t<Tuple>::value;
 
-struct MultipliesUnaryLfold {
-    template <class... T>
-    CATLASS_HOST_DEVICE constexpr
-    auto operator()(T const&... v) const {
-        return (... * v);
+template <class T>
+CATLASS_HOST_DEVICE constexpr
+auto normalize_product(T const& x)
+{
+    if constexpr (is_tuple<T>::value) {
+        if constexpr (tuple_size<T>::value == 0) {
+            return Int<1>{};
+        } else {
+            auto multiply_fold = [](auto const&... v) CATLASS_HOST_DEVICE constexpr {
+                return (... * normalize_product(v));
+            };
+            return tla::apply(x, multiply_fold);
+        }
+    } else if constexpr (tla::is_integral<T>::value) {
+        return x;
     }
-};
+}
 
 // Implementation of product as a function object
 struct Product {
@@ -198,15 +228,7 @@ struct Product {
     CATLASS_HOST_DEVICE constexpr
     auto operator()(IntTuple const& a) const
     {
-        if constexpr (is_tuple<IntTuple>::value) {
-            if constexpr (tuple_size<IntTuple>::value == 0) {
-                return Int<1>{};
-            } else {
-                return tla::transform_apply(a, Product{}, MultipliesUnaryLfold{});
-            }
-        } else if constexpr (tla::is_integral<IntTuple>::value) {
-            return a;
-        }
+        return normalize_product(a);
     }
 };
 

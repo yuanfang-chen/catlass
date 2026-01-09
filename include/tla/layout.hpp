@@ -102,15 +102,13 @@ struct Layout : private tla::tuple<Shape, Stride> {
 
 // Layout construction
 
-template <class Shape, class Stride>
+template <class Shape, class Stride,
+          class = std::enable_if_t<(is_tuple<Shape>::value || is_integral<Shape>::value) &&
+                                   (is_tuple<Stride>::value || is_integral<Stride>::value)>>
 CATLASS_HOST_DEVICE constexpr
 auto MakeLayout(Shape const& shape, Stride const& stride)
 {
-    static_assert(is_tuple<Shape>::value || is_integral<Shape>::value,
-                  "Shape must be tuple or integral type");
-    static_assert(is_tuple<Stride>::value || is_integral<Stride>::value,
-                  "Stride must be tuple or integral type");
-    return Layout<Shape, Stride>{shape, stride};
+    return Layout<Shape, Stride>(shape, stride);
 }
 
 // Convenience tags for common layouts
@@ -191,23 +189,26 @@ namespace detail {
 
 template <class Coord, class Shape, class Stride, int... Is>
 CATLASS_HOST_DEVICE constexpr
-auto crd2offset_ttt(Coord  const& coord, Shape  const& shape, Stride const& stride, seq<Is...>)
+auto compute_offset_all_tuple(Coord const& coord, Shape const& shape, 
+                               Stride const& stride, seq<Is...>)
 {
     return (... + crd2offset(get<Is>(coord), get<Is>(shape), get<Is>(stride)));
 }
 
 template <class CInt, class STuple, class DTuple, int I0, int... Is>
 CATLASS_HOST_DEVICE constexpr
-auto crd2offset_itt(CInt const& coord, STuple const& shape, DTuple const& stride, seq<I0, Is...>)
+auto compute_offset_scalar_coord(CInt const& coord, STuple const& shape, 
+                                  DTuple const& stride, seq<I0, Is...>)
 {
-    if constexpr (sizeof...(Is) == 0) {  // Avoid recursion and mod on single/last iter
+    if constexpr (sizeof...(Is) == 0) {
         return crd2offset(coord, get<I0>(shape), get<I0>(stride));
     } else if constexpr (is_constant<0, CInt>::value) {
         return crd2offset(_0{}, get<I0>(shape), get<I0>(stride)) +
                (_0{} + ... + crd2offset(_0{}, get<Is>(shape), get<Is>(stride)));
-    } else {                             // General case
-        return crd2offset(coord % Product{}(get<I0>(shape)), get<I0>(shape), get<I0>(stride)) +
-               crd2offset_itt(coord / Product{}(get<I0>(shape)), shape, stride, seq<Is...>{});
+    } else {
+        auto dim_prod = Product{}(get<I0>(shape));
+        return crd2offset(coord % dim_prod, get<I0>(shape), get<I0>(stride)) +
+               compute_offset_scalar_coord(coord / dim_prod, shape, stride, seq<Is...>{});
     }
 }
 
@@ -217,21 +218,19 @@ template <class Coord, class Shape, class Stride>
 CATLASS_HOST_DEVICE constexpr
 auto crd2offset(Coord const& coord, Shape const& shape, Stride const& stride)
 {
-    if constexpr (is_tuple<Coord>::value) {
-        if constexpr (is_tuple<Shape>::value) {  // tuple tuple tuple
-            static_assert(tuple_size<Coord>::value == tuple_size<Shape>::value, "Mismatched Ranks");
-            static_assert(tuple_size<Coord>::value == tuple_size<Stride>::value, "Mismatched Ranks");
-            return detail::crd2offset_ttt(coord, shape, stride, tuple_seq<Coord>{});
-        } else {  // tuple "int" "int"
-            static_assert(sizeof(Coord) == 0, "Invalid parameters");
-        }
-    } else {
-        if constexpr (is_tuple<Shape>::value) {  // "int" tuple tuple
-            static_assert(tuple_size<Shape>::value == tuple_size<Stride>::value, "Mismatched Ranks");
-            return detail::crd2offset_itt(coord, shape, stride, tuple_seq<Shape>{});
-        } else {  // "int" "int" "int"
-            return coord * stride;
-        }
+    if constexpr (!is_tuple<Coord>::value && !is_tuple<Shape>::value) {
+        return coord * stride;
+    }
+    else if constexpr (is_tuple<Coord>::value) {
+        static_assert(is_tuple<Shape>::value, "Coord is tuple but Shape is not");
+        static_assert(tuple_size<Coord>::value == tuple_size<Shape>::value, "Mismatched Ranks");
+        static_assert(tuple_size<Coord>::value == tuple_size<Stride>::value, "Mismatched Ranks");
+        return detail::compute_offset_all_tuple(coord, shape, stride, tuple_seq<Coord>{});
+    }
+    else {
+        static_assert(is_tuple<Shape>::value, "Shape must be tuple when Coord is scalar");
+        static_assert(tuple_size<Shape>::value == tuple_size<Stride>::value, "Mismatched Ranks");
+        return detail::compute_offset_scalar_coord(coord, shape, stride, tuple_seq<Shape>{});
     }
 }
 
