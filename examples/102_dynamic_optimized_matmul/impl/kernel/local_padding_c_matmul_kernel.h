@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef PADDING_ADVANCED_MATMUL_KERNEL_H
-#define PADDING_ADVANCED_MATMUL_KERNEL_H
+#ifndef LOCAL_PADDING_C_MATMUL_KERNEL_H
+#define LOCAL_PADDING_C_MATMUL_KERNEL_H
 
 #include "kernel_utils.h"
 #include "tiling_params.h"
@@ -19,7 +19,7 @@
 #include "catlass/layout/layout.hpp"
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/gemm/block/block_swizzle.hpp"
-#include "catlass/gemm/kernel/dynamic_padding_advanced_matmul.hpp"
+#include "catlass/gemm/kernel/dynamic_local_padding_c_matmul.hpp"
 #include "catlass/gemm/gemm_type.hpp"
 
 using PaddingTag = Catlass::Gemm::Kernel::PaddingTag;
@@ -42,7 +42,7 @@ struct TileCopyDynamicOptimized : public Catlass::Gemm::Tile::TileCopy<ArchTag, 
 
 template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC,
     PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
-[[bisheng::core_ratio(1, 2)]] CATLASS_GLOBAL void PaddingAdvancedMatmulKernel(uint64_t fftsAddr, __gm__ uint8_t *__restrict__ gmA,
+[[bisheng::core_ratio(1, 2)]] CATLASS_GLOBAL void LocalPaddingCMatmulKernel(uint64_t fftsAddr, __gm__ uint8_t *__restrict__ gmA,
     __gm__ uint8_t *__restrict__ gmB, __gm__ uint8_t *__restrict__ gmC, __gm__ uint8_t *__restrict__ gmWA,
     __gm__ uint8_t *__restrict__ gmWB, __gm__ uint8_t *__restrict__ gmWC, __gm__ uint8_t *__restrict__ tilingData)
 {
@@ -124,7 +124,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     using BlockScheduler = typename Catlass::Gemm::Block::DynamicGemmIdentityBlockSwizzle;
     // kernel level
-    using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingAdvancedMatmul<
+    using MatmulKernel = Catlass::Gemm::Kernel::DynamicLocalPaddingCMatmul<
         PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingC>;
     typename MatmulKernel::Params params{problemShape, l1TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC, 
         gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection, m1Factor, n1Factor};
@@ -135,7 +135,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
 template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC,
     PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
-void LaunchPaddingAdvancedMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, uint8_t *dA, uint8_t *dB, uint8_t *dC,
+void LaunchLocalPaddingCMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, uint8_t *dA, uint8_t *dB, uint8_t *dC,
     uint8_t *dW, uint8_t *dTilingParams, TilingParams &tilingParams)
 {
     using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
@@ -176,13 +176,13 @@ void LaunchPaddingAdvancedMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
         dWC = dW + sizeWA + sizeWB;
     }
 
-    PaddingAdvancedMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC, paddingTagA, paddingTagB, paddingTagC>
+    LocalPaddingCMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC, paddingTagA, paddingTagB, paddingTagC>
         <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dWA, dWB, dWC, dTilingParams);
 }
 
 template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC,
     PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
-size_t PaddingAdvancedMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
+size_t LocalPaddingCMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
 {
     using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
     using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
@@ -222,4 +222,4 @@ size_t PaddingAdvancedMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
     return sizeWA + sizeWB + sizeWC;
 }
 
-#endif  // PADDING_ADVANCED_MATMUL_KERNEL_H
+#endif  // LOCAL_PADDING_C_MATMUL_KERNEL_H

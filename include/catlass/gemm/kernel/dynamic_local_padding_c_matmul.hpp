@@ -9,8 +9,8 @@
  * the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_KERNEL_DYNAMIC_PADDING_ADVANCED_MATMUL_HPP
-#define CATLASS_GEMM_KERNEL_DYNAMIC_PADDING_ADVANCED_MATMUL_HPP
+#ifndef CATLASS_GEMM_KERNEL_DYNAMIC_LOCAL_PADDING_C_MATMUL_HPP
+#define CATLASS_GEMM_KERNEL_DYNAMIC_LOCAL_PADDING_C_MATMUL_HPP
 
 #include "catlass/arch/cross_core_sync.hpp"
 #include "catlass/arch/resource.hpp"
@@ -29,7 +29,7 @@ template <
     class BlockEpilogue_,
     class BlockScheduler_,
     class RemovePaddingC_>
-class DynamicPaddingAdvancedMatmul {
+class DynamicLocalPaddingCMatmul {
 public:
     using PrologueA = PrologueA_;
     using PrologueB = PrologueB_;
@@ -123,7 +123,7 @@ public:
 
     // Methods
     CATLASS_DEVICE
-    DynamicPaddingAdvancedMatmul()
+    DynamicLocalPaddingCMatmul()
     {
     }
 
@@ -384,7 +384,7 @@ public:
                 } else {
                     gmOffsetC = layoutC.GetOffset(coordC);
                 }
-                
+
                 // Compute block-scoped matrix multiply-add
                 blockMmad(
                     gmA[gmOffsetA], layoutA, gmB[gmOffsetB], layoutB, gmC[gmOffsetC], layoutC, gmA[gmOffsetNextA],
@@ -416,4 +416,4 @@ private:
 
 } // namespace Catlass::Gemm::Kernel
 
-#endif // CATLASS_GEMM_KERNEL_DYNAMIC_PADDING_ADVANCED_MATMUL_HPP
+#endif // CATLASS_GEMM_KERNEL_DYNAMIC_LOCAL_PADDING_C_MATMUL_HPP

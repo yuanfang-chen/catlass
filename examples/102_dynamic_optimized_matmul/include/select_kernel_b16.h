@@ -292,7 +292,7 @@ bool SmallMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
     return false;
 }
 
-bool PaddingAdvancedMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
+bool LocalPaddingCMatmulB16Handler(TilingParams &params, PlatformInfo &platformInfo)
 {
     uint8_t kernelSerial = 10;
     uint32_t m = params.m;
@@ -303,8 +303,11 @@ bool PaddingAdvancedMatmulB16Handler(TilingParams &params, PlatformInfo& platfor
     uint32_t k1t = 256;
     if (static_cast<size_t>(m) * n > 2048 * 2048 && n > 256 && (n % 256 != 0)) {
         size_t totalDataSize = static_cast<size_t>(m) * k * CeilDiv(n, n1t) * 2
-            + static_cast<size_t>(k) * n * CeilDiv(m, m1t) * 2 + static_cast<size_t>(m) * n * 2;
-        double ratio = static_cast<double>(static_cast<size_t>(m) * k * CeilDiv(n, n1t) + static_cast<size_t>(k) * n * CeilDiv(m, m1t)) / (static_cast<size_t>(m) * n);
+                               + static_cast<size_t>(k) * n * CeilDiv(m, m1t) * 2 + static_cast<size_t>(m) * n * 2;
+        double ratio = static_cast<double>(
+                           static_cast<size_t>(m) * k * CeilDiv(n, n1t) + static_cast<size_t>(k) * n * CeilDiv(m, m1t)
+                       )
+                       / (static_cast<size_t>(m) * n);
         if (totalDataSize >= 192 * 1024 * 1024 && ratio < 16) { // L2 cache size
             params.m1 = m1t;
             params.n1 = n1t;
@@ -314,9 +317,11 @@ bool PaddingAdvancedMatmulB16Handler(TilingParams &params, PlatformInfo& platfor
             if (taskBlocks < 8 * params.coreNum && n > 1024) {
                 params.n1Factor = 1;
             }
-            params.paddingTagC =  static_cast<uint8_t>(PaddingTag::PADDING_ND);
-            params.tilingKey.SetTilingKey(kernelSerial, 
-                params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC);
+            params.paddingTagC = static_cast<uint8_t>(PaddingTag::PADDING_ND);
+            params.tilingKey.SetTilingKey(
+                kernelSerial, params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB,
+                params.paddingTagC
+            );
             return true;
         }
     }
@@ -544,6 +549,7 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
         SmallMatmulB16Handler,
         PaddingMultiCoreSplitkMatmulB16Handler,
         PaddingStreamkMatmulB16Handler,
+        LocalPaddingCMatmulB16Handler,
         PaddingCommonMatmulB16Handler,
         CommonMatmulB16Handler
     };
