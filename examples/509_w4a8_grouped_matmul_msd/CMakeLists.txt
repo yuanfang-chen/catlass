@@ -9,4 +9,4 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set_source_files_properties(w4a8_grouped_matmul_msd.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(510_w4a8_grouped_matmul_msd mix w4a8_grouped_matmul_msd.cpp)
+catlass_example_add_executable(509_w4a8_grouped_matmul_msd mix w4a8_grouped_matmul_msd.cpp)

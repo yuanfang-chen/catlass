@@ -92,7 +92,7 @@ void Run(Options const &options)
     LayoutPerTokenScale layoutPerTokenScale{m};
     LayoutD layoutD{m, n};
 
-    std::string opDatapath = "../../examples/510_w4a8_grouped_matmul_msd/data";
+    std::string opDatapath = "../../examples/509_w4a8_grouped_matmul_msd/data";
     void *hostGroupList = nullptr;
     ACL_CHECK(aclrtMallocHost(&hostGroupList, sizeGroupList));
     std::string inputGroupList_path = opDatapath + "/inputGroupList.dat";
