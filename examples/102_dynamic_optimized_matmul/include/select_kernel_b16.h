@@ -314,7 +314,7 @@ bool LocalPaddingCMatmulB16Handler(TilingParams &params, PlatformInfo &platformI
             params.k1 = k1t;
             params.n1Factor = 12;
             uint32_t taskBlocks = CeilDiv(m, params.m1 * params.m1Factor) * CeilDiv(n, params.n1 * params.n1Factor);
-            if (taskBlocks < 8 * params.coreNum && n > 1024) {
+            if (taskBlocks < 8 * platformInfo.coreNum && n > 1024) {
                 params.n1Factor = 1;
             }
             params.paddingTagC = static_cast<uint8_t>(PaddingTag::PADDING_ND);
