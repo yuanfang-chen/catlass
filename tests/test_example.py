@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# ----------------------------------------------------------------------------
-# This program is free software, you can redistribute it and/or modify.
+# -----------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------
 
 import os
 import re
@@ -80,6 +80,13 @@ class CatlassExampleTest(unittest.TestCase):
             CMAKE_EXAMPLES_PATH, "32_w4a8_matmul", "gen_data.py")] + case_py)
         case_cpp = [str(i) for i in [860, 5712, 4535, 0]]
         self.run_case("32_w4a8_matmul", case_cpp)
+    
+    def test_38_w4a4_matmul(self):
+        case_py = [str(i) for i in [96, 4096, 1280]] # (M, N, K)
+        ret = subprocess.run(["python", os.path.join(
+            CMAKE_EXAMPLES_PATH, "38_w4a4_matmul_per_token_per_channel_dequant", "gen_data.py")] + case_py)
+        case_cpp = case_py
+        self.run_case("38_w4a4_matmul_per_token_per_channel_dequant", case_cpp)
 
 normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "01_batched_matmul 5 256 512 1024 0",
@@ -110,6 +117,8 @@ normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "30_w8a16_matmul 256 512 1024 0",
                 "31_small_matmul 256 1024 256 0",
                 "33_basic_conv2d 2 33 43 112 80 3 3 2 2 2 2 1 1 1 1 0",
+                "37_streamk_matmul 256 512 1024 0",
+                "34_single_core_splitk_matmul 256 512 1024 0",
                 "102_dynamic_optimized_matmul 256 512 1024 0 0 0"
                 ]
 

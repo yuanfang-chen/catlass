@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 // By setting the K_MAX_SHAPE_DIM macro, the dimension of the AscendC Tensor's ShapeInfo is configured to 0,
 // optimizing stack space. If you need to use the ShapeInfo of the AscendC Tensor, please undefine this macro.
@@ -183,7 +183,11 @@ static void Run(const Options &options) {
     std::vector<LayoutB> layoutBList(problemCount);
     std::vector<LayoutC> layoutCList(problemCount);
     for (uint32_t i = 0; i < problemCount; ++i) {
+#ifdef CATLASS_EXPERIMENTAL_GROUPLIST_SEGMENTED
+        uint32_t currentM = groupList[i];
+#else
         uint32_t currentM = (i == 0) ? groupList[0] : (groupList[i] - groupList[i - 1]);
+#endif
         problemShapeList[i] = GemmCoord{currentM, n, k};
         layoutAList[i] = LayoutA{currentM, k};
         layoutBList[i] = LayoutB{k, n};
@@ -195,7 +199,15 @@ static void Run(const Options &options) {
         problemCount, problemShapeList, hostA, layoutAList, hostB, layoutBList, hostGolden, layoutCList
     );
 
+#ifdef CATLASS_EXPERIMENTAL_GROUPLIST_SEGMENTED
+    uint64_t totalM = 0;
+    for (uint32_t i = 0; i < problemCount; ++i) {
+        totalM += groupList[i];
+    }
+    std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k, totalM * n);
+#else
     std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k, groupList[problemCount - 1] * n);
+#endif
     if (errorIndices.empty()) {
         std::cout << "Compare success." << std::endl;
     } else {

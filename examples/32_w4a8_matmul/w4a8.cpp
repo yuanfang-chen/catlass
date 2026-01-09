@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 // By setting the K_MAX_SHAPE_DIM macro, the dimension of the AscendC Tensor's ShapeInfo is configured to 0,
 // optimizing stack space. If you need to use the ShapeInfo of the AscendC Tensor, please undefine this macro.
@@ -14,14 +14,12 @@
 #include <cstring>
 #include <iostream>
 #include <vector>
-#include <fstream>
 #include <cstdlib>
 #include <cmath>
 #include <string>
 
 #include <tiling/platform/platform_ascendc.h>
 #include <acl/acl.h>
-#include <runtime/rt_ffts.h>
 
 #include "catlass/catlass.hpp"
 #include "catlass/arch/arch.hpp"
@@ -72,7 +70,7 @@ void Run(Options const &options)
 
     uint64_t sizeA = layoutA.Capacity() * sizeof(int8_t);
     uint64_t sizeB = layoutPrologueB.Capacity() / 2 * sizeof(int8_t);
-    uint64_t sizeC = layoutC.Capacity() * sizeof(__fp16);
+    uint64_t sizeC = layoutC.Capacity() * sizeof(fp16_t);
     uint64_t goldenSize = layoutC.Capacity() * sizeof(float);
 
     void *hostA = nullptr;
@@ -85,7 +83,7 @@ void Run(Options const &options)
     std::string inputB_path = "../../examples/32_w4a8_matmul/data/inputB.dat";
     ReadFile(inputB_path, hostB, sizeB);
 
-    std::vector<float> hExpected(goldenSize);
+    std::vector<float> hExpected(lenC);
     std::string expected_path = "../../examples/32_w4a8_matmul/data/expected.dat";
     ReadFile(expected_path, hExpected.data(), goldenSize);
 
@@ -203,7 +201,7 @@ void Run(Options const &options)
     ACL_CHECK(aclrtFree(deviceA));
     ACL_CHECK(aclrtFree(deviceB));
 
-    std::vector<fp16_t> hostC(sizeC);
+    std::vector<fp16_t> hostC(lenC);
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
     ACL_CHECK(aclrtFree(deviceC));
 

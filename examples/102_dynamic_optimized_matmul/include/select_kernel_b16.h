@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #ifndef SELECT_KERNEL_HALF_H
 #define SELECT_KERNEL_HALF_H
@@ -336,6 +336,10 @@ bool PaddingCommonMatmulB16Handler(TilingParams &params, PlatformInfo& platformI
 
 bool PaddingMultiCoreSplitkMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
 {
+    // The template does not support cases where the stride of matrix C is greater than its shape.
+    if (!IsCStrideEqualShape(params)) {
+        return false;
+    }
     uint32_t m = params.m;
     uint32_t n = params.n;
     uint32_t k = params.k;
@@ -409,6 +413,104 @@ bool PaddingStreamkMatmulB16Handler(TilingParams& params, PlatformInfo& platform
     return false;
 }
 
+bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
+{
+    // AivMatmul is only used when K=1
+    if (params.k != 1 || !IsAStrideEqualShape(params) || !IsBStrideEqualShape(params)) {
+        return false;
+    }
+    uint32_t aivCoreNums = platformInfo.coreNum * 2;
+    constexpr uint32_t SCALAR_BUFFER_ELE_NUM = 256;
+    uint8_t kernelSerial = 9;
+    uint8_t dispatchPolicyTag = 0;
+    if (params.m <= params.n || params.n > 64) {
+        uint32_t nTile = RoundUp(params.n, 16);
+        // The minimum processing size is 128B, and the maximum is 32KB
+        if (nTile * 2 > 32768) {
+            nTile = 32768 / 2;
+        } else if (nTile * 2 < 128) {
+            nTile = 128 / 2;
+        }
+        uint32_t nCut = CeilDiv(params.n, nTile);
+        uint32_t mCoreNum = CeilDiv(aivCoreNums, nCut);
+        uint32_t mTile = CeilDiv(params.m, mCoreNum);
+        uint32_t ubASize = SCALAR_BUFFER_ELE_NUM * 2;
+        uint32_t ubBSize = nTile * 2; // 2B
+        uint32_t ubCSize = platformInfo.ubSize - ubASize - ubBSize;
+        // Maximum of 64 lines per calculation
+        uint32_t mTileLimits = ubCSize / ubBSize > 64 ? 64 : ubCSize / ubBSize;
+        if (mTile <= mTileLimits && nTile >= params.n) {
+            dispatchPolicyTag = 1;
+        }
+        if (mTile > mTileLimits) {
+            // When nTile ranges between 8192 and 16384(its maximum value), it indicates that nTile is relatively
+            // large, resulting in fewer tile divisions along the n-direction. To reduce loop iterations and improve
+            // UB utilization, set mTile to 4 * mTileLimits.
+            mTile = nTile >= 8192 ? mTileLimits * 4 : mTileLimits;
+        }
+
+        uint32_t blocks = CeilDiv(params.m, mTile) * CeilDiv(params.n, nTile);
+        uint32_t loopsTimes = CeilDiv(blocks, aivCoreNums);
+        uint32_t nextMTile = mTile;
+        uint32_t nextBlocks = blocks;
+        uint32_t nextLoopsTimes = loopsTimes;
+        while(nextLoopsTimes == loopsTimes && nextMTile > 1) {
+            mTile = nextMTile;
+            nextMTile = nextMTile - 1;
+            nextBlocks = CeilDiv(params.m, nextMTile) * CeilDiv(params.n, nTile);
+            nextLoopsTimes = CeilDiv(nextBlocks, aivCoreNums);
+        }
+        uint32_t nextNTile = nTile;
+        nextLoopsTimes = loopsTimes;
+        while (nextLoopsTimes == loopsTimes && nextNTile > 64) {
+            nTile = nextNTile;
+            nextNTile = nextNTile - 16;
+            nextBlocks = CeilDiv(params.m, mTile) * CeilDiv(params.n, nextNTile);
+            nextLoopsTimes = CeilDiv(nextBlocks, aivCoreNums);
+        }
+        params.m1 = mTile;
+        params.n1 = nTile;
+        params.k1 = 0;
+        params.tilingKey.SetTilingKey(kernelSerial, dispatchPolicyTag, 0, 0, 0, 0, 0); 
+    } else {
+        uint32_t nTile = RoundUp(params.n, 16);
+        uint32_t mTile = params.m;
+        // if params.m < 4096, the size processed by each AIV might be to small. Therefore, mTile is dirctly set to 128.
+        if (params.m <= 4096) {
+            mTile = 128;
+        } else {
+            mTile = CeilDiv(params.m, aivCoreNums);
+        }
+        mTile = RoundUp(mTile, 16);
+        uint32_t ubScalarSize = SCALAR_BUFFER_ELE_NUM * 2;
+        uint32_t mTileLimits = (platformInfo.ubSize - ubScalarSize) / 2 / (1 + nTile * 2) / 16 * 16;
+        if (mTile > mTileLimits) {
+            mTile = mTileLimits;
+        }
+        uint32_t blocks = CeilDiv(params.m, mTile) * CeilDiv(params.n, nTile);
+        uint32_t loopsTimes = CeilDiv(blocks, aivCoreNums);
+        uint32_t nextMTile = mTile;
+        uint32_t nextBlocks = blocks;
+        uint32_t nextLoopsTimes = loopsTimes;
+        while (nextLoopsTimes == loopsTimes && nextMTile > 112) {
+            mTile = nextMTile;
+            nextMTile = nextMTile - 16;
+            nextBlocks = CeilDiv(params.m, nextMTile) * CeilDiv(params.n, nTile);
+            nextLoopsTimes = CeilDiv(nextBlocks, aivCoreNums);
+        }
+        params.m1 = mTile;
+        params.n1 = nTile;
+        params.k1 = 0;
+        dispatchPolicyTag = 2;
+        params.tilingKey.SetTilingKey(kernelSerial, dispatchPolicyTag, 0, 0, 0, 0, 0); 
+    }
+
+    uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
+    params.blockDim = taskBlocks > (platformInfo.coreNum * 2) ? platformInfo.coreNum * 2 : taskBlocks;
+    return true;
+
+}
+
 void SetSwizzleParams(TilingParams &tilingParams)
 {
     if (tilingParams.m > tilingParams.n) {
@@ -427,15 +529,18 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
     uint8_t layoutTagBTmp = tilingParams.layoutTagB;
     // When m=1 or n=1, the row-major and column-major matrix layouts are indentical, the matrix can be stored
     // in either format. In such cases, the layout with higher memory transfer bandwidth should be selected.
-    if (tilingParams.m == 1 && static_cast<LayoutTag>(tilingParams.layoutTagA) == LayoutTag::TagColumnMajor) {
+    if (static_cast<LayoutTag>(tilingParams.layoutTagA) == LayoutTag::TagColumnMajor &&
+        tilingParams.m == 1 && tilingParams.strideA == 1) {
         tilingParams.layoutTagA = static_cast<uint8_t>(LayoutTag::TagRowMajor);
     }
-    if (tilingParams.n == 1 && static_cast<LayoutTag>(tilingParams.layoutTagB) == LayoutTag::TagRowMajor) {
+    if (static_cast<LayoutTag>(tilingParams.layoutTagB) == LayoutTag::TagRowMajor &&
+        tilingParams.n == 1 && tilingParams.strideB == 1) {
         tilingParams.layoutTagB = static_cast<uint8_t>(LayoutTag::TagColumnMajor);
     }
 
     using HandlerPtr = bool (*)(TilingParams& tilingParams, PlatformInfo& platformInfo);
     HandlerPtr handlers[] = {
+        AivMatmulB16Handler,
         SmallMatmulB16Handler,
         PaddingMultiCoreSplitkMatmulB16Handler,
         PaddingStreamkMatmulB16Handler,
