@@ -119,7 +119,7 @@ foreach(EXAMPLE
     20_matmul_bias
     21_basic_matmul_preload_zN
     22_padding_splitk_matmul
-    23_flash_attention_infer
+    23_flash_attention_infer_tla
     24_conv_bias
     25_matmul_full_loadA
     26_matmul_relu

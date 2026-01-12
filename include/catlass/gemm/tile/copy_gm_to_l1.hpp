@@ -1493,6 +1493,54 @@ struct TileCopyTla<Arch::AtlasA2,
             }
         }
     }
+
+    template <class TensorDst, class TensorSrc>
+    CATLASS_DEVICE
+    void operator()(
+        TensorDst const &dstTensor, TensorSrc const &srcTensor,
+        uint32_t ndNum, uint32_t srcNdMatrixStride,
+        uint32_t dstNzNStride, uint32_t dstNzMatrixStride,
+        uint32_t dstNzC0Stride)
+    {
+        static_assert(tla::detail::isRowMajor<typename TensorSrc::Layout>::value &&
+                      tla::detail::iszN<typename TensorDst::Element, typename TensorDst::Layout>::value &&
+                      TensorSrc::position == AscendC::TPosition::GM &&
+                      TensorDst::position == AscendC::TPosition::A1,
+            "The input parameters do not match. TensorSrc must be GM and RowMajor, while TensorDst must be L1 and zN");
+        
+        const uint32_t nValue = tla::get<0>(srcTensor.shape());
+        const uint32_t dValue = tla::get<1>(srcTensor.shape());
+        const uint32_t srcDValue = tla::get<0>(srcTensor.stride());
+        const uint32_t dstInnerStrideRow = tla::get<0, 0>(dstTensor.stride());
+        const uint32_t dstOuterStrideCol = tla::get<1, 1>(dstTensor.stride());    
+
+        AscendC::Nd2NzParams intriParams;
+
+        intriParams.nValue = nValue;
+        intriParams.dValue = dValue;
+        intriParams.srcDValue = srcDValue;
+        intriParams.dstNzNStride = dstNzNStride;
+        intriParams.dstNzC0Stride = dstNzC0Stride;
+
+        auto dstOffset = dstTensor.layout()(dstTensor.coord());
+        auto srcOffset = srcTensor.layout()(srcTensor.coord());
+
+        if (srcNdMatrixStride < STRIDE_LIMIT) {
+            intriParams.ndNum = ndNum;
+            intriParams.srcNdMatrixStride = srcNdMatrixStride;
+            intriParams.dstNzMatrixStride = dstNzMatrixStride;
+            AscendC::DataCopy(dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], intriParams);
+        } else {
+            intriParams.ndNum = 1;
+            intriParams.srcNdMatrixStride = 0;
+            intriParams.dstNzMatrixStride = 0;
+            for (uint32_t i = 0; i < nValue; i++) {
+                AscendC::DataCopy(dstTensor.data()[dstOffset + i * ELE_NUM_PER_C0],
+                    srcTensor.data()[srcOffset + i * srcDValue],
+                    intriParams);
+            }
+        }
+    }
 };
 
 /// Partial specialization for CopyGmToL1, AtlasA2, ColumnMajor in and nZ out.
