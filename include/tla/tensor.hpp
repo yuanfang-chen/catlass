@@ -132,6 +132,7 @@ auto GetTile(Tensor const& tensor, Coord const& coord, Shape const& shape)
 /// 从 tensor 中获取一个 tile，自动处理边界情况（tail tile）。
 /// tileCoord 是 tile 单位坐标；tileShape 是用于内存布局的 tile 尺寸（rank-2）。
 /// 返回的 Tensor 的 layout.shape() 用于内存布局计算，layout.origin_shape() 是实际逻辑尺寸（可能小于 tileShape）。
+/// local_tile(tensor, tileCoord, tileShape) ≈ GetTile(tensor, tileCoord ⊙ tileShape, tileShape)
 template <class TensorT, class TileCoord, class TileShape>
 CATLASS_DEVICE constexpr
 auto local_tile(TensorT const& tensor, TileCoord const& tileCoord, TileShape const& tileShape)
@@ -173,6 +174,7 @@ auto make_tensor_like(BuiltinTensor const& builtinTensor,
 
 /// 创建一个与另一个 Tensor 类似的 Tensor：使用目标布局格式和指定的元素类型，从 likeTensor 的 origin_shape 提取尺寸。
 /// 允许 BuiltinTensor 的元素类型与 LikeTensor 的元素类型不同（例如 L0C 使用 ElementAccumulator 而不是 ElementC）。
+/// 注意：返回 tensor 的 coord 会初始化为 0（它是新 buffer 的视图，不沿用 likeTensor 的 coord）。
 template <class LayoutTagDst, class ElementDst, class BuiltinTensor, class LikeTensor, class PositionType>
 CATLASS_HOST_DEVICE constexpr
 auto make_tensor_like(BuiltinTensor const& builtinTensor,

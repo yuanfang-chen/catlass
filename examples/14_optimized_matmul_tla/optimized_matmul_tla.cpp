@@ -46,7 +46,7 @@ auto GetPaddingLayout(Layout layout, uint32_t blockRows, uint32_t blockCols) {
             ),
             MakeStride(Int<1>{}, static_cast<int64_t>(blockRows) * blockCols)
         );
-        return MakeLayout(shape, stride);
+        return MakeLayout(shape, stride, MakeShape(layout.shape(0), layout.shape(1)));
     } else {
         auto shape = MakeShape(
             MakeShape(blockRows, CeilDiv(layout.shape(0), blockRows)),
@@ -58,7 +58,7 @@ auto GetPaddingLayout(Layout layout, uint32_t blockRows, uint32_t blockCols) {
                 static_cast<int64_t>(blockRows), RoundUp(layout.shape(0), blockRows) * static_cast<int64_t>(blockCols)
             )
         );
-        return MakeLayout(shape, stride);
+        return MakeLayout(shape, stride, MakeShape(layout.shape(0), layout.shape(1)));
     }
 }
 
@@ -178,8 +178,8 @@ static void Run(const Options &options) {
         Shape<_256, _128, _64>, Shape<_128, _256, _64>>;
     if (!isNeedPaddingA && !isNeedPaddingB) {
         // no need to padding A and B.
-        auto layoutWA = MakeLayout(layoutA.shape(), layoutA.stride());
-        auto layoutWB = MakeLayout(layoutB.shape(), layoutB.stride());
+        auto layoutWA = MakeLayout(layoutA.shape(), layoutA.stride(), layoutA.origin_shape());
+        auto layoutWB = MakeLayout(layoutB.shape(), layoutB.stride(), layoutB.origin_shape());
         using TensorWA = Tensor<
             AscendC::GlobalTensor<ElementA>, decltype(layoutWA), tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::GM>;
         using TensorWB = Tensor<
@@ -253,7 +253,7 @@ static void Run(const Options &options) {
         }
     } else if (!isNeedPaddingA && isNeedPaddingB) {
         // no need to padding A, but B needs padding.
-        auto layoutWA = MakeLayout(layoutA.shape(), layoutA.stride());
+        auto layoutWA = MakeLayout(layoutA.shape(), layoutA.stride(), layoutA.origin_shape());
         auto layoutWB = GetPaddingLayout(tagB, get<2>(L1TileShape{}), get<1>(L1TileShape{}));
         using TensorWA = Tensor<
             AscendC::GlobalTensor<ElementA>, decltype(layoutWA), tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::GM>;
@@ -330,7 +330,7 @@ static void Run(const Options &options) {
     } else if (isNeedPaddingA && !isNeedPaddingB) {
         // no need to padding B, but A needs padding.
         auto layoutWA = GetPaddingLayout(tagA, get<0>(L1TileShape{}), get<2>(L1TileShape{}));
-        auto layoutWB = MakeLayout(layoutB.shape(), layoutB.stride());
+        auto layoutWB = MakeLayout(layoutB.shape(), layoutB.stride(), layoutB.origin_shape());
         using TensorWA = Tensor<
             AscendC::GlobalTensor<ElementA>, decltype(layoutWA), tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::GM>;
         using TensorWB = Tensor<

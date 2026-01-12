@@ -38,7 +38,8 @@ public:
     using LayoutIn = typename TensorIn::Layout;
     using LayoutOut = typename TensorOut::Layout;
 
-    using LayoutInner = tla::Layout<tla::Shape<uint32_t, uint32_t>, tla::Stride<int64_t, tla::Int<1>>>;
+    using LayoutInner =
+        tla::Layout<tla::Shape<uint32_t, uint32_t>, tla::Stride<int64_t, tla::Int<1>>, tla::Shape<uint32_t, uint32_t>>;
     using TensorInnerUb = tla::Tensor<AscendC::LocalTensor<Element>, LayoutInner, tla::Coord<tla::_0, tla::_0>,
         AscendC::TPosition::VECCALC>;
     using TensorInnerSrcGm =
@@ -46,7 +47,8 @@ public:
 
     using LayoutInnerDstGm = tla::Layout<
         tla::Shape<tla::Shape<uint32_t, uint32_t>, tla::Shape<uint32_t, uint32_t>>,
-        tla::Stride<tla::Stride<int64_t, int64_t>, tla::Stride<tla::Int<1>, int64_t>>>;
+        tla::Stride<tla::Stride<int64_t, int64_t>, tla::Stride<tla::Int<1>, int64_t>>,
+        tla::Shape<uint32_t, uint32_t>>;
     using TensorInnerDstGm = tla::Tensor<AscendC::GlobalTensor<Element>, LayoutInnerDstGm, tla::Coord<tla::_0, tla::_0>,
         AscendC::TPosition::GM>;
 
@@ -78,7 +80,8 @@ public:
         } else {
             auto shape = tla::MakeShape(tla::get<1>(tensor.shape()), tla::get<0>(tensor.shape()));
             auto stride = tla::MakeStride(tla::get<1>(tensor.stride()), tla::get<0>(tensor.stride()));
-            return tla::MakeTensor(tensor.data(), MakeLayout(shape, stride), Arch::PositionGM{});
+            auto origin = tla::MakeShape(tla::get<1>(tensor.origin_shape()), tla::get<0>(tensor.origin_shape()));
+            return tla::MakeTensor(tensor.data(), MakeLayout(shape, stride, origin), Arch::PositionGM{});
         }
     }
 
@@ -91,7 +94,8 @@ public:
         } else {
             auto shape = tla::MakeShape(tla::get<1>(tensor.shape()), tla::get<0>(tensor.shape()));
             auto stride = tla::MakeStride(tla::get<1>(tensor.stride()), tla::get<0>(tensor.stride()));
-            return tla::MakeTensor(tensor.data(), MakeLayout(shape, stride), Arch::PositionGM{});
+            auto origin = tla::MakeShape(tla::get<1>(tensor.origin_shape()), tla::get<0>(tensor.origin_shape()));
+            return tla::MakeTensor(tensor.data(), MakeLayout(shape, stride, origin), Arch::PositionGM{});
         }
     }
 
@@ -152,7 +156,8 @@ public:
 
                 auto layoutDstUb = MakeLayout(
                     tla::MakeShape(static_cast<uint32_t>(1), actualDataNum),
-                    tla::MakeStride(static_cast<int64_t>(COMPUTE_LENGTH), tla::Int<1>{})
+                    tla::MakeStride(static_cast<int64_t>(COMPUTE_LENGTH), tla::Int<1>{}),
+                    tla::MakeShape(static_cast<uint32_t>(1), actualDataNum)
                 );
                 auto tensorDstUb = tla::MakeTensor(inputBuffer[bufferIndex], layoutDstUb, Arch::PositionUB{});
 
@@ -165,7 +170,11 @@ public:
                         CeilDiv(actualDataNum, tla::get<1, 0>(paddingTensorDst.shape())),
                         tla::get<1, 0>(paddingTensorDst.shape())
                     ),
-                    tla::MakeStride(static_cast<int64_t>(tla::get<1, 0>(paddingTensorDst.shape())), tla::Int<1>{})
+                    tla::MakeStride(static_cast<int64_t>(tla::get<1, 0>(paddingTensorDst.shape())), tla::Int<1>{}),
+                    tla::MakeShape(
+                        CeilDiv(actualDataNum, tla::get<1, 0>(paddingTensorDst.shape())),
+                        tla::get<1, 0>(paddingTensorDst.shape())
+                    )
                 );
                 auto tensorSrcUb = tla::MakeTensor(inputBuffer[bufferIndex], layoutSrcUb, Arch::PositionUB{});
                 copyUb2Gm(tensorTileDst, tensorSrcUb);
@@ -194,7 +203,8 @@ public:
 
                 auto layoutDstUb = MakeLayout(
                     tla::MakeShape(actualTilesNum, tileLen),
-                    tla::MakeStride(static_cast<int64_t>(roundTileLen), tla::Int<1>{})
+                    tla::MakeStride(static_cast<int64_t>(roundTileLen), tla::Int<1>{}),
+                    tla::MakeShape(actualTilesNum, tileLen)
                 );
                 auto tensorDstUb = tla::MakeTensor(inputBuffer[bufferIndex], layoutDstUb, Arch::PositionUB{});
 
@@ -207,7 +217,11 @@ public:
                         CeilDiv(tileLen, tla::get<1, 0>(paddingTensorDst.shape())),
                         tla::get<1, 0>(paddingTensorDst.shape())
                     ),
-                    tla::MakeStride(static_cast<int64_t>(tla::get<1, 0>(paddingTensorDst.shape())), tla::Int<1>{})
+                    tla::MakeStride(static_cast<int64_t>(tla::get<1, 0>(paddingTensorDst.shape())), tla::Int<1>{}),
+                    tla::MakeShape(
+                        CeilDiv(tileLen, tla::get<1, 0>(paddingTensorDst.shape())),
+                        tla::get<1, 0>(paddingTensorDst.shape())
+                    )
                 );
                 for (uint32_t i = 0; i < actualTilesNum; ++i) {
                     auto tensorTileDst = GetTile(
@@ -407,50 +421,48 @@ public:
         for (uint32_t loopIdx = AscendC::GetBlockIdx(); loopIdx < coreLoops; loopIdx += AscendC::GetBlockNum()) {
             // Compute block location
             GemmCoord blockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx);
-            GemmCoord actualBlockShape = matmulBlockScheduler.GetActualBlockShape(blockCoord);
 
-            // Compute initial location in logical coordinates
-            auto tensorBlockA = GetTile(
+            // Make block-scoped tile views (tail-aware via origin_shape).
+            // Note: GemmIdentityBlockSwizzle returns blockCoord.k()==0 and each block spans full K.
+            auto tensorBlockA = tla::local_tile(
                 tensorA,
-                tla::MakeCoord(blockCoord.m() * L1_TILE_M, blockCoord.k() * L1_TILE_K),
-                tla::MakeShape(actualBlockShape.m(), actualBlockShape.k())
+                tla::MakeCoord(blockCoord.m(), 0u),                     // (m_tile, k_tile=0)
+                tla::MakeShape(L1_TILE_M, params.problemShape.k())      // (M_tile, K_full)
             );
-            auto tensorBlockB = GetTile(
+            auto tensorBlockB = tla::local_tile(
                 tensorB,
-                tla::MakeCoord(blockCoord.k() * L1_TILE_K, blockCoord.n() * L1_TILE_N),
-                tla::MakeShape(actualBlockShape.k(), actualBlockShape.n())
+                tla::MakeCoord(0u, blockCoord.n()),                     // (k_tile=0, n_tile)
+                tla::MakeShape(params.problemShape.k(), L1_TILE_N)      // (K_full, N_tile)
             );
-            auto tensorBlockC = GetTile(
+            auto tensorBlockC = tla::local_tile(
                 tensorC,
-                tla::MakeCoord(blockCoord.m() * L1_TILE_M, blockCoord.n() * L1_TILE_N),
-                tla::MakeShape(actualBlockShape.m(), actualBlockShape.n())
+                tla::MakeCoord(blockCoord.m(), blockCoord.n()),         // (m_tile, n_tile)
+                tla::MakeShape(L1_TILE_M, L1_TILE_N)                    // (M_tile, N_tile)
             );
 
             bool isFirstBlock = (loopIdx == AscendC::GetBlockIdx());
             bool hasNextBlock = false;
-            GemmCoord nextBlockCoord;
-            GemmCoord nextActualBlockShape;
+            GemmCoord nextBlockCoord{0u, 0u, 0u};
             if (loopIdx + AscendC::GetBlockNum() < coreLoops) {
                 hasNextBlock = true;
                 nextBlockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx + AscendC::GetBlockNum());
-                nextActualBlockShape = matmulBlockScheduler.GetActualBlockShape(nextBlockCoord);
             }
 
-            auto nextTensorBlockA = GetTile(
+            auto nextTensorBlockA = tla::local_tile(
                 tensorA,
-                tla::MakeCoord(nextBlockCoord.m() * L1_TILE_M, nextBlockCoord.k() * L1_TILE_K),
-                tla::MakeShape(nextActualBlockShape.m(), nextActualBlockShape.k())
+                tla::MakeCoord(nextBlockCoord.m(), 0u),
+                tla::MakeShape(L1_TILE_M, params.problemShape.k())
             );
-            auto nextTensorBlockB = GetTile(
+            auto nextTensorBlockB = tla::local_tile(
                 tensorB,
-                tla::MakeCoord(nextBlockCoord.k() * L1_TILE_K, nextBlockCoord.n() * L1_TILE_N),
-                tla::MakeShape(nextActualBlockShape.k(), nextActualBlockShape.n())
+                tla::MakeCoord(0u, nextBlockCoord.n()),
+                tla::MakeShape(params.problemShape.k(), L1_TILE_N)
             );
 
             // Compute block-scoped matrix multiply-add
             blockMmad(
                 tensorBlockA, tensorBlockB, tensorBlockC, nextTensorBlockA, nextTensorBlockB,
-                actualBlockShape, nextActualBlockShape, isFirstBlock, hasNextBlock
+                isFirstBlock, hasNextBlock
             );
         }
 

@@ -1685,6 +1685,13 @@ struct TileCopyTlaExt<Arch::AtlasA2,
         auto srcOffset = srcTensor.layout()(srcTensor.coord());
         AscendC::DataCopy(dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], intriParams);
     }
+
+    template <class TensorDst, class TensorSrc>
+    CATLASS_DEVICE
+    void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
+    {
+        this->operator()(dstTensor, srcTensor, srcTensor.origin_shape());
+    }
 };
 
 /// Partial specialization for TileCopyTlaExt, CopyGmToL1, AtlasA2, PaddingRowMajor in and zN out.
@@ -1725,6 +1732,13 @@ struct TileCopyTlaExt<Arch::AtlasA2,
         auto dstOffset = dstTensor.layout()(dstTensor.coord());
         auto srcOffset = srcTensor.layout()(srcTensor.coord());
         AscendC::DataCopy(dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], intriParams);
+    }
+
+    template <class TensorDst, class TensorSrc>
+    CATLASS_DEVICE
+    void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
+    {
+        this->operator()(dstTensor, srcTensor, srcTensor.origin_shape());
     }
 };
 
@@ -1769,6 +1783,13 @@ struct TileCopyTlaExt<Arch::AtlasA2,
         auto srcOffset = srcTensor.layout()(srcTensor.coord());
         AscendC::DataCopy(dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], intriParams);
     }
+
+    template <class TensorDst, class TensorSrc>
+    CATLASS_DEVICE
+    void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
+    {
+        this->operator()(dstTensor, srcTensor, srcTensor.origin_shape());
+    }
 };
 
 /// Partial specialization for TileCopyTlaExt, CopyGmToL1, AtlasA2, PaddingColumnMajor in and nZ out.
@@ -1810,6 +1831,13 @@ struct TileCopyTlaExt<Arch::AtlasA2,
         auto dstOffset = dstTensor.layout()(dstTensor.coord());
         auto srcOffset = srcTensor.layout()(srcTensor.coord());
         AscendC::DataCopy(dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], intriParams);
+    }
+
+    template <class TensorDst, class TensorSrc>
+    CATLASS_DEVICE
+    void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
+    {
+        this->operator()(dstTensor, srcTensor, srcTensor.origin_shape());
     }
 };
 
