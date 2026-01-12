@@ -193,7 +193,7 @@ public:
                 tla::MakeCoord(0u, firstTileIdx),
                 tla::MakeShape(Int<L1_TILE_M>{}, Int<L1_TILE_K>{})
             );
-            auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(l1ATensorList[l1ListId], tensorTileA, Arch::PositionL1{});
+            auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(l1ATensorList[l1ListId], tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
             copyGmToL1A(tensorL1A, tensorTileA);
             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList[l1ListId]);
 
@@ -204,7 +204,7 @@ public:
                 tla::MakeCoord(firstTileIdx, 0u),
                 tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{})
             );
-            auto tensorL1B = tla::make_tensor_like<LayoutTagL1B>(l1BTensorList[l1ListId], tensorTileB, Arch::PositionL1{});
+            auto tensorL1B = tla::make_tensor_like<LayoutTagL1B>(l1BTensorList[l1ListId], tensorTileB, Arch::PositionL1{}, L1B_LAYOUT);
             copyGmToL1B(tensorL1B, tensorTileB);
             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1BEventList[l1ListId]);
         }
@@ -229,8 +229,8 @@ public:
                     tla::MakeCoord(shuffleKIdxNext, 0u),
                     tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{})
                 );
-                auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(l1ATensorList[l1ListIdNext], tensorTileA, Arch::PositionL1{});
-                auto tensorL1B = tla::make_tensor_like<LayoutTagL1B>(l1BTensorList[l1ListIdNext], tensorTileB, Arch::PositionL1{});
+                auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(l1ATensorList[l1ListIdNext], tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
+                auto tensorL1B = tla::make_tensor_like<LayoutTagL1B>(l1BTensorList[l1ListIdNext], tensorTileB, Arch::PositionL1{}, L1B_LAYOUT);
 
                 // load next matrix A tile from GM to L1
                 AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[l1ListIdNext]);
@@ -260,8 +260,8 @@ public:
                     tla::MakeCoord(firstTileIdxNext, 0u),
                     tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{})
                 );
-                auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(l1ATensorList[l1ListIdNext], tensorTileA, Arch::PositionL1{});
-                auto tensorL1B = tla::make_tensor_like<LayoutTagL1B>(l1BTensorList[l1ListIdNext], tensorTileB, Arch::PositionL1{});
+                auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(l1ATensorList[l1ListIdNext], tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
+                auto tensorL1B = tla::make_tensor_like<LayoutTagL1B>(l1BTensorList[l1ListIdNext], tensorTileB, Arch::PositionL1{}, L1B_LAYOUT);
 
                 // load next matrix A tile from GM to L1
                 AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[l1ListIdNext]);
@@ -287,8 +287,8 @@ public:
                 tla::MakeCoord(shuffleKIdx, 0u),
                 tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{})
             );
-            auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(l1ATensor, tensorTileA, Arch::PositionL1{});
-            auto tensorL1B = tla::make_tensor_like<LayoutTagL1B>(l1BTensor, tensorTileB, Arch::PositionL1{});
+            auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(l1ATensor, tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
+            auto tensorL1B = tla::make_tensor_like<LayoutTagL1B>(l1BTensor, tensorTileB, Arch::PositionL1{}, L1B_LAYOUT);
             // Get the loop nums on L0
             uint32_t kPartLoop = CeilDiv<L0_TILE_K>(tla::get<1>(tensorL1A.origin_shape()));
 
