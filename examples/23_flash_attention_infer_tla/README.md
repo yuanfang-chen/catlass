@@ -1,11 +1,11 @@
-# FlashAttentionInfer Example Readme
+# FlashAttentionInferTla Example Readme
 ## 代码组织
 ```
-├── 23_flash_attention_infer
+├── 23_flash_attention_infer_tla
 │   ├── CMakeLists.txt # CMake编译文件
 │   ├── gen_data.py
 │   ├── kernel_common.hpp 
-│   ├── main.cpp
+│   ├── fai.cpp
 │   ├── fai_kernel.cpp
 │   ├── fai_tiling.cpp
 │   └── README.md
@@ -37,18 +37,18 @@ device=0
 function build() {
     rm -rf build
     rm -rf output
-    bash scripts/build.sh 23_flash_attention_infer
+    bash scripts/build.sh 23_flash_attention_infer_tla
 }
 
 function gen_data() {
-    python3 examples/23_flash_attention_infer/gen_data.py $batch $qSeqlen $kvSeqlen $numHeads $kvHeads $headSize $isVariedLen $maskType "$dtype" $cacheMode $layout_dtype $num_blocks $inner_prec $lse_flag
+    python3 examples/23_flash_attention_infer_tla/gen_data.py $batch $qSeqlen $kvSeqlen $numHeads $kvHeads $headSize $isVariedLen $maskType "$dtype" $cacheMode $layout_dtype $num_blocks $inner_prec $lse_flag
     echo "Data gen finished"
 }
 
 function run_kernel {
     echo 'Case: B=' $batch ' qS=' $qSeqlen ' kvS=' $kvSeqlen ' qN=' $numHeads ' kvN=' $kvHeads ' D=' $headSize ' mask=' $maskType
     cd output/bin/
-    ./23_flash_attention_infer $batch $qSeqlen $kvSeqlen $numHeads $kvHeads $headSize $isVariedLen $maskType --device $device --dtype $dtype
+    ./23_flash_attention_infer_tla $batch $qSeqlen $kvSeqlen $numHeads $kvHeads $headSize $isVariedLen $maskType --device $device --dtype $dtype
 }
 
 build
