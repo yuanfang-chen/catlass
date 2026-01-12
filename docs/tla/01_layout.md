@@ -74,24 +74,24 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 **注：在昇腾CUBE核内部，存在 `zN` 、 `nZ` 、 `zZ` 、 `nN` 格式，因此目前昇腾算子模板库中只定义与使用`行优先`、`列优先`和前述4种格式**。
 
 ```c++
-// 使用两个参数构造（origin_shape 默认为空，会自动从 shape 提取）
+// 显式指定 origin_shape（逻辑尺寸）
 Layout w2xh4 = MakeLayout(MakeShape(Int<2>{}, 4),
-                          MakeStride(Int<12>{}, Int<1>{}));
-
-// 使用三个参数显式指定 origin_shape
-Layout w2xh4_with_origin = MakeLayout(MakeShape(Int<2>{}, 4),
-                                      MakeStride(Int<12>{}, Int<1>{}),
-                                      MakeShape(2, 4));
+                          MakeStride(Int<12>{}, Int<1>{}),
+                          MakeShape(2, 4));
 
 Layout w32xh48 = MakeLayout(MakeShape(MakeShape(16,2), MakeShape(16,3)),
-                            MakeStride(MakeStride(16,256), MakeStride(1,512)));
+                            MakeStride(MakeStride(16,256), MakeStride(1,512)),
+                            MakeShape(32, 48));
+
+// 更常用的方式：用 LayoutTag + (rows, cols) 构造，内部会自动设置 origin_shape = (rows, cols)
+// 例如：RowMajor / ColumnMajor / zN / nZ / zZ / L0C 等
+auto rm = MakeLayout<float, Catlass::layout::RowMajor>(2, 4);  // origin_shape=(2,4)
 ```
 
  `MakeLayout` 函数返回 `Layout`。  `MakeShape` 函数返回 `Shape`。  `MakeStride` 函数返回 `Stride`。
 
-**注意**：`MakeLayout` 支持两种调用方式：
-- 两个参数：`MakeLayout(shape, stride)` - `origin_shape` 会自动从 `shape` 提取
-- 三个参数：`MakeLayout(shape, stride, origin_shape)` - 显式指定 `origin_shape`
+**注意**：在当前 `include/tla/layout.hpp` 实现中，`MakeLayout(shape, stride, origin_shape)` 是默认的构造方式；
+对于 GEMM 等场景，更推荐使用 `MakeLayout<Element, LayoutTag>(rows, cols)` 来构造内部格式（如 `zN`），它会自动设置 `origin_shape=(rows, cols)`。
 
 上述layout格式如下
 
@@ -174,7 +174,7 @@ print(crd2offset(tla::MakeCoord(1, 5), shape, stride));  // 37
 ### 获取 Tilelayout
 
 Tilelayout 可以用下列方式获取：
-`GetTileLayout`接口改变了原本layout的shape，不改变stride。
+`GetTileLayout` 生成一个 tile 视图的 layout：更新 `shape/origin_shape`，保持 `stride` 不变。
 
 - 三个参数：`GetTileLayout(layout, shapeTile, coord)` - 使用元素坐标自动计算 `origin_shape`
 
@@ -186,12 +186,20 @@ Layout tileLayout = GetTileLayout(originalLayout,
                                   MakeCoord(0, 0));       // 元素坐标，用于计算实际的 origin_shape
 ```
 
+`GetTileLayout` 返回的是一个 **tile 视图的布局**：
+
+- 新 layout 的 `shape()` 以 `shapeTile` 表达“期望的 tile 尺寸”，但是否**直接等于** `shapeTile` 取决于父 layout 的结构：  
+  - 若父 layout 是普通二维（`depth==1 && rank==2`，如 RowMajor/ColumnMajor），则 `shape() == shapeTile`。  
+  - 若父 layout 是嵌套/分形结构（如 `zN/nZ/zZ/L0C`），则会按父 layout 的内层块尺寸把 `(rows, cols)` 转换成**同结构**的嵌套 `Shape`（外层维度为按块划分后的 ceildiv），以保持布局结构一致。
+- 新 layout 的 `stride()` 与原 layout 保持一致（底层数据布局不变）。
+- 新 layout 的 `origin_shape()` 会根据 `coord`（**元素坐标**）和父 layout 的 `origin_shape()` 计算得到：当 tile 触及边界时，`origin_shape()` 会被裁剪成实际剩余的逻辑尺寸，从而自动表达 tail tile。
+
 ### Origin Shape 说明
 
 `OriginShape` 用于区分用于内存布局的尺寸和实际逻辑尺寸：
 
 - **Shape**：用于内存布局计算的尺寸，可能包含 padding/对齐后的尺寸。它描述了数据在内存中的实际布局结构。
-- **OriginShape**：实际逻辑尺寸，用于处理边界情况（tail tile）。它描述了数据的逻辑维度，默认为一个rank-2，depth-1的shape。
+- **OriginShape**：实际逻辑尺寸，用于处理边界情况（tail tile）。它描述数据“真实有效”的逻辑范围。
 
 **示例**：
 - 假设有一个 100x100 的矩阵，使用 zN 布局

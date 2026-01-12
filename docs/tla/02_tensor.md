@@ -21,7 +21,8 @@
 GlobalTensor<float> A = ...;
 
 // 缺省Coord, 默认为（0， 0）
-Layout w8xh16 = MakeLayout(MakeShape(8, Int<16>{}), MakeStride(Int<16>{},Int<1>{}));
+// 推荐：使用 LayoutTag + (rows, cols) 构造（会自动携带 origin_shape=(rows, cols)）
+auto w8xh16 = tla::MakeLayout<float, Catlass::layout::RowMajor>(8, 16);
 Tensor tensor_8x16 = MakeTensor(A, w8xh16, Arch::PositionGM{});
 
 // 用户指定Coord
@@ -48,17 +49,10 @@ TLA `Tensor` 提供获取相应特性的接口：
 
 ### GetTile
 
-提供一个 `GetTile` 接口获取 `Tensor` 的一片子tensor，会根据输入坐标对coord进行更新，根据新的Tile的shape变换layout（只是逻辑层面的数据组织形式），底层的数据实体不变更。
-
-**核心特性**：
-1. **自动边界处理**：自动从父 tensor 的 `origin_shape` 计算实际的 `origin_shape`，处理边界情况（tail tile）
-2. **元素坐标**：`coord` 参数是元素坐标（element coordinate），不是 tile 坐标
-3. **双重尺寸信息**：
-   - `layout.shape()`: 用于内存布局的尺寸
-   - `layout.origin_shape()`: 实际逻辑尺寸（可能小于 `shape`）
+`GetTile` 用于从父 tensor 上切出一个 tile **视图**（不拷贝数据）。其中 `coord` 是**元素坐标**：返回 tensor 的 `coord()` 会在父 tensor 的基础上加上该偏移；返回的 `layout()` 以 `tileShape` 指定 tile 的期望尺寸（rows/cols），并在需要时按父 layout 的结构转换成对应的 `shape()`；同时根据父 tensor 的 `origin_shape()` 自动裁剪新的 `origin_shape()` 来表达 tail tile（边界处的实际逻辑尺寸）。
 
 ```cpp
-Layout w8xh16 = MakeLayout(MakeShape(8, Int<16>{}), MakeStride(Int<16>{},Int< 1>{}));
+auto w8xh16 = tla::MakeLayout<float, Catlass::layout::RowMajor>(8, 16);
 Tensor tensor_8x16 = MakeTensor(A, w8xh16, Arch::PositionGM{});
 
 // coord 是元素坐标，GetTile 会自动处理边界情况
@@ -70,7 +64,13 @@ auto tensor_tile = GetTile(tensor_8x16, tla::MakeCoord(2, 4), MakeShape(4, 8));
 
 ### local_tile
 
-`local_tile` 与`GetTile`类似，输入coord的语义为tileCoord(非元素coord)，用于从 tensor 中获取一个 tile，并自动处理边界情况（tail tile）。它返回的 tensor 的 `layout.shape()` 用于内存布局计算，而 `layout.origin_shape()` 是实际逻辑尺寸（可能小于 `layout.shape()`）。
+`local_tile` 与 `GetTile` 类似，但它的输入坐标语义是 **tile 坐标**（不是元素坐标）。
+
+- `tileCoord`：以 tile 为单位的坐标（第几个 tile）
+- `tileShape`：tile 尺寸（元素个数），用于内存布局计算
+
+`local_tile` 会先把 tile 坐标换算成**元素坐标偏移**（各维度的 tile 下标乘以对应的 tile 尺寸），随后按 `GetTile` 的规则创建 tile 视图，并自动处理 tail tile。
+
 
 **函数签名**：
 ```cpp
@@ -79,13 +79,6 @@ auto local_tile(TensorT const& tensor,
                 TileCoord const& tileCoord,      // tile 单位坐标
                 TileShape const& tileShape)      // 用于内存布局的 tile 尺寸
 ```
-
-**核心特性**：
-1. **自动边界处理**：自动计算 tail tile 的实际尺寸，处理边界情况
-2. **双重尺寸信息**：
-   - `layout.shape()`: 用于内存布局的尺寸
-   - `layout.origin_shape()`: 实际逻辑尺寸（用于逻辑计算）
-3. **坐标转换**：自动处理 tile 坐标到元素坐标的转换
 
 **使用示例**：
 ```cpp
@@ -99,11 +92,13 @@ auto tensorTileA = tla::local_tile(tensorA,
 ```
 **注意**：`local_tile` 目前只支持 rank-2 的 tensor。
 
+因此，从语义上看，`local_tile` 等价于“把 `tileCoord` 先换算为元素偏移，再执行一次 `GetTile`”。它的优势是输入单位更贴近分块循环（按 tile 计数）。
+
 ## 创建类似的 Tensor
 
 ### make_tensor_like
 
-`make_tensor_like` 用于在不同内存位置（GM/L1/L0）创建具有相同逻辑尺寸的 tensor，同时保持各自的布局格式。它会自动从源 tensor 继承 `origin_shape`，无需手动传递。
+`make_tensor_like` 用于创建一个“与 `likeTensor` 逻辑尺寸一致”的新 tensor 视图（通常指向一块新的 buffer）。它读取 `likeTensor.layout().origin_shape()` 得到 `(rows, cols)`，用 `LayoutTagDst`（以及可选的 `ElementDst`）构造目标 layout（同时携带对应的 `origin_shape`），并将新 tensor 的 `coord` 初始化为 `(0, 0)`；新 tensor 的位置由传入的 `PositionType` 决定（如 `Arch::PositionL1{}`）。
 
 **函数签名**：
 
@@ -120,17 +115,9 @@ auto make_tensor_like(BuiltinTensor const& builtinTensor,
                       PositionType)
 ```
 
-**工作原理**：
-目标 layout 根据 LayoutTagDst 构造，指定ElementDst（例如L0C场景）或从 LikeTensor::Element 推断 ElementDst，从 likeTensor 的 origin_shape 提取尺寸。
-
-**核心特性**：
-1. **自动继承**：自动从源 tensor 继承 `origin_shape`，无需手动传递
-2. **布局转换**：支持在不同布局格式间转换（如 RowMajor → zN）
-3. **位置无关**：可以在不同内存位置（GM/L1/L0）创建相同逻辑的 tensor
-
 **使用示例**：
 ```cpp
-// 从 GM tile 创建 L1 tensor，自动继承 origin_shape
+// 从 GM tile 创建 L1 tensor，逻辑尺寸取自 tensorTileA.layout().origin_shape()
 auto tensorL1A = tla::make_tensor_like<LayoutTagL1A>(
     l1ATensorList[l1ListId], 
     tensorTileA,  // 源 tensor（GM tile）
