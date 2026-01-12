@@ -65,8 +65,8 @@ static void Run(const Options &options) {
     LayoutPrologueB layoutPrologueB{k, n};
     LayoutC layoutC{m, n};
 
-    half deqScalar = 1.5;
-    half deqZeroPoint = 0.1;
+    float deqScalar = 1.5;
+    float deqZeroPoint = 0.1;
 
     // if LayoutA and LayoutB is both ColumnMajor,
     // L1TileShape using GemmShape<256, 128, 256> can achieve better performance.
@@ -80,9 +80,9 @@ static void Run(const Options &options) {
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    std::vector<half> hostA(lenA);
+    std::vector<fp16_t> hostA(lenA);
     std::vector<int8_t> hostB(lenB);
-    golden::FillRandomData<half>(hostA, -5.0f, 5.0f);
+    golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
     golden::FillRandomData<int8_t>(hostB, -8, 8);
 
     uint8_t *deviceA{nullptr};
@@ -128,7 +128,7 @@ static void Run(const Options &options) {
                 deviceA, layoutA,
                 deviceB, layoutPrologueB,
                 deviceC, layoutC,
-                deqScalar, deqZeroPoint,
+                static_cast<half>(deqScalar), static_cast<half>(deqZeroPoint),
                 aicCoreNum
             };
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
@@ -142,7 +142,7 @@ static void Run(const Options &options) {
                 deviceA, layoutA,
                 deviceB, layoutPrologueB,
                 deviceC, layoutC,
-                deqScalar, deqZeroPoint,
+                static_cast<half>(deqScalar), static_cast<half>(deqZeroPoint),
                 aicCoreNum
             };
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
@@ -152,10 +152,10 @@ static void Run(const Options &options) {
 
     std::vector<fp16_t> hostBFp16(hostB.begin(), hostB.end());
     for (size_t i = 0; i < hostBFp16.size(); i++) {
-        hostBFp16[i] = static_cast<fp16_t>((hostBFp16[i] + deqZeroPoint) * deqScalar);
+        hostBFp16[i] = static_cast<fp16_t>((hostBFp16[i] + static_cast<fp16_t>(deqZeroPoint)) * static_cast<fp16_t>(deqScalar));
     }
 
-    std::vector<half> hostC(lenC);
+    std::vector<fp16_t> hostC(lenC);
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);
