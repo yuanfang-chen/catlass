@@ -23,6 +23,7 @@ from templates.single_core_splitk_for_small_k_matmul_template import SingleCoreS
 from templates.padding_single_core_splitk_for_small_k_matmul_template import PaddingSingleCoreSplitkForSmallKMatmulTemplate
 from templates.padding_single_core_splitk_k_loop_outer_matmul_template import PaddingSingleCoreSplitkKLoopOuterMatmulTemplate
 from templates.padding_single_core_splitk_k_loop_middle_matmul_template import PaddingSingleCoreSplitkKLoopMiddleMatmulTemplate
+from templates.padding_hybrid_splitk_matmul_template import PaddingHybridSplitkMatmulTemplate
 from templates.launch_map_template import LaunchMapTemplate
 
 if __name__ == "__main__":
@@ -40,4 +41,5 @@ if __name__ == "__main__":
     PaddingSingleCoreSplitkKLoopOuterMatmulTemplate.gen_code("half", kernel_info)
     PaddingSingleCoreSplitkKLoopMiddleMatmulTemplate.gen_code("half", kernel_info)
     AivMatmulTemplate.gen_code("half", kernel_info)
+    PaddingHybridSplitkMatmulTemplate.gen_code("half", kernel_info)
     LaunchMapTemplate.gen_code(kernel_info)
