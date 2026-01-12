@@ -150,12 +150,12 @@ static void Run(const Options &options) {
         RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
     }
 
-    std::vector<half> hostBFp16(hostB.begin(), hostB.end());
+    std::vector<fp16_t> hostBFp16(hostB.begin(), hostB.end());
     for (size_t i = 0; i < hostBFp16.size(); i++) {
-        hostBFp16[i] = static_cast<half>((hostBFp16[i] + deqZeroPoint) * deqScalar);
+        hostBFp16[i] = static_cast<fp16_t>((hostBFp16[i] + deqZeroPoint) * deqScalar);
     }
 
-    std::vector<half> hostC(lenC);
+    std::vector<fp16_t> hostC(lenC);
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);
