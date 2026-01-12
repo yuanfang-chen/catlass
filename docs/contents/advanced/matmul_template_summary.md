@@ -331,7 +331,7 @@ for ... {
 <summary><strong><font size="4">读取带宽优化（Padding）</font></strong></summary>
 
 ### 现象分析
-当数据读取为主流水时，优化读取带宽能带来性能受益，以fp16的A矩阵为例，目前有以下几种低带宽场景：
+当数据读取为主流水时，优化读取带宽能带来性能收益，以fp16的A矩阵为例，目前有以下几种低带宽场景：
 - **Stride非512B对齐导致的低带宽**。搬运参数srcDValue（详见[昇腾文档：DataCopy-随路转换ND2NZ搬运](https://www.hiascend.com/document/detail/zh/canncommercial/83RC1/API/ascendcopapi/atlasascendc_api_07_00127.html)）非512B对齐时，带宽会有明显下降。
 - **搬运指令限制导致的低带宽**。ND2NZ的搬运指令，参数srcDValue是uint16类型，最大值65535。当K>65535时，只能通过取ndNum= 1，在m方向循环调用搬运指令，降低了读取带宽。
 - 相比ND2ND不转换排布，**ND2NZ随路转换有带宽损失**。
@@ -452,7 +452,7 @@ struct TileCopyOpt : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType,
 - kernel内不使用 BlockScheduler 来将任务块分配给物理核，手动计算每个物理核对应的任务块
 - kernel内消除基本块循环（每个AIC仅处理1个任务块）
 - kernel内简化offset相关计算
-- blockMmad内消减L1层面$m$、$n$的循环
+- blockMmad内消除L1A/L1B的$m$、$n$的循环
 - blockMmad内简化offset相关计算
 ### 特性承载代码
 - 参考[31_small_matmul](../../../examples/31_small_matmul/small_matmul.cpp)，可以和[00_basic_matmul](../../../examples/00_basic_matmul/basic_matmul.cpp)的相关交付件对比来加深理解
@@ -465,18 +465,18 @@ struct TileCopyOpt : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType,
 <summary><strong><font size="4">写出带宽优化</font></strong></summary>
 
 ### 现象分析
-当数据写出为主流水时，优化写出带宽能够带来性能受益。
-- 当写出时dstStride非512B对齐时，带宽有明显下降
-- 搬出时用NZ2ND随路格式转换，会产生带宽损失
+当数据写出为主流水时，优化写出带宽能够带来性能收益。
+- 当写出时`dstStride`未进行512B对齐，带宽有明显下降
+- 写出时用NZ2ND随路格式转换，产生带宽损失
 ### 优化方案
-针对上述情况，可使用AIV对数据格式进行重排，在重排开销低于带宽损失时，会有性能受益。以下提供四种重排方式。
+针对上述情况，可使用AIV对数据格式进行重排，在重排开销低于带宽损失时，会有性能收益。以下提供四种重排方式。
 <img src="https://raw.gitcode.com/user-images/assets/7801479/89afcf74-a193-431b-aea3-a8de2abcb4f9/7rmPadding1.png" width="80%">
 
-（↑）**方式一**：使用局部workSpace，ND写出到GM时512B对齐，再按block块粒度在UB上重排，再写出到GM上。
+（↑）**方式一**：使用局部workSpace，ND写出到GM时512B对齐，再按block块粒度在UB上重排，再写入到GM上。
 
 <img src="https://raw.gitcode.com/user-images/assets/7801479/12665171-d86f-4208-8c11-3bef2359cfa1/7rmPadding2.png" width="80%">
 
-（↑）**方式二**：使用全量workSpace，ND写出到GM时512B对齐，等全量结果写完后，再启动UB上数据重排，写出到GM上。
+（↑）**方式二**：使用全量workSpace，ND写出到GM时512B对齐，等全量结果写完后，再启动UB上数据重排，写入到GM上。
 
 <img src="https://raw.gitcode.com/user-images/assets/7801479/13bd80b2-d6ab-4520-839c-cf5e700db0d5/7rmPadding3.png" width="80%">
 
