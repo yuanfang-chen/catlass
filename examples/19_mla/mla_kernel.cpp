@@ -112,6 +112,46 @@ public:
     static constexpr uint32_t EMBED_SPLIT_SIZE_QK = 128;
     static constexpr uint32_t EMBED_SPLIT_LOOP_QK = 5;
 
+    // Tile API types for BlockMmadPV (opened)
+    using PTypePV = Gemm::GemmType<ElementP, LayoutP>;
+    using VTypePV = Gemm::GemmType<ElementV, LayoutV>;
+    using OTmpTypePV = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
+    using TileCopyPV = Gemm::Tile::TileCopy<ArchTag, PTypePV, VTypePV, OTmpTypePV>;
+    using TileMmadPV = Gemm::Tile::TileMmad<ArchTag, PTypePV, VTypePV, void>;  // BiasType is void for PV
+    
+    // Copy操作类型
+    using CopyGmToL1APV = typename TileCopyPV::CopyGmToL1A;
+    using CopyGmToL1BPV = typename TileCopyPV::CopyGmToL1B;
+    using CopyL1ToL0APV = typename TileCopyPV::CopyL1ToL0A;
+    using CopyL1ToL0BPV = typename TileCopyPV::CopyL1ToL0B;
+    using CopyL0CToGmPV = typename TileCopyPV::CopyL0CToGm;
+    
+    // 累加器类型和layout类型
+    using ElementAccumulatorPV =
+        typename Gemm::helper::ElementAccumulatorSelector<ElementP, ElementV>::ElementAccumulator;
+    using LayoutAInL1PV = typename CopyL1ToL0APV::LayoutSrc;
+    using LayoutBInL1PV = typename CopyL1ToL0BPV::LayoutSrc;
+    using LayoutAInL0PV = typename CopyL1ToL0APV::LayoutDst;
+    using LayoutBInL0PV = typename CopyL1ToL0BPV::LayoutDst;
+    using LayoutCInL0PV = layout::zN;
+    
+    // 辅助类
+    using L1AAlignHelperPV = Gemm::helper::L1AlignHelper<ElementP, LayoutP>;
+    using L1BAlignHelperPV = Gemm::helper::L1AlignHelper<ElementV, LayoutV>;
+    
+    // PV相关常量
+    static constexpr uint32_t STAGES_PV = 2;
+    static constexpr uint32_t L1A_SIZE_PV = L1TileShape::M * L1TileShape::K * sizeof(ElementP);
+    static constexpr uint32_t L1B_SIZE_PV = L1TileShape::N * L1TileShape::K * sizeof(ElementV);
+    static constexpr uint32_t L0A_SIZE_PV = ArchTag::L0A_SIZE;
+    static constexpr uint32_t L0B_SIZE_PV = ArchTag::L0B_SIZE;
+    static constexpr uint32_t L0C_SIZE_PV = ArchTag::L0C_SIZE;
+    static constexpr uint32_t L0A_PINGPONG_BUF_SIZE_PV = L0A_SIZE_PV / STAGES_PV;
+    static constexpr uint32_t L0B_PINGPONG_BUF_SIZE_PV = L0B_SIZE_PV / STAGES_PV;
+    static constexpr uint32_t L0C_PINGPONG_BUF_SIZE_PV = L0C_SIZE_PV / STAGES_PV;
+    static constexpr uint32_t EMBED_SPLIT_SIZE_PV = 128;
+    static constexpr uint32_t EMBED_SPLIT_LOOP_PV = 4;
+
     // Tile API types for EpilogueMLASoftmax (opened)
     using PType = Gemm::GemmType<ElementP, LayoutP>;
     using STypeSoftmax = Gemm::GemmType<ElementS, LayoutS>;
@@ -138,46 +178,6 @@ public:
     static constexpr uint32_t HALF_DM_UB_SIZE_SOFTMAX = 128;
     static constexpr uint32_t VECTOR_SIZE_SOFTMAX = 128;
     static constexpr uint32_t HALF_LL_UB_SIZE_SOFTMAX = 256;
-
-    // Tile API types for BlockMmadPV (opened)
-    using PTypePV = Gemm::GemmType<ElementP, LayoutP>;
-    using VTypePV = Gemm::GemmType<ElementV, LayoutV>;
-    using OTmpTypePV = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
-    using TileCopyPV = Gemm::Tile::TileCopy<ArchTag, PTypePV, VTypePV, OTmpTypePV>;
-    using TileMmadPV = Gemm::Tile::TileMmad<ArchTag, PTypePV, VTypePV, void>;  // BiasType is void for PV
-    
-    // Copy操作类型
-    using CopyGmToL1APV = typename TileCopyPV::CopyGmToL1A;
-    using CopyGmToL1BPV = typename TileCopyPV::CopyGmToL1B;
-    using CopyL1ToL0APV = typename TileCopyPV::CopyL1ToL0A;
-    using CopyL1ToL0BPV = typename TileCopyPV::CopyL1ToL0B;
-    using CopyL0CToGmPV = typename TileCopyPV::CopyL0CToGm;
-    
-    // 累加器类型和layout类型
-    using ElementAccumulatorPV =
-        typename Gemm::helper::ElementAccumulatorSelector<ElementP, ElementV>::ElementAccumulator;
-    using LayoutAInL1PV = typename CopyL1ToL0APV::LayoutSrc;
-    using LayoutBInL1PV = typename CopyL1ToL0BPV::LayoutSrc;
-    using LayoutAInL0PV = typename CopyL1ToL0APV::LayoutDst;
-    using LayoutBInL0PV = typename CopyL1ToL0BPV::LayoutDst;
-    using LayoutCInL0PV = layout::zN;
-
-    // 辅助类
-    using L1AAlignHelperPV = Gemm::helper::L1AlignHelper<ElementP, LayoutP>;
-    using L1BAlignHelperPV = Gemm::helper::L1AlignHelper<ElementV, LayoutV>;
-    
-    // PV相关常量
-    static constexpr uint32_t STAGES_PV = 2;
-    static constexpr uint32_t L1A_SIZE_PV = L1TileShape::M * L1TileShape::K * sizeof(ElementP);
-    static constexpr uint32_t L1B_SIZE_PV = L1TileShape::N * L1TileShape::K * sizeof(ElementV);
-    static constexpr uint32_t L0A_SIZE_PV = ArchTag::L0A_SIZE;
-    static constexpr uint32_t L0B_SIZE_PV = ArchTag::L0B_SIZE;
-    static constexpr uint32_t L0C_SIZE_PV = ArchTag::L0C_SIZE;
-    static constexpr uint32_t L0A_PINGPONG_BUF_SIZE_PV = L0A_SIZE_PV / STAGES_PV;
-    static constexpr uint32_t L0B_PINGPONG_BUF_SIZE_PV = L0B_SIZE_PV / STAGES_PV;
-    static constexpr uint32_t L0C_PINGPONG_BUF_SIZE_PV = L0C_SIZE_PV / STAGES_PV;
-    static constexpr uint32_t EMBED_SPLIT_SIZE_PV = 128;
-    static constexpr uint32_t EMBED_SPLIT_LOOP_PV = 4;
 
     /// Parameters structure
     struct Params {
@@ -282,9 +282,6 @@ public:
         AscendC::GlobalTensor<ElementK> gKRope;
         gKRope.SetGlobalBuffer((__gm__ ElementK *)params.kRope);
 
-        // 注意：V矩阵和K矩阵共享相同的存储位置（params.k），不需要单独的gV
-        // 在Tile级别实现中，V矩阵通过gK的地址访问，但需要类型转换
-
         AscendC::GlobalTensor<int32_t> gblockTable;
         gblockTable.SetGlobalBuffer((__gm__ int32_t *)(params.blockTables));
 
@@ -323,12 +320,10 @@ public:
         CopyL0CToGmQK copyL0CToGmQK;
         TileMmadQK tileMmadQK;
 
-        // BlockMmadPV的L1 buffer分配（在QK buffer之后，避免地址冲突）
-        uint32_t l1BufAddrStartPV = L1A_SIZE_QK + L1B_SIZE_QK * STAGES_QK;
-        
         // PV双缓冲Buffer分配
-        auto l1ATensorPV = resource.l1Buf.template GetBufferByByte<ElementP>(
-            l1BufAddrStartPV + L1A_SIZE_PV + L1B_SIZE_PV * STAGES_PV);
+        // 计算PV的L1 buffer起始地址（在QK buffer之后）
+        uint32_t l1PVBufStart = L1A_SIZE_QK + L1B_SIZE_QK * STAGES_QK;
+        auto l1ATensorPV = resource.l1Buf.template GetBufferByByte<ElementP>(l1PVBufStart + L1A_SIZE_PV + L1B_SIZE_PV * STAGES_PV);
         AscendC::LocalTensor<ElementV> l1BTensorPV[STAGES_PV];
         AscendC::LocalTensor<ElementP> l0ATensorPV[STAGES_PV];
         AscendC::LocalTensor<ElementV> l0BTensorPV[STAGES_PV];
@@ -336,7 +331,7 @@ public:
         
         for (uint32_t i = 0; i < STAGES_PV; i++) {
             l1BTensorPV[i] = resource.l1Buf.template GetBufferByByte<ElementV>(
-                l1BufAddrStartPV + L1A_SIZE_PV + L1B_SIZE_PV * i);
+                l1PVBufStart + L1A_SIZE_PV + L1B_SIZE_PV * i);
             l0ATensorPV[i] = resource.l0ABuf.template GetBufferByByte<ElementP>(
                 L0A_PINGPONG_BUF_SIZE_PV * i);
             l0BTensorPV[i] = resource.l0BBuf.template GetBufferByByte<ElementV>(
@@ -352,6 +347,10 @@ public:
         CopyL1ToL0BPV copyL1ToL0BPV;
         CopyL0CToGmPV copyL0CToGmPV;
         TileMmadPV tileMmadPV;
+        
+        // 创建V矩阵的GlobalTensor
+        AscendC::GlobalTensor<ElementV> gV;
+        gV.SetGlobalBuffer((__gm__ ElementV *)params.k);
 
         // Get tiling parameters
         uint32_t batch = gTiling.GetValue(TILING_BATCH);
@@ -591,7 +590,8 @@ public:
                     uint64_t gPOffset = (uint64_t)coreIdx * TMP_SIZE + (uint64_t)pvPingPongFlag * TMP_SIZE / 2;
                     uint64_t gOTmpOffset = (uint64_t)coreIdx * TMP_SIZE * 2 + (uint64_t)pvPingPongFlag * TMP_SIZE;
                     
-                    // ========== BlockMmadPV S = P * V ==========
+                    // ========== BlockMmadPV opened - P * V computation ==========
+                    // Note: V matrix is assumed to be already in L1 (l1BTensorPV), similar to original BlockMmadPV implementation
                     uint32_t rowNumPV = actualBlockShapePV.m();
                     uint32_t vSeqTilePV = actualBlockShapePV.k();
                     uint32_t embedPV = actualBlockShapePV.n();
@@ -600,97 +600,70 @@ public:
                     uint32_t rowNumRoundPV = RoundUp<L1AAlignHelperPV::M_ALIGNED>(rowNumPV);
                     uint32_t embedSplitSizeRoundPV = RoundUp<L1BAlignHelperPV::N_ALIGNED>(embedSplitSizePV);
                     uint32_t vSeqTileRoundPV = RoundUp<L1BAlignHelperPV::K_ALIGNED>(vSeqTilePV);
-                    uint32_t l1VPingPongFlag = pvPingPongFlag;
-                    uint32_t l0APingPongFlag = pvPingPongFlag;
-                    uint64_t kvOffsetV = kvOffset;  // V和K共享相同的存储位置
-                    
-                    // Load V from GM to L1
-                    // 注意：V矩阵和K矩阵共享相同的存储位置（params.k），但类型不同
-                    // 在Block级别实现中，BlockMmadPV假设V矩阵已经在L1中（可能通过其他方式加载）
-                    // 在Tile级别实现中，我们需要显式从GM加载V矩阵到PV专用的L1 buffer
-                    AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1VPingPongFlag);
-                    LayoutBInL1PV layoutVInL1PV = LayoutBInL1PV::template MakeLayout<ElementV>(vSeqTilePV, embedPV);
-                    // V矩阵和K矩阵共享存储，通过gK的地址访问，但需要类型转换
-                    AscendC::GlobalTensor<ElementV> gV;
-                    gV.SetGlobalBuffer((__gm__ ElementV *)params.k);
-                    copyGmToL1BPV(l1BTensorPV[l1VPingPongFlag], gV[kvOffsetV], layoutVInL1PV, layoutV);
-                    AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1VPingPongFlag);
-                    AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(l1VPingPongFlag);
+                    uint32_t L1BPingPongFlagPV = pvPingPongFlag;
+                    uint32_t L0APingPongFlagPV = pvPingPongFlag;
 
-                    // Embed dimension split loop
                     for (uint32_t embedSplitIdx = 0; embedSplitIdx < embedSplitLoopV; embedSplitIdx++) {
-                        uint32_t l0CPingPongFlag = (nIdx + embedSplitIdx) % 2;
-                        uint32_t l0BPingPongFlag = (embedSplitIdx + 1) % 2;
-                        
-                        // Wait for L0B buffer available
-                        AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0BPingPongFlag + 2);
-                        
-                        // Copy V from L1 to L0B
+                        uint32_t L0CPingPongFlagPV = (nIdx + embedSplitIdx) % 2;
+                        uint32_t L0BPingPongFlagPV = (embedSplitIdx + 1) % 2;
+                        AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(L0BPingPongFlagPV + 2);
                         LayoutBInL1PV layoutBInL1PV = LayoutBInL1PV::template MakeLayout<ElementV>(vSeqTilePV, embedPV);
                         LayoutBInL0PV layoutBInL0PV = LayoutBInL0PV::template MakeLayout<ElementV>(vSeqTilePV, embedSplitSizePV);
+                        // Copy V from L1 to L0B (V is assumed to be already in L1)
                         copyL1ToL0BPV(
-                            l0BTensorPV[l0BPingPongFlag],
-                            l1BTensorPV[l1VPingPongFlag][embedSplitIdx * vSeqTileRoundPV * EMBED_SPLIT_SIZE_PV],
-                            layoutBInL0PV, 
-                            layoutBInL1PV
+                            l0BTensorPV[L0BPingPongFlagPV],
+                            l1BTensorPV[L1BPingPongFlagPV][embedSplitIdx * vSeqTileRoundPV * EMBED_SPLIT_SIZE_PV],
+                            layoutBInL0PV, layoutBInL1PV
                         );
                         if (embedSplitIdx == embedSplitLoopV - 1) {
-                            AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1VPingPongFlag);
+                            AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(L1BPingPongFlagPV);
                         }
 
-                        // Copy P from GM to L1 and then to L0A (only on first embed split iteration)
                         if (embedSplitIdx == 0) {
-                            // Wait for softmax to complete
+                            LayoutAInL1PV layoutAInL1PV = LayoutAInL1PV::template MakeLayout<ElementP>(rowNumPV, vSeqTilePV);
                             Arch::CrossCoreWaitFlag(softmaxReady);
                             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID7);
-                            
-                            // Copy P from GM to L1
-                            LayoutAInL1PV layoutAInL1PV = LayoutAInL1PV::template MakeLayout<ElementP>(rowNumPV, vSeqTilePV);
+                            // Copy P to L1
                             copyGmToL1APV(l1ATensorPV, gP[gPOffset], layoutAInL1PV, layoutP);
                             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID7);
                             AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID7);
-                            
-                            // Copy P from L1 to L0A
-                            AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0APingPongFlag);
+                            // Move P from L1 to L0A
+                            AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(L0APingPongFlagPV);
                             LayoutAInL0PV layoutAInL0PV = LayoutAInL0PV::template MakeLayout<ElementP>(rowNumPV, vSeqTilePV);
-                            copyL1ToL0APV(l0ATensorPV[l0APingPongFlag], l1ATensorPV, layoutAInL0PV, layoutAInL1PV);
+                            copyL1ToL0APV(l0ATensorPV[L0APingPongFlagPV], l1ATensorPV, layoutAInL0PV, layoutAInL1PV);
                             AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID7);
                         }
 
-                        // Wait for L0A and L0B data ready
-                        AscendC::SetFlag<AscendC::HardEvent::MTE1_M>(l0BPingPongFlag);
-                        AscendC::WaitFlag<AscendC::HardEvent::MTE1_M>(l0BPingPongFlag);
-                        AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(l0CPingPongFlag);
-                        
-                        // Execute MMAD
+                        AscendC::SetFlag<AscendC::HardEvent::MTE1_M>(L0BPingPongFlagPV);
+                        AscendC::WaitFlag<AscendC::HardEvent::MTE1_M>(L0BPingPongFlagPV);
+                        AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(L0CPingPongFlagPV);
+                        // MMAD
                         tileMmadPV(
-                            l0CTensorPV[l0CPingPongFlag], 
-                            l0ATensorPV[l0APingPongFlag], 
-                            l0BTensorPV[l0BPingPongFlag],
+                            l0CTensorPV[L0CPingPongFlagPV], 
+                            l0ATensorPV[L0APingPongFlagPV], 
+                            l0BTensorPV[L0BPingPongFlagPV],
                             rowNumRoundPV, 
                             embedSplitSizePV, 
-                            vSeqTilePV,
-                            embedSplitIdx == 0  // initC: true for first iteration, false for accumulation
+                            vSeqTilePV
                         );
-                        
-                        AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0BPingPongFlag + 2);
+                        AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(L0BPingPongFlagPV + 2);
                         if (embedSplitIdx == embedSplitLoopV - 1) {
-                            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0APingPongFlag);
+                            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(L0APingPongFlagPV);
                         }
-                        AscendC::SetFlag<AscendC::HardEvent::M_FIX>(l0CPingPongFlag);
+                        AscendC::SetFlag<AscendC::HardEvent::M_FIX>(L0CPingPongFlagPV);
 
-                        // Copy result OTmp from L0C to GM
-                        AscendC::WaitFlag<AscendC::HardEvent::M_FIX>(l0CPingPongFlag);
+                        AscendC::WaitFlag<AscendC::HardEvent::M_FIX>(L0CPingPongFlagPV);
                         auto blockShapePV = MakeCoord(rowNumPV, embedSplitSizePV);
                         auto layoutInL0CPV = LayoutCInL0PV::MakeLayoutInL0C(blockShapePV);
                         auto layoutCSplitKPV = layoutOTmp.GetTileLayout(MakeCoord(rowNumRoundPV, embedSplitSizeRoundPV));
+                        // Copy OTmp to GM
                         copyL0CToGmPV(
                             gOTmp[gOTmpOffset + embedSplitIdx * embedSplitSizeRoundPV], 
-                            l0CTensorPV[l0CPingPongFlag],
+                            l0CTensorPV[L0CPingPongFlagPV],
                             layoutCSplitKPV, 
                             layoutInL0CPV
                         );
-                        AscendC::SetFlag<AscendC::HardEvent::FIX_M>(l0CPingPongFlag);
+                        AscendC::SetFlag<AscendC::HardEvent::FIX_M>(L0CPingPongFlagPV);
                     }
                     // ========== End of BlockMmadPV opened code ==========
                     
