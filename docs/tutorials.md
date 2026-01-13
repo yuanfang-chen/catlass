@@ -298,7 +298,7 @@ using L0TileShape = GemmShape<128, 256, 64>;
 
 1. 使用初始的TileShape `L1TileShape: <128,256,256>`, `L0TileShape: <128,256,64>`，
 执行命令`msprof op ./basic_matmul 16 16 32768 0`,测试算子在当前tileShape下的性能。
-2. 修改TileShape为 `L1TileShape: <16,16,2048>`, `L0TileShape: <16,16, 64>`，
+2. 修改TileShape:`L1TileShape: <16,16,2048>`, `L0TileShape: <16,16, 64>`，
 3. 重新编译后，执行命令`msprof op ./basic_matmul 16 16 32768 0`，测试算子修改tileShape后的性能。通过比对tileShape修改前后的性能，观察调整tiling对算子性能的影响。
 
 ## SplitK Matmul体验

@@ -472,7 +472,7 @@ struct TileCopyOpt : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType,
 针对上述情况，可使用AIV对数据格式进行重排，在重排开销低于带宽损失时，会有性能收益。以下提供四种重排方式。
 <img src="https://raw.gitcode.com/user-images/assets/7801479/89afcf74-a193-431b-aea3-a8de2abcb4f9/7rmPadding1.png" width="80%">
 
-（↑）**方式一**：使用局部workSpace，ND写出到GM时512B对齐，再按block块粒度在UB上重排，再写入到GM上。
+（↑）**方式一**：使用局部workSpace，ND写出到GM时512B对齐，随后按block块粒度在UB上重排，再写出到GM上。
 
 <img src="https://raw.gitcode.com/user-images/assets/7801479/12665171-d86f-4208-8c11-3bef2359cfa1/7rmPadding2.png" width="80%">
 
