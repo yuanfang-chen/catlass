@@ -22,7 +22,24 @@
 
 #include "kernel_common.hpp"
 #include "kernel_operator.h"
+
+#include "tla/layout.hpp"
+#include "tla/tensor.hpp"
+
 using namespace Catlass;
+using namespace tla;
+
+namespace{
+    using LayoutQ = layout::RowMajor;
+    using LayoutK = layout::ColumnMajor;
+    using LayoutS = layout::RowMajor;
+    using LayoutP = layout::RowMajor;
+    using LayoutV = layout::RowMajor;
+    using LayoutO = layout::RowMajor;
+    using LayoutMask = layout::RowMajor;
+    using LayoutOTmp = layout::RowMajor;
+    using LayoutUpdate = layout::RowMajor;
+}
 
 template <
     class BlockMmadQK,
@@ -37,29 +54,20 @@ class FAInferKernel {
     using ArchTag = typename BlockMmadQK::ArchTag;
     using L1TileShape = typename BlockMmadQK::L1TileShape;
     using ElementQ = typename BlockMmadQK::ElementA;
-    using LayoutQ = typename BlockMmadQK::LayoutA;
     using ElementK = typename BlockMmadQK::ElementB;
-    using LayoutK = typename BlockMmadQK::LayoutB;
     using ElementS = typename BlockMmadQK::ElementC;
-    using LayoutS = typename BlockMmadQK::LayoutC;
 
     using ElementP = typename BlockMmadPV::ElementA;
-    using LayoutP = typename BlockMmadPV::LayoutA;
     using ElementV = typename BlockMmadPV::ElementB;
-    using LayoutV = typename BlockMmadPV::LayoutB;
 
     using ElementMask = typename EpilogueOnlineSoftmax::ElementMask;
-    using LayoutMask = typename EpilogueOnlineSoftmax::LayoutMask;
 
     using ElementO = typename EpilogueRescaleO::ElementOutput;
-    using LayoutO = typename EpilogueRescaleO::LayoutOutput;
-
     using ElementOTmp = typename EpilogueRescaleO::ElementInput;
-    using LayoutOTmp = typename EpilogueRescaleO::LayoutInput;
 
     // Methods
     CATLASS_DEVICE
-    FAInferKernel() {
+    FAInferKernelTla() {
     }
 
     template <int32_t CORE_TYPE = g_coreType>
@@ -85,10 +93,9 @@ class FAInferKernel {
         AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID5);
         AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID6);
         AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(EVENT_ID7);
-        static constexpr uint32_t L1_QK_SIZE = BlockMmadQK::L1TileShape::M * BlockMmadQK::L1TileShape::K
-                                                   * sizeof(ElementQ)
-                                               + BlockMmadQK::L1TileShape::N * BlockMmadQK::L1TileShape::K
-                                                     * sizeof(ElementK) * 2;
+        static constexpr uint32_t L1_QK_SIZE = 
+            BlockMmadQK::L1_TILE_M * BlockMmadQK::L1_TILE_K * sizeof(ElementQ) +
+            BlockMmadQK::L1_TILE_N * BlockMmadQK::L1_TILE_K * sizeof(ElementK) * 2;
         BlockMmadQK blockMmadQK(resource);
         BlockMmadPV blockMmadPV(resource, L1_QK_SIZE);
 
@@ -216,10 +223,14 @@ class FAInferKernel {
                                                        : CeilDiv(noMaskKvS, blockStackNum * pagedBlockSize);
             int32_t stackSeqCount = 0;
 
-            LayoutQ layoutQTemp(rowNum, embed);
-            LayoutK layoutKTemp(strideKV, blockStackNum * pagedBlockSize);
-            LayoutV layoutVTemp(blockStackNum * pagedBlockSize, strideKV);
-            blockMmadQK.loadQGM(gQ[gmQOffset], layoutQTemp, rowNum, qNBlockSize, qHeads);
+            auto layoutQCube = tla::MakeLayout<ElementQ, LayoutQ>(rowNum, embed);
+            auto layoutKCube = tla::MakeLayout<ElementK, LayoutK>(strideKV, blockStackNum * pagedBlockSize);
+            auto layoutVCube = tla::MakeLayout<ElementV, LayoutV>(blockStackNum * pagedBlockSize, strideKV);
+            auto layoutOTmpCube = tla::MakeLayout<ElementOTmp, LayoutOTmp>(rowNum, embed);
+            auto tensorQ = tla::MakeTensor(gQ[gmQOffset], layoutQCube, Arch::PositionGM);
+            auto tensorK = tla::MakeTensor(gK[gmKOffset], layoutKCube, Arch::PositionGM);
+            auto tensorV = tla::MakeTensor(gV[gmVOffset], layoutVCube, Arch::PositionGM);
+            blockMmadQK.loadQGM(tensorQ, rowNum, qNBlockSize, qHeads);
             for (uint32_t kvSIdx = 0; kvSIdx < kvSLoopNumNoMask; kvSIdx += blockStackNum) {
                 if (kvSIdx < kvSLoopNumNoMask) {
                     if (kvSIdx + blockStackNum > kvSLoopNumNoMask - 1) {
@@ -233,12 +244,12 @@ class FAInferKernel {
                     GemmCoord actualBlockShapeQK{rowNum, stackSeqTile, embed};
                     if constexpr (!PAGED_CACHE_FLAG) {
                         blockMmadQK(
-                            gQ[gmQOffset], gK[gmKOffset], gS[gmSOffset], gBlockTable, layoutQTemp, layoutKTemp,
+                            tensorQ, tensorK, gS[gmSOffset], gBlockTable, 
                             actualBlockShapeQK, kvSIdx, kvSLoopNumNoMask, pagedBlockSize, noMaskKvS, strideKV
                         );
                     } else {
                         blockMmadQK(
-                            gQ[gmQOffset], gK[gmKOffset], gS[gmSOffset], gBlockTable[blockBOffset], layoutQTemp,
+                            tensorQ, tensorK, gS[gmSOffset], gBlockTable[blockBOffset], 
                             layoutKTemp, actualBlockShapeQK, kvSIdx, kvSLoopNumNoMask, pagedBlockSize, noMaskKvS,
                             strideKV
                         );
@@ -257,18 +268,20 @@ class FAInferKernel {
                                          + PVWorkSpacePingPongFlag * WORKSPACE_BLOCK_SIZE_DB;
                     uint64_t gmOTmpOffset = coreIdx * WORKSPACE_BLOCK_SIZE_DB * (preLaunch + 1)
                                             + PVWorkSpacePingPongFlag * WORKSPACE_BLOCK_SIZE_DB;
-                    LayoutP layoutPTemp(rowNum, stackSeqTileRound);
+                    auto layoutPCube = tla::MakeLayout<ElementP, LayoutP>(rowNum, stackSeqTielRound);
+                    auto tensorP = tla::MakeTensor(gP[gmPOffset], layoutPCube, Arch::PositionGM{});
+                    auto tensorOTmp = tla::MakeTensor(gOTmp[gmOTmpOffset], layoutOTmpCube, Arch::PositionGM{});
                     GemmCoord actualBlockShapePV{rowNum, embed, stackSeqTile};
                     if constexpr (!PAGED_CACHE_FLAG) {
                         blockMmadPV(
-                            gP[gmPOffset], gV[gmVOffset], gOTmp[gmOTmpOffset], gBlockTable, layoutPTemp, layoutVTemp,
+                            tensorP, tensorV, tensorOTmp, gBlockTable,
                             actualBlockShapePV, nowkvSIdx, kvSLoopNumNoMask, pagedBlockSize, noMaskKvS, strideKV,
                             softmaxReady
                         );
                     } else {
                         blockMmadPV(
-                            gP[gmPOffset], gV[gmVOffset], gOTmp[gmOTmpOffset], gBlockTable[blockBOffset], layoutPTemp,
-                            layoutVTemp, actualBlockShapePV, nowkvSIdx, kvSLoopNumNoMask, pagedBlockSize, noMaskKvS,
+                            tensorP, tensorV, tensorOTmp, gBlockTable[blockBOffset],
+                            actualBlockShapePV, nowkvSIdx, kvSLoopNumNoMask, pagedBlockSize, noMaskKvS,
                             strideKV, softmaxReady
                         );
                     }
@@ -303,13 +316,13 @@ class FAInferKernel {
                     GemmCoord actualBlockShapeQK{rowNum, stackSeqTile, embed};
                     if constexpr (!PAGED_CACHE_FLAG) {
                         blockMmadQKTail(
-                            gQ[gmQOffset], gK[gmKOffset], gS[gmSOffset], gBlockTable, layoutQTemp, layoutKTemp,
+                            tensorQ, tensorK, gS[gmSOffset], gBlockTable, 
                             actualBlockShapeQK, kvSIdx, kvSLoopNumTotal, pagedBlockSize, noSkipKvS, strideKV,
                             noMaskTailS, 1
                         );
                     } else {
                         blockMmadQKTail(
-                            gQ[gmQOffset], gK[gmKOffset], gS[gmSOffset], gBlockTable[blockBOffset], layoutQTemp,
+                            tensorQ, tensorK, gS[gmSOffset], gBlockTable[blockBOffset], 
                             layoutKTemp, actualBlockShapeQK, kvSIdx, kvSLoopNumTotal, pagedBlockSize, noSkipKvS,
                             strideKV, noMaskTailS, 1
                         );
@@ -332,34 +345,37 @@ class FAInferKernel {
                                          + PVWorkSpacePingPongFlag * WORKSPACE_BLOCK_SIZE_DB;
                     uint64_t gmOTmpOffset = coreIdx * WORKSPACE_BLOCK_SIZE_DB * (preLaunch + 1)
                                             + PVWorkSpacePingPongFlag * WORKSPACE_BLOCK_SIZE_DB;
-                    LayoutP layoutPTemp(rowNum, stackSeqTileRound);
+                    // LayoutP layoutPTemp(rowNum, stackSeqTileRound);
+                    auto layoutPCube = tla::MakeLayout<ElementP, LayoutP>(rowNum, stackSeqTileRound);
+                    auto tensorP = tla::MakeTensor(gP[gmPOffset], layoutPCube, Arch::PositionGM{});
+                    auto tensorOTmp = tla::MakeTensor(gOTmp[gmOTmpOffset], layoutOTmpCube, Arch::PositionGM{});
                     GemmCoord actualBlockShapePV{rowNum, embed, stackSeqTile};
 
                     if ((stackSeqCount - preLaunch == totalStackSeqNum - 1) && (maskType != 0)) { // 加mask
                         if constexpr (!PAGED_CACHE_FLAG) {
                             blockMmadPVTail(
-                                gP[gmPOffset], gV[gmVOffset], gOTmp[gmOTmpOffset], gBlockTable, layoutPTemp,
-                                layoutVTemp, actualBlockShapePV, delayedKvSIdx, kvSLoopNumTotal, pagedBlockSize,
+                                tensorP, tensorV, tensorOTmp, gBlockTable,
+                                actualBlockShapePV, delayedKvSIdx, kvSLoopNumTotal, pagedBlockSize,
                                 noSkipKvS, strideKV, softmaxReady, noMaskTailS, 1
                             );
                         } else {
                             blockMmadPVTail(
-                                gP[gmPOffset], gV[gmVOffset], gOTmp[gmOTmpOffset], gBlockTable[blockBOffset],
-                                layoutPTemp, layoutVTemp, actualBlockShapePV, delayedKvSIdx, kvSLoopNumTotal,
+                                tensorP, tensorV, tensorOTmp, gBlockTable[blockBOffset],
+                                actualBlockShapePV, delayedKvSIdx, kvSLoopNumTotal,
                                 pagedBlockSize, noSkipKvS, strideKV, softmaxReady, noMaskTailS, 1
                             );
                         }
                     } else { // 不加mask
                         if constexpr (!PAGED_CACHE_FLAG) {
                             blockMmadPV(
-                                gP[gmPOffset], gV[gmVOffset], gOTmp[gmOTmpOffset], gBlockTable, layoutPTemp,
-                                layoutVTemp, actualBlockShapePV, delayedKvSIdx, kvSLoopNumNoMask, pagedBlockSize,
+                                tensorP, tensorV, tensorOTmp, gBlockTable,
+                                actualBlockShapePV, delayedKvSIdx, kvSLoopNumNoMask, pagedBlockSize,
                                 noMaskKvS, strideKV, softmaxReady
                             );
                         } else {
                             blockMmadPV(
-                                gP[gmPOffset], gV[gmVOffset], gOTmp[gmOTmpOffset], gBlockTable[blockBOffset],
-                                layoutPTemp, layoutVTemp, actualBlockShapePV, delayedKvSIdx, kvSLoopNumNoMask,
+                                tensorP, tensorV, tensorOTmp, gBlockTable[blockBOffset],
+                                actualBlockShapePV, delayedKvSIdx, kvSLoopNumNoMask,
                                 pagedBlockSize, noMaskKvS, strideKV, softmaxReady
                             );
                         }
@@ -658,7 +674,8 @@ class FAInferKernel {
     Arch::CrossCoreFlag pvReady{PV_READY_ID};
 };
 
-CATLASS_GLOBAL void FAInferFp16(
+template <class Dtype>
+CATLASS_GLOBAL void FAInferTla(
     uint64_t fftsAddr,
     GM_ADDR q,
     GM_ADDR k,
@@ -677,40 +694,29 @@ CATLASS_GLOBAL void FAInferFp16(
     AscendC::SetSyncBaseAddr(fftsAddr);
 
     using ArchTag = Arch::AtlasA2;
-    using ElementQ = half;
-    using LayoutQ = layout::RowMajor;
-    using ElementK = half;
-    using LayoutK = layout::ColumnMajor;
-    using ElementV = half;
-    using LayoutV = layout::RowMajor;
+    using ElementQ = Dtype;
+    using ElementK = Dtype;
+    using ElementV = Dtype;
     using ElementS = float;
-    using LayoutS = layout::RowMajor;
-    using ElementP = half;
-    using LayoutP = layout::RowMajor;
-    using ElementO = half;
-    using LayoutO = layout::RowMajor;
-    using ElementMask = half;
-    using LayoutMask = layout::RowMajor;
+    using ElementP = Dtype;
+    using ElementO = Dtype;
+    using ElementMask = Dtype;
     using ElementOTmp = float;
-    using LayoutOTmp = layout::RowMajor;
     using ElementUpdate = float;
-    using LayoutUpdate = layout::RowMajor;
-    // L1TileShape::K must be embdding
-    using L1TileShape = GemmShape<128, 128, 128>;
-    using L0TileShape = L1TileShape;
-    // GEMM Block模块，实现Flash Attention Infer的Q * K^T
-    // using DispatchPolicyQK = Gemm::MmadAtlasA2FAIQK<true>;
-    using DispatchPolicyQK = Gemm::MmadAtlasA2FAIQK<true, false>;
-    using QType = Gemm::GemmType<ElementQ, LayoutQ>;
-    using KType = Gemm::GemmType<ElementK, LayoutK>;
-    using SType = Gemm::GemmType<ElementS, LayoutS>;
-    using BlockMmadQK = Gemm::Block::BlockMmad<DispatchPolicyQK, L1TileShape, L0TileShape, QType, KType, SType>;
 
-    using DispatchPolicyQKTail = Gemm::MmadAtlasA2FAITailQK<true, false>;
-    using QType = Gemm::GemmType<ElementQ, LayoutQ>;
-    using KType = Gemm::GemmType<ElementK, LayoutK>;
-    using SType = Gemm::GemmType<ElementS, LayoutS>;
-    using BlockMmadQKTail = Gemm::Block::BlockMmad<DispatchPolicyQKTail, L1TileShape, L0TileShape, QType, KType, SType>;
+    // L1TileShape::K must be embdding
+    using L1TileShape = Shape<Int<128>, Int<128>, Int<128>>;
+    using L0TileShape = L1TileShape;
+    // Block模块，实现Flash Attention Infer的Q * K^T
+    using DispatchPolicyQK = Gemm::MmadFAIQK<ArchTag, true, false>;
+    using TileCopyQK = Gemm::Tile::PackedTileCopyTla<
+        ArchTag, ElementQ, LayoutQ, ElementK, LayoutK, ElementS, LayoutS, void>;
+    using BlockMmadQK = Gemm::Block::BlockMmadTla<
+        DispatchPolicyQK, L1TileShape, L0TileShape, ElementQ, ElementK, ElementS, void, TileCopyQK>;
+
+    using DispatchPolicyQKTail = Gemm::MmadFAITailQK<ArchTag, true, false>;
+    using BlockMmadQKTail = Gemm::Block::BlockMmadTla<
+        DispatchPolicyQKTail, L1TileShape, L0TileShape, ElementQ, ElementK, ElementS, void, TileCopyQK>;
 
     // Epilogue Block模块，实现Flash Attention Infer中当前S基块的softmax
     using DispatchPolicyOnlineSoftmax = Epilogue::EpilogueAtlasA2OnlineSoftmax;
@@ -719,107 +725,15 @@ CATLASS_GLOBAL void FAInferFp16(
     using EpilogueOnlineSoftmax = Epilogue::Block::BlockEpilogue<DispatchPolicyOnlineSoftmax, PType, SType, maskType>;
 
     // GEMM Block模块，实现Flash Attention Infer的P * V
-    // using DispatchPolicyPV = Gemm::MmadAtlasA2FAIPV<true>;
-    using DispatchPolicyPV = Gemm::MmadAtlasA2FAIPV<true, false>;
-    using VType = Gemm::GemmType<ElementV, LayoutV>;
-    using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
-    using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>;
+    using DispatchPolicyPV = Gemm::MmadFAIPV<ArchTag, true, false>;
+    using TileCopyPV = Gemm::Tile::PackedTileCopyTla<
+        ArchTag, ElementP, LayoutP, ElementV, LayoutV, ElementOTmp, LayoutOTmp, void>;
+    using BlockMmadPV = Gemm::Block::BlockMmadTla<
+        DispatchPolicyPV, L1TileShape, L0TileShape, ElementP, ElementV, ElementOTmp, void, TileCopyPV>;
 
-    using DispatchPolicyPVTail = Gemm::MmadAtlasA2FAITailPV<true, false>;
-    using VType = Gemm::GemmType<ElementV, LayoutV>;
-    using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
+    using DispatchPolicyPVTail = Gemm::MmadFAITailPV<ArchTag, true, false>;
     using BlockMmadPVTail =
-        Gemm::Block::BlockMmad<DispatchPolicyPVTail, L1TileShape, L0TileShape, PType, VType, OTmpType>;
-
-    // Epilogue Block模块，实现Flash Attention Infer中当前O基块的更新
-    using DispatchPolicyRescaleO = Epilogue::EpilogueAtlasA2RescaleO;
-    using OType = Gemm::GemmType<ElementO, LayoutO>;
-    using OUpdateType = Gemm::GemmType<ElementUpdate, LayoutUpdate>;
-    using EpilogueRescaleO = Epilogue::Block::BlockEpilogue<DispatchPolicyRescaleO, OType, OTmpType, OUpdateType>;
-
-    // Kernel level
-    // using FAInferKernel = FAInferKernel<BlockMmadQK, BlockMmadPV, EpilogueOnlineSoftmax, EpilogueRescaleO, true>;
-    using FAInferKernel = FAInferKernel<
-        BlockMmadQK, BlockMmadPV, BlockMmadQKTail, BlockMmadPVTail, EpilogueOnlineSoftmax, EpilogueRescaleO, true>;
-    FAIKernelParams params{q, k, v, mask, blockTables, actualQseqlen, actualKvseqlen, o, s, p, oTemp, oUpdate, tiling};
-
-    // call kernel
-    FAInferKernel flashAttnInfer;
-    flashAttnInfer(params);
-}
-
-CATLASS_GLOBAL void FAInferBf16(
-    uint64_t fftsAddr,
-    GM_ADDR q,
-    GM_ADDR k,
-    GM_ADDR v,
-    GM_ADDR mask,
-    GM_ADDR blockTables,
-    GM_ADDR o,
-    GM_ADDR actualQseqlen,
-    GM_ADDR actualKvseqlen,
-    GM_ADDR s,
-    GM_ADDR p,
-    GM_ADDR oTemp,
-    GM_ADDR oUpdate,
-    GM_ADDR tiling
-) {
-    AscendC::SetSyncBaseAddr(fftsAddr);
-
-    using ArchTag = Arch::AtlasA2;
-    using ElementQ = bfloat16_t;
-    using LayoutQ = layout::RowMajor;
-    using ElementK = bfloat16_t;
-    using LayoutK = layout::ColumnMajor;
-    using ElementV = bfloat16_t;
-    using LayoutV = layout::RowMajor;
-    using ElementS = float;
-    using LayoutS = layout::RowMajor;
-    using ElementP = bfloat16_t;
-    using LayoutP = layout::RowMajor;
-    using ElementO = bfloat16_t;
-    using LayoutO = layout::RowMajor;
-    using ElementMask = bfloat16_t;
-    using LayoutMask = layout::RowMajor;
-    using ElementOTmp = float;
-    using LayoutOTmp = layout::RowMajor;
-    using ElementUpdate = float;
-    using LayoutUpdate = layout::RowMajor;
-    // L1TileShape::K must be embdding
-    using L1TileShape = GemmShape<128, 128, 128>;
-    using L0TileShape = L1TileShape;
-    // GEMM Block模块，实现Flash Attention Infer的Q * K^T
-    // using DispatchPolicyQK = Gemm::MmadAtlasA2FAIQK<true>;
-    using DispatchPolicyQK = Gemm::MmadAtlasA2FAIQK<true, false>;
-    using QType = Gemm::GemmType<ElementQ, LayoutQ>;
-    using KType = Gemm::GemmType<ElementK, LayoutK>;
-    using SType = Gemm::GemmType<ElementS, LayoutS>;
-    using BlockMmadQK = Gemm::Block::BlockMmad<DispatchPolicyQK, L1TileShape, L0TileShape, QType, KType, SType>;
-
-    using DispatchPolicyQKTail = Gemm::MmadAtlasA2FAITailQK<true, false>;
-    using QType = Gemm::GemmType<ElementQ, LayoutQ>;
-    using KType = Gemm::GemmType<ElementK, LayoutK>;
-    using SType = Gemm::GemmType<ElementS, LayoutS>;
-    using BlockMmadQKTail = Gemm::Block::BlockMmad<DispatchPolicyQKTail, L1TileShape, L0TileShape, QType, KType, SType>;
-
-    // Epilogue Block模块，实现Flash Attention Infer中当前S基块的softmax
-    using DispatchPolicyOnlineSoftmax = Epilogue::EpilogueAtlasA2OnlineSoftmax;
-    using PType = Gemm::GemmType<ElementP, LayoutP>;
-    using maskType = Gemm::GemmType<ElementMask, LayoutMask>;
-    using EpilogueOnlineSoftmax = Epilogue::Block::BlockEpilogue<DispatchPolicyOnlineSoftmax, PType, SType, maskType>;
-
-    // GEMM Block模块，实现Flash Attention Infer的P * V
-    // using DispatchPolicyPV = Gemm::MmadAtlasA2FAIPV<true>;
-    using DispatchPolicyPV = Gemm::MmadAtlasA2FAIPV<true, false>;
-    using VType = Gemm::GemmType<ElementV, LayoutV>;
-    using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
-    using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>;
-
-    using DispatchPolicyPVTail = Gemm::MmadAtlasA2FAITailPV<true, false>;
-    using VType = Gemm::GemmType<ElementV, LayoutV>;
-    using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
-    using BlockMmadPVTail =
-        Gemm::Block::BlockMmad<DispatchPolicyPVTail, L1TileShape, L0TileShape, PType, VType, OTmpType>;
+        DispatchPolicyPVTail, L1TileShape, L0TileShape, ElementP, ElementV, ElementOTmp, void, TileCopyPV>;
 
     // Epilogue Block模块，实现Flash Attention Infer中当前O基块的更新
     using DispatchPolicyRescaleO = Epilogue::EpilogueAtlasA2RescaleO;
