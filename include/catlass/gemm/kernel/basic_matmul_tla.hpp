@@ -145,8 +145,11 @@ public:
                                         tla::MakeCoord(blockCoord.m() * L1_TILE_M, blockCoord.n() * L1_TILE_N),
                                         tla::MakeShape(actualBlockShape.m(), actualBlockShape.n()));
 
+            auto fakeTensor1 = tensorBlockA;
+            auto fakeTensor2 = tensorBlockB;
+            fakeTensor2 = fakeTensor1;
             // Compute block-scoped matrix multiply-add
-            blockMmad(tensorBlockA, tensorBlockB, tensorBlockC, actualBlockShape);
+            blockMmad(fakeTensor2, tensorBlockB, tensorBlockC, actualBlockShape);
         }
 
         AscendC::PipeBarrier<PIPE_ALL>();
