@@ -57,7 +57,7 @@ if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
         list(SUBLIST CATLASS_SHARED_LIB_SRC ${START_INDEX} ${ACTUAL_SIZE} CURRENT_FILES)
 
         set(SHARED_LIB_NAME "102_dynamic_optimized_kernel_batch_${BATCH_INDEX}")
-        add_library(${SHARED_LIB_NAME} STATIC ${CURRENT_FILES})
+        add_library(${SHARED_LIB_NAME} SHARED ${CURRENT_FILES})
         set_target_properties(${SHARED_LIB_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
         list(APPEND 102_DYNAMIC_OPTIMIZED_MATMUL_LIBS ${SHARED_LIB_NAME})
     endforeach()
@@ -72,6 +72,10 @@ if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
 
     link_libraries(${102_DYNAMIC_OPTIMIZED_MATMUL_LIBS} runtime)
     add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-O3>)
+
+    set(CMAKE_SKIP_RPATH FALSE)
+    set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+    set(CMAKE_INSTALL_RPATH "${CMAKE_SOURCE_DIR}/output/shared_lib")
 
     add_executable(102_dynamic_optimized_matmul dynamic_optimized_matmul.cpp)
     add_dependencies(catlass_examples 102_dynamic_optimized_matmul)
