@@ -64,21 +64,6 @@ template <class Coord>
 using underscore_indices =
     typename underscore_indices_impl<Coord, 0, (int)tla::tuple_size<tla::remove_cvref_t<Coord>>::value>::type;
 
-template <class Layout, int... Is>
-CATLASS_HOST_DEVICE constexpr auto select_shape(Layout const& layout, seq<Is...>) {
-    return tla::MakeTuple(tla::get<Is>(layout.shape())...);
-}
-
-template <class Layout, int... Is>
-CATLASS_HOST_DEVICE constexpr auto select_stride(Layout const& layout, seq<Is...>) {
-    return tla::MakeTuple(tla::get<Is>(layout.stride())...);
-}
-
-template <class Layout, int... Is>
-CATLASS_HOST_DEVICE constexpr auto select_origin(Layout const& layout, seq<Is...>) {
-    return tla::MakeTuple(tla::get<Is>(layout.origin_shape())...);
-}
-
 // Replace every tla::_ with 0 for offset computation.
 template <class T>
 CATLASS_HOST_DEVICE constexpr decltype(auto) underscore_to_zero(T const& x) {
@@ -104,9 +89,9 @@ CATLASS_HOST_DEVICE constexpr auto replace_underscore_with_zero(Coord const& c) 
 // Build a layout from selected top-level indices of `layout`.
 template <class Layout, int... Is>
 CATLASS_HOST_DEVICE constexpr auto select_layout(Layout const& layout, seq<Is...>) {
-    auto shape_new = select_shape(layout, seq<Is...>{});
-    auto stride_new = select_stride(layout, seq<Is...>{});
-    auto origin_new = select_origin(layout, seq<Is...>{});
+    auto shape_new  = tla::MakeTuple(tla::get<Is>(layout.shape())...);
+    auto stride_new = tla::MakeTuple(tla::get<Is>(layout.stride())...);
+    auto origin_new = tla::MakeTuple(tla::get<Is>(layout.origin_shape())...);
     return tla::MakeLayout(shape_new, stride_new, origin_new);
 }
 
