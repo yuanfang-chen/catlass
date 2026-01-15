@@ -45,6 +45,38 @@ TLA `Tensor` 提供获取相应特性的接口：
 
 * `.origin_shape()`. 返回 `Tensor` 的 `origin_shape`（实际逻辑形状）。
 
+## 使用 `operator()` 进行索引与下划线切片（`tla::_`）
+
+TLA `Tensor` 支持使用 `operator()` 进行索引，并支持用 `tla::_` 表达“整维切片”（full slice），从而返回一个 **子 Tensor 视图**（不拷贝数据）。
+
+### 基本规则
+
+- **无下划线**：`tensor(i, j, ...)` 返回一个 **BuiltinTensor **，其基址为该元素坐标对应的起始地址（而不是直接返回元素值）。
+  - 等价语义：`tensor.data()[ tensor.layout()(tensor.coord() + coord_arg) ]`
+- **带下划线**：`tensor(..., tla::_, ...)` 返回一个子 Tensor，子 Tensor 的维度由下划线所在的维度决定。
+- **坐标仅支持“一层”**：coord 的每个维度必须是标量（或 `tla::_`），不支持嵌套 tuple 作为 coord 元素。
+
+### 输出 Tensor 的维度/布局
+
+设输入张量 rank 为 \(R\)，在 coord 中出现的下划线维度索引集合为 \(\{d_0, d_1, ..., d_{k-1}\}\)（保持原顺序），则：
+
+- 输出 Tensor 的 rank 为 \(k\)
+- 输出 Tensor 的 `layout.shape()/stride()/origin_shape()` 为输入 layout 在这些维度上的投影（按 \(\{d_0..d_{k-1}\}\) 依次取出）
+- 输出 Tensor 的 `coord()` 初始化为全 0
+
+例如，对 3D 张量 `A(B,M,K)`：
+
+```cpp
+auto A2 = A3(b, tla::_, tla::_);  // 3D -> 2D，输出维度为 (M,K)
+```
+
+### `origin_shape` 的约束与越界语义
+
+`origin_shape` 表示逻辑有效范围（用于 tail/边界处理）。对带下划线的 slicing：
+
+- 对 **固定（非下划线）维度**，要求索引落在输入 `origin_shape` 内；否则该切片在逻辑上没有意义（可能落在 padding 区）。
+- 当前实现对“越界”不做通用运行时裁剪/清空（避免引入分支与类型变化），因此 **越界固定索引属于未定义行为**（可能导致访问 padding 甚至非法地址）。
+
 ## 获取 TileTensor
 
 ### GetTile

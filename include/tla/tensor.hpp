@@ -14,6 +14,7 @@
 #include "catlass/arch/arch.hpp"
 #include "tla/layout.hpp"                     // tla::Shape
 #include "tla/numeric/integral_constant.hpp"  // tla::is_integral
+#include "tla/slice.hpp"
 #include "tla/int_tuple.hpp"
 
 namespace tla {
@@ -87,6 +88,54 @@ struct Tensor {
     decltype(auto) origin_shape() const
     {
         return layout().origin_shape();
+    }
+
+    //
+    // Indexing / slicing
+    //
+    // - No underscore: returns `data()[layout()(coord()+coord_arg)]`
+    // - Underscores (0..rank, one-level coord): returns a subtensor view over the underscored dimensions (kept in-order)
+    //   Notes:
+    //   - Coord must be one-level (no nested tuples in coord elements).
+    //   - Fixed (non-underscore) indices are expected to be within origin_shape(). This implementation does not
+    //     generally perform runtime bounds checks/cropping; out-of-bounds indices result in undefined behavior.
+    template <class CoordArg>
+    CATLASS_HOST_DEVICE constexpr
+    decltype(auto) operator()(CoordArg const& coord_arg) const
+    {
+        if constexpr (tla::is_tuple<tla::remove_cvref_t<CoordArg>>::value) {
+            static_assert(depth_v<CoordArg> == 1, "Underscore slicing only supports one-level Coord (no nested tuples).");
+            static_assert(tla::tuple_size<tla::remove_cvref_t<CoordArg>>::value == Layout::rank,
+                          "Tensor::operator()(coord): Coord rank must equal tensor rank (Layout::rank).");
+
+            constexpr int k = detail::underscore_count<CoordArg>::value;
+            if constexpr (k > 0) {
+                static_assert(k <= Layout::rank, "Invalid underscore count.");
+
+                auto sliced = tla::slice_and_offset(coord_arg, layout(), coord());
+                auto layout_proj = tla::get<0>(sliced);
+                auto offset = (int64_t)tla::get<1>(sliced);
+
+                using CoordZ = detail::MakeZeroTuple<(size_t)k>;
+                auto data_new = data()[static_cast<uint64_t>(offset)];
+                return Tensor<decltype(data_new), decltype(layout_proj), CoordZ, position>(data_new, layout_proj, CoordZ{});
+            } else {
+                // No underscore: point view at coord() + coord_arg
+                auto full = Add(coord(), coord_arg);
+                return data()[layout()(full)];
+            }
+        } else {
+            // Scalar coordinate convenience (rank-1): treat it as a 1D coord tuple.
+            auto full = Add(coord(), MakeCoord(coord_arg));
+            return data()[layout()(full)];
+        }
+    }
+
+    template <class Coord0, class Coord1, class... Coords>
+    CATLASS_HOST_DEVICE constexpr
+    decltype(auto) operator()(Coord0 const& c0, Coord1 const& c1, Coords const&... cs) const
+    {
+        return operator()(MakeCoord(c0, c1, cs...));
     }
 
     tla::tuple<BuiltinTensor, Layout, Coord> rep_;
