@@ -19,6 +19,8 @@
 #include "catlass/gemm_coord.hpp"
 #include "catlass/gemm/tile/tile_copy.hpp"
 #include "catlass/gemm/tile/tile_mmad.hpp"
+#include "tla/layout.hpp"
+#include "tla/tensor.hpp"
 
 ////////////////////////////////////////////////////////////////////
 
@@ -26,80 +28,109 @@ namespace Catlass::Gemm::Block {
 ////////////////////////////////////////////////////////////////////
 
 template <
+    class ArchTag_,
     bool PAGED_CACHE_FLAG_,
     bool ENABLE_UNIT_FLAG_,
     class L1TileShape_,
     class L0TileShape_,
-    class AType_,
-    class BType_,
-    class CType_,
-    class BiasType_,
+    class ElementA_,
+    class ElementB_,
+    class ElementC_,
+    class ElementBias_,
     class TileCopy_,
     class TileMmad_>
-struct BlockMmad<
-    MmadAtlasA2FAITailQK<PAGED_CACHE_FLAG_, ENABLE_UNIT_FLAG_>,
+struct BlockMmadTla<
+    MmadFAITailQK<ArchTag_, PAGED_CACHE_FLAG_, ENABLE_UNIT_FLAG_>,
     L1TileShape_,
     L0TileShape_,
-    AType_,
-    BType_,
-    CType_,
-    BiasType_,
+    ElementA_,
+    ElementB_,
+    ElementC_,
+    ElementBias_,
     TileCopy_,
     TileMmad_> {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA2FAITailQK<PAGED_CACHE_FLAG_, ENABLE_UNIT_FLAG_>;
+    using DispatchPolicy = MmadFAITailQK<ArchTag_, PAGED_CACHE_FLAG_, ENABLE_UNIT_FLAG_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using L1TileShape = L1TileShape_;
     using L0TileShape = L0TileShape_;
-    using ElementA = typename AType_::Element;
-    using LayoutA = typename AType_::Layout;
-    using ElementB = typename BType_::Element;
-    using LayoutB = typename BType_::Layout;
-    using ElementC = typename CType_::Element;
-    using LayoutC = typename CType_::Layout;
+    using ElementA = ElementA_;
+    using LayoutA = typename TileCopy_::LayoutA;
+    using ElementB = ElementB_;
+    using LayoutB = typename TileCopy_::LayoutB;
+    using ElementC = ElementC_;
+    using LayoutC = typename TileCopy_::LayoutC;
+
     using TileMmad = TileMmad_;
-    using CopyGmToL1A = typename TileCopy_::CopyGmToL1A;
-    using CopyGmToL1B = typename TileCopy_::CopyGmToL1B;
+
     using CopyL1ToL0A = typename TileCopy_::CopyL1ToL0A;
     using CopyL1ToL0B = typename TileCopy_::CopyL1ToL0B;
-    using CopyL0CToGm = typename TileCopy_::CopyL0CToGm;
-    using ElementAccumulator =
-        typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
-    using LayoutAInL1 = typename CopyL1ToL0A::LayoutSrc;
-    using LayoutBInL1 = typename CopyL1ToL0B::LayoutSrc;
-    using LayoutAInL0 = typename CopyL1ToL0A::LayoutDst;
-    using LayoutBInL0 = typename CopyL1ToL0B::LayoutDst;
-    using LayoutCInL0 = layout::zN;
 
-    using L1AAlignHelper = Gemm::helper::L1AlignHelper<ElementA, LayoutA>;
-    using L1BAlignHelper = Gemm::helper::L1AlignHelper<ElementB, LayoutB>;
+    using ElementAccumulator = typename TileCopy_::ElementAccumulator;
 
+    using LayoutTagL1A = typename TileCopy_::LayoutTagL1A;
+    using LayoutTagL1B = typename TileCopy_::LayoutTagL1B;
+    using LayoutTagL0A = typename TileCopy_::LayoutTagL0A;
+    using LayoutTagL0B = typename TileCopy_::LayoutTagL0B;
+
+    using L1AAlignHelper = typename TileCopy_::L1AAlignHelper;
+    using L1BAlignHelper = typename TileCopy_::L1BAlignHelper;
+
+    static_assert(tla::is_tuple<L1TileShape>::value && tla::is_static<L1TileShape>::value,
+        "L1TileShape must be tla::tuple and static!");
+    static_assert(tla::is_tuple<L0TileShape>::value && tla::is_static<L0TileShape>::value,
+        "L0TileShape must be tla::tuple and static!");
+
+    static constexpr bool ENABLE_UNIT_FLAG = DispatchPolicy::ENABLE_UNIT_FLAG;
     static constexpr uint32_t STAGES = DispatchPolicy::STAGES;
-    static constexpr uint32_t L1A_SIZE = L1TileShape::M * L1TileShape::K * sizeof(ElementA);
-    static constexpr uint32_t L1B_SIZE = L1TileShape::N * L1TileShape::K * sizeof(ElementB);
-    static constexpr uint32_t L0A_SIZE = ArchTag::L0A_SIZE;
-    static constexpr uint32_t L0B_SIZE = ArchTag::L0B_SIZE;
-    static constexpr uint32_t L0C_SIZE = ArchTag::L0C_SIZE;
-    static constexpr uint32_t L0A_PINGPONG_BUF_SIZE = L0A_SIZE / STAGES;
-    static constexpr uint32_t L0B_PINGPONG_BUF_SIZE = L0B_SIZE / STAGES;
-    static constexpr uint32_t L0C_PINGPONG_BUF_SIZE = L0C_SIZE / STAGES;
+    static constexpr uint32_t L1_TILE_M = tla::get<0>(L1TileShape{});
+    static constexpr uint32_t L1_TILE_N = tla::get<1>(L1TileShape{});
+    static constexpr uint32_t L1_TILE_K = tla::get<2>(L1TileShape{});
+    static constexpr uint32_t L0_TILE_M = tla::get<0>(L0TileShape{});
+    static constexpr uint32_t L0_TILE_N = tla::get<1>(L0TileShape{});
+    static constexpr uint32_t L0_TILE_K = tla::get<2>(L0TileShape{});
+
+    // L1 tile size
+    static constexpr uint32_t L1A_TILE_SIZE = L1_TILE_M * L1_TILE_K * sizeof(ElementA);
+    static constexpr uint32_t L1B_TILE_SIZE = L1_TILE_N * L1_TILE_K * sizeof(ElementB);
+    // L0 tile size
+    static constexpr uint32_t L0A_TILE_SIZE = L0_TILE_M * L0_TILE_K * sizeof(ElementA);
+    static constexpr uint32_t L0B_TILE_SIZE = L0_TILE_K * L0_TILE_N * sizeof(ElementB);
+    static constexpr uint32_t L0C_TILE_SIZE = L1_TILE_M * L1_TILE_N * sizeof(ElementAccumulator);
+    static constexpr uint32_t L0A_PINGPONG_BUF_SIZE = ArchTag::L0A_SIZE / STAGES;
+    static constexpr uint32_t L0B_PINGPONG_BUF_SIZE = ArchTag::L0B_SIZE / STAGES;
+    static constexpr uint32_t L0C_PINGPONG_BUF_SIZE = ArchTag::L0C_SIZE / STAGES;
+
+    // Check LayoutC
+    static_assert(tla::detail::isRowMajor<LayoutC>::value ||
+                      ((std::is_same_v<ElementC, half> || std::is_same_v<ElementC, bfloat16_t> ||
+                          std::is_same_v<ElementC, float>) && tla::detail::iszN<ElementC, LayoutC>::value),
+        "LayoutC only supports zN in half or bfloat16 or float, RowMajor in all dtype yet!");
+    
+    // Check L1TileShape
+    static_assert(L1A_TILE_SIZE + L1B_TILE_SIZE * STAGES <= ArchTag::L1_SIZE,
+        "L1TileShape exceeding the L1 space!");
+
+    // Check L0TileShape
+    static_assert(L0A_TILE_SIZE * STAGES <= ArchTag::L0A_SIZE, "L0TileShape exceeding the L0A space!");
+    static_assert(L0B_TILE_SIZE * STAGES <= ArchTag::L0B_SIZE, "L0TileShape exceeding the L0B space!");
+    static_assert(L0C_TILE_SIZE <= ArchTag::L0C_SIZE, "L0TileShape exceeding the L0C space!");
+
     static constexpr uint32_t BLOCK_SIZE = 16;
     static constexpr uint32_t EMBED_SPLIT_SIZE = 128;
     static constexpr uint32_t UNIT_BLOCK_STACK_NUM = 4;
     static constexpr uint32_t KV_BASE_BLOCK = 512;
     static constexpr uint32_t KV_SPLIT_SIZE = 128;
 
-    static_assert(std::is_same_v<LayoutC, layout::RowMajor>, "LayoutC only support RowMajor yet!");
-
     CATLASS_DEVICE
-    BlockMmad(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
+    BlockMmadTla(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
     {
         // Allocate L1 memory space
         l1ATensor = resource.l1Buf.template GetBufferByByte<ElementA>(l1BufAddrStart);
         for (uint32_t i = 0; i < STAGES; i++) {
             l1BTensor[i] =
-                resource.l1Buf.template GetBufferByByte<ElementB>(l1BufAddrStart + L1A_SIZE + L1B_SIZE * i);
+                resource.l1Buf.template GetBufferByByte<ElementB>(l1BufAddrStart + L1A_TILE_SIZE + L1B_TILE_SIZE * i);
             l0ATensor[i] = resource.l0ABuf.template GetBufferByByte<ElementA>(L0A_PINGPONG_BUF_SIZE * i);
             l0BTensor[i] = resource.l0BBuf.template GetBufferByByte<ElementB>(L0B_PINGPONG_BUF_SIZE * i);
         }
@@ -108,23 +139,8 @@ public:
 
     /// Destructor
     CATLASS_DEVICE
-    ~BlockMmad() {}
+    ~BlockMmadTla() {}
 
-    CATLASS_DEVICE
-    void loadQGM(AscendC::GlobalTensor<ElementA> gA, LayoutA layoutA, uint32_t rowNum, uint32_t &singleGroupHeads, uint32_t &qHeads){
-        uint32_t embed = layoutA.shape(1);
-        uint32_t rowNumRound = RoundUp<L1AAlignHelper::M_ALIGNED>(rowNum);
-        uint32_t tokenNumPerGroup = rowNum / singleGroupHeads;
-        auto layoutSingleANd = layoutA.GetTileLayout(MakeCoord(singleGroupHeads, embed));
-        LayoutAInL1 layoutAInL1 = LayoutAInL1::template MakeLayout<ElementA>(rowNum, embed);
-        copyGmToL1A(
-            l1ATensor, gA,
-            layoutAInL1, layoutSingleANd,
-            tokenNumPerGroup, qHeads * embed, tokenNumPerGroup, BLOCK_SIZE, rowNumRound);
-        AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID3);
-        AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID3);
-    }
-    
     CATLASS_DEVICE
     void getBlockShape(GemmCoord &actualShape, uint32_t &nowNIdx, uint32_t &kIdx,
                        uint32_t &nLoop, uint32_t &kLoop, uint32_t &kvSeqlen, uint32_t &embed, bool firstBlock, uint32_t maskTailS = 0)
@@ -159,17 +175,15 @@ public:
         }
     }
     
+    template <class TensorA, class TensorB>
     CATLASS_DEVICE
-    void operator()(AscendC::GlobalTensor<ElementA> gA,
-                    AscendC::GlobalTensor<ElementB> gB,
-                    AscendC::GlobalTensor<ElementC> gC,
-                    AscendC::GlobalTensor<int32_t> gBlockTable,
-                    LayoutA layoutA, LayoutB layoutB, GemmCoord actualOriShape,
+    void operator()(TensorA &tensorA, TensorB &tensorB, AscendC::GlobalTensor<ElementC> const &gC, 
+                    AscendC::GlobalTensor<int32_t> gBlockTable, GemmCoord actualOriShape,
                     uint32_t &nIdx, uint32_t &nLoop, uint32_t &blockSize, uint32_t kvSeqlen, uint32_t strideKV, uint32_t maskTailS, bool preloadFlag)
     {
         uint32_t rowNum = actualOriShape[0];
         uint32_t embed = actualOriShape[2];
-        uint32_t kLoop = CeilDiv<L1TileShape::K>(embed);
+        uint32_t kLoop = CeilDiv<L1_TILE_K>(embed);
         uint32_t nkBlockLoop = nLoop * kLoop;
         GemmCoord actualShape{rowNum, 0, 0};
         GemmCoord actualNextShape{rowNum, 0, 0};
@@ -199,8 +213,10 @@ public:
                 preStackTile = stackTile;
                 stackTile += actualShape[1];
                 LayoutC layOutSTemp(rowNum, stackTile, 512);
-                computeQK(gA, gB[gBOffset], gC[gCOffset], gB[gBNextOffset], layoutA, layoutB, layOutSTemp,
-                          actualShape, actualNextShape, blockStackIdx, nkBlockNextIdx, nkBlockLoop, firstItr, endItr, initMmad, firstQtr, endQItr, preloadFlag);
+                auto layoutS = tla::MakeLayout(MakeShape(rowNum, stackTile), MakeStride(Int<512>{}, Int<1>{}));
+                auto tensorCOffset = tla::MakeTensor(gC[gCOffset], layoutS, Arch::PositionGM{});
+                computeQK(tensorA, tensorB, tensorCOffset, gBOffset, gBNextOffset, 
+                          actualShape, actualNextShape, blockStackIdx, nkBlockNextIdx, nkBlockLoop, strideKV, firstItr, endItr, initMmad, firstQtr, endQItr, preloadFlag);
                 ++nkBlockNextIdx;
                 preloadFlag = false;
             }
@@ -208,49 +224,56 @@ public:
         }
     }
 
+    template <class TensorA, class TensorB, class TensorC>
     CATLASS_DEVICE void computeQK(
-        AscendC::GlobalTensor<ElementA> const &gA,
-        AscendC::GlobalTensor<ElementB> const &gB,
-        AscendC::GlobalTensor<ElementC> const &gC,
-        AscendC::GlobalTensor<ElementB> const &gmNextBlockB,
-        LayoutA layoutA, LayoutB layoutB, LayoutC layoutC,
+        TensorA &tensorA, TensorB &tensorB, TensorC &tensorC, uint32_t gBOffset, uint32_t gBNextOffset, 
         GemmCoord actualShape, GemmCoord actualNextShape, uint32_t nowIdx, uint32_t &nkblockIdx,
-        uint32_t &nkblockLoop, bool firstItr, bool endItr, bool initMmad, bool firstQItr, bool endQItr, bool preloadFlag)
+        uint32_t &nkblockLoop, uint32_t strideKV, bool firstItr, bool endItr, bool initMmad, bool firstQItr, bool endQItr, bool preloadFlag)
     {
+        using CopyGmToL1B = typename TileCopy_::template CopyGmToL1B<TensorB>;
+        using CopyL0CToGm = typename TileCopy_::template CopyL0CToGm<TensorC>;
+        CopyGmToL1B copyGmToL1B;
+        CopyL0CToGm copyL0CToGm;
+
         uint32_t mActual = actualShape.m();
         uint32_t kActual = actualShape.k();
         uint32_t nActual = actualShape.n();
         uint32_t mRound = RoundUp<L1AAlignHelper::M_ALIGNED>(mActual);
         uint32_t kRound = RoundUp<L1AAlignHelper::M_ALIGNED>(kActual);
         uint32_t nRound = RoundUp<L1AAlignHelper::M_ALIGNED>(nActual);
-        LayoutAInL1 layoutAInL1 = LayoutAInL1::template MakeLayout<ElementA>(mRound, kActual); // embed
-        LayoutAInL0 layoutAInL0 = LayoutAInL0::template MakeLayout<ElementA>(mRound, kActual);
-        LayoutBInL1 layoutBInL1 = LayoutBInL1::template MakeLayout<ElementB>(kActual, nActual);
-        LayoutBInL0 layoutBInL0 = LayoutBInL0::template MakeLayout<ElementB>(kActual, nRound);
+        LayoutAInL1 layoutAInL1 = tla::MakeLayout<ElementA, LayoutTagL1A>(mRound, kActual);
+        LayoutAInL0 layoutAInL0 = tla::MakeLayout<ElementA, LayoutTagL0A>(mRound, kActual);
+        LayoutBInL1 layoutBInL1 = tla::MakeLayout<ElementB, LayoutTagL1B>(kActual, nActual);
+        LayoutBInL0 layoutBInL0 = tla::MakeLayout<ElementB, LayoutTagL0B>(kActual, nRound);
         uint32_t locPingPongFlag = nkblockIdx % 2;
         uint32_t l1KvPingPongFlag = nkblockIdx % 2;
         uint32_t l0ABPingPongFlag = nkblockIdx % 2;
+        auto tensorL1A = tla::MakeTensor(l1ATensor, layoutAInL1, Arch::PositionL1{});
+        auto tensorL0A = tla::MakeTensor(l0ATensor[l0ABPingPongFlag], layoutAInL0, Arch::PositionL0A{});
+        auto tensorTileB = GetTile(tensorB, tla::MakeCoord(gBOffset / strideKV, gBOffset % strideKV), tla::MakeShape(kActual, nActual));
+        auto tensorL1A = tla::MakeTensor(l1BTensor[l1KvPingPongFlag], layoutBInL1, Arch::PositionL1{});
+        auto tensorL0A = tla::MakeTensor(l0BTensor[l0ABPingPongFlag], layoutBInL0, Arch::PositionL0B{});
         if (preloadFlag) {
-            auto layoutBTile = layoutB.GetTileLayout(MakeCoord(kActual, nActual));
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1KvPingPongFlag);
-            copyGmToL1B(l1BTensor[l1KvPingPongFlag], gB, layoutBInL1, layoutBTile);
+            copyGmToL1B(tensorL1B, tensorTileB);
             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1KvPingPongFlag);
         }
         if (nkblockIdx != nkblockLoop) {
             uint32_t nNextActual = actualNextShape.n();
             uint32_t kNextActual = actualNextShape.k();
-            LayoutBInL1 layoutBNextInL1 = LayoutBInL1::template MakeLayout<ElementB>(kNextActual, nNextActual);
-            auto layoutNextBTile = layoutB.GetTileLayout(MakeCoord(kNextActual, nNextActual));
+            auto tensorTileNextB = GetTile(tensorB, tla::MakeCoord(gBNextOffset % strideKV, gBNextOffset / strideKV), tla::MakeShape(kNextActual, nNextActual));
+            auto layoutNextBInL1 = tla::MakeLayout<ElementB, LayoutTagL1B>(kNextActual, nNextActual);
+            auto tensorL1NextB = tla::MakeTensor(l1BTensor[1 - l1KvPingPongFlag], layoutNextBInL1, Arch::PositionL1{});
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(1 - l1KvPingPongFlag);
-            copyGmToL1B(l1BTensor[1 - l1KvPingPongFlag], gmNextBlockB, layoutBNextInL1, layoutNextBTile);
+            copyGmToL1B(tensorL1BNext, tensorTileBNext);
             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(1 - l1KvPingPongFlag);
         }
         AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0ABPingPongFlag);
-        copyL1ToL0A(l0ATensor[l0ABPingPongFlag], l1ATensor, layoutAInL0, layoutAInL1);
+        copyL1ToL0A(tensorL0A, tensorL1A);
         
         AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(l1KvPingPongFlag);
         AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0ABPingPongFlag + 2);
-        copyL1ToL0B(l0BTensor[l0ABPingPongFlag], l1BTensor[l1KvPingPongFlag], layoutBInL0, layoutBInL1);
+        copyL1ToL0B(tensorL0B, tensorL1B);
         AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1KvPingPongFlag);
 
         AscendC::SetFlag<AscendC::HardEvent::MTE1_M>(l0ABPingPongFlag);
@@ -263,21 +286,24 @@ public:
         } else {
             unitFlag = 0b11;
         }
+        auto layoutCTileInL0 = tla::MakeLayoutL0C(mRound, nActual);
+        auto tensorL0CTile = tla::MakeTensor(l0CTensor[locPingPongFlag * mRound * 128], layoutCTileInL0, Arch::PositionL0C());
         tileMmad(
-            l0CTensor[locPingPongFlag * mRound * 128], l0ATensor[l0ABPingPongFlag], l0BTensor[l0ABPingPongFlag],
+            tensorL0CTile, tensorL0A, tensorL0B, 
             mRound, nActual, kActual, initMmad, unitFlag);
         // AscendC::PipeBarrier<PIPE_M>();
         AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0ABPingPongFlag);
         AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0ABPingPongFlag + 2);
-        auto layoutInL0C = LayoutCInL0::MakeLayoutInL0C(MakeCoord(mActual, nActual));
+        auto layoutCInL0 = tla::MakeLayoutL0C(mActual, nActual);
+        auto tensorL0C = tla::MakeTensor(l0CTensor[locPingPongFlag * mRound * 128], layoutCInL0, Arch::PositionL0C{});
         if (endItr) {
             if constexpr (!ENABLE_UNIT_FLAG_) {
                 AscendC::SetFlag<AscendC::HardEvent::M_FIX>(locPingPongFlag);
                 AscendC::WaitFlag<AscendC::HardEvent::M_FIX>(locPingPongFlag);
-                copyL0CToGm(gC, l0CTensor[locPingPongFlag * mRound * 128], layoutC, layoutInL0C);
+                copyL0CToGm(tensorC, tensorL0C);
                 AscendC::SetFlag<AscendC::HardEvent::FIX_M>(locPingPongFlag);
             } else {
-                copyL0CToGm(gC, l0CTensor[locPingPongFlag * mRound * 128], layoutC, layoutInL0C, unitFlag);
+                copyL0CToGm(tensorC, tensorL0C, unitFlag);
             }
         }
     }
@@ -291,11 +317,8 @@ protected:
     AscendC::LocalTensor<ElementAccumulator> l0CTensor;
 
     TileMmad tileMmad;
-    CopyGmToL1A copyGmToL1A;
-    CopyGmToL1B copyGmToL1B;
     CopyL1ToL0A copyL1ToL0A;
     CopyL1ToL0B copyL1ToL0B;
-    CopyL0CToGm copyL0CToGm;
 };
 
 ////////////////////////////////////////////////////////////////////
