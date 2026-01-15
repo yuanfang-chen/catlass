@@ -241,10 +241,10 @@ public:
         uint32_t mRound = RoundUp<L1AAlignHelper::M_ALIGNED>(mActual);
         uint32_t kRound = RoundUp<L1AAlignHelper::M_ALIGNED>(kActual);
         uint32_t nRound = RoundUp<L1AAlignHelper::M_ALIGNED>(nActual);
-        LayoutAInL1 layoutAInL1 = tla::MakeLayout<ElementA, LayoutTagL1A>(mRound, kActual);
-        LayoutAInL0 layoutAInL0 = tla::MakeLayout<ElementA, LayoutTagL0A>(mRound, kActual);
-        LayoutBInL1 layoutBInL1 = tla::MakeLayout<ElementB, LayoutTagL1B>(kActual, nActual);
-        LayoutBInL0 layoutBInL0 = tla::MakeLayout<ElementB, LayoutTagL0B>(kActual, nRound);
+        auto layoutAInL1 = tla::MakeLayout<ElementA, LayoutTagL1A>(mRound, kActual);
+        auto LayoutAInL0 layoutAInL0 = tla::MakeLayout<ElementA, LayoutTagL0A>(mRound, kActual);
+        auto LayoutBInL1 layoutBInL1 = tla::MakeLayout<ElementB, LayoutTagL1B>(kActual, nActual);
+        auto LayoutBInL0 layoutBInL0 = tla::MakeLayout<ElementB, LayoutTagL0B>(kActual, nRound);
         uint32_t locPingPongFlag = nkblockIdx % 2;
         uint32_t l1KvPingPongFlag = nkblockIdx % 2;
         uint32_t l0ABPingPongFlag = nkblockIdx % 2;
