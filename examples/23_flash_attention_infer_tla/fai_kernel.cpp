@@ -223,14 +223,15 @@ class FAInferKernelTla {
                                                        : CeilDiv(noMaskKvS, blockStackNum * pagedBlockSize);
             int32_t stackSeqCount = 0;
 
-            auto layoutQCube = tla::MakeLayout<ElementQ, LayoutQ>(rowNum, embed);
+            auto layoutQCube = tla::MakeLayout(MakeShape(qSBlockSize, qNBlockSize, embed), 
+                MakeStride((int64_t)qHeads * embed, (int64_t)embed, (int64_t)Int<1>{}));
             auto layoutKCube = tla::MakeLayout<ElementK, LayoutK>(strideKV, blockStackNum * pagedBlockSize);
             auto layoutVCube = tla::MakeLayout<ElementV, LayoutV>(blockStackNum * pagedBlockSize, strideKV);
             auto layoutOTmpCube = tla::MakeLayout<ElementOTmp, LayoutOTmp>(rowNum, embed);
             auto tensorQ = tla::MakeTensor(gQ[gmQOffset], layoutQCube, Arch::PositionGM{});
             auto tensorK = tla::MakeTensor(gK[gmKOffset], layoutKCube, Arch::PositionGM{});
             auto tensorV = tla::MakeTensor(gV[gmVOffset], layoutVCube, Arch::PositionGM{});
-            blockMmadQK.loadQGM(tensorQ, rowNum, qNBlockSize, qHeads);
+            blockMmadQK.loadQGM(tensorQ);
             for (uint32_t kvSIdx = 0; kvSIdx < kvSLoopNumNoMask; kvSIdx += blockStackNum) {
                 if (kvSIdx < kvSLoopNumNoMask) {
                     if (kvSIdx + blockStackNum > kvSLoopNumNoMask - 1) {
