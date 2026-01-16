@@ -360,10 +360,9 @@ public:
         if (curBlockIdx >= blockNum) {
             return;
         }
-        Arch::ResourceV2<ArchTag> resource;
         // Init
         Init(params);
-        blockMmadOp.Init(resource);
+        blockMmadOp.Init();
         BlockSchedulerOp bs(params.problemShape, curBlockIdx, blockNum, params.schedulerParams.aicoreNum);
 
         int64_t tileNum = bs.GetTileNum();

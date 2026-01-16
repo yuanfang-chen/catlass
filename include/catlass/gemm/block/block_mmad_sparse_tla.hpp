@@ -19,6 +19,7 @@
 #include "catlass/gemm/helper.hpp"
 #include "catlass/gemm/tile/tile_copy.hpp"
 #include "catlass/gemm/tile/tile_mmad.hpp"
+#include "catlass/gemm/tile/tbuf_pool_l0_default.hpp"
 #include "tla/layout.hpp"
 #include "tla/tensor.hpp"
 
@@ -137,10 +138,10 @@ public:
     * This function initializes the buffers and parameters required for matrix multiplication operations
     */
     CATLASS_DEVICE
-    void Init(Arch::ResourceV2<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
+    void Init()
     {
-        uint32_t l1AOffset = l1BufAddrStart;
-        uint32_t l1BOffset = l1BufAddrStart + L1A_TILE_SIZE * STAGES;
+        uint32_t l1AOffset = 0;
+        uint32_t l1BOffset = L1A_TILE_SIZE * STAGES;
         uint32_t l1BIdxOffset = l1BOffset + L1B_TILE_SIZE * STAGES;
         // Init buffers
         for (uint32_t i = 0; i < STAGES; i++) {
@@ -148,22 +149,16 @@ public:
             l1ATensorList[i] = resource.l1Buf[l1AOffset + L1A_TILE_SIZE * i].template ReinterpretCast<ElementA>();
             l1BTensorList[i] = resource.l1Buf[l1BOffset + L1B_TILE_SIZE * i].template ReinterpretCast<ElementB>();
             l1BIdxTensorList[i] = resource.l1Buf[l1BIdxOffset + L1B_IDX_TILE_SIZE * i].template ReinterpretCast<ElementSparseIndex>();
-            l0ATensorList[i] = resource.l0ABuf[L0A_PINGPONG_BUF_SIZE * i].template ReinterpretCast<ElementA>();
-            l0BTensorList[i] = resource.l0BBuf[L0B_PINGPONG_BUF_SIZE * i].template ReinterpretCast<ElementB>();
 
             // Assign event ID for each stages
             l1AEventList[i] = i;
             l1BEventList[i] = i + STAGES;
             l1BIdxEventList[i] = i + STAGES * 2;
-            l0AEventList[i] = i;
-            l0BEventList[i] = i + STAGES;
 
             // The event id that needs to be set before the loop
             AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[i]);
             AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[i]);
             AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1BIdxEventList[i]);
-            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[i]);
-            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[i]);
         }
         l0CTensor = resource.l0CBuf.template ReinterpretCast<ElementAccumulator>();
         AscendC::SetFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
@@ -277,14 +272,15 @@ public:
                             (kOuterIndex + 1 == kOuterIter) && (kInnerIndex + 1 == kInnerIter) ? tailBaseK : L0_K;
 
                         // -----------------Step2: L1 -> L0-----------------
-                        AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[l0AListId]);
+                        auto& bufferPool = tbufPoolL0_.Allocate();
 
                         auto aBaseHeight = TRANS_A ? baseK : mPartActual;
                         auto aBaseWidth = TRANS_A ? mPartActual : baseK;
                         auto aL0Row = TRANS_A ? kInnerIndex : mIndex;
                         auto aL0Col = TRANS_A ? mIndex : kInnerIndex;
                         auto l0ALayout = tla::MakeLayout<ElementA, layout::zZ>(aBaseHeight, aBaseWidth);
-                        auto l0ATensor = tla::MakeTensor(l0ATensorList[l0AListId], l0ALayout, Arch::PositionL0A{});
+                        l0A_ = bufferPool.template GetBuffer<AscendC::TPosition::A2, ElementA>();
+                        auto l0ATensor = tla::MakeTensor(l0A_, l0ALayout, Arch::PositionL0A{});
 
                         auto l1ATileTensor = tla::MakeTensor(l1ATensor.data(), l1ATensor.layout(),
                                                          tla::MakeCoord(aL0Row * (TRANS_A ? L0_K : 0),
@@ -299,17 +295,23 @@ public:
                         auto bL0Col = kInnerIndex;
                         auto l0BLayout = tla::MakeLayout<ElementB, layout::nZ>(
                                          bBaseHeight, bBaseWidth / DENSE_MATRIX_B_OFFSET);
-                        auto l0BTensor = tla::MakeTensor(l0BTensorList[l0BListId], l0BLayout, Arch::PositionL0B{});
+                        l0B_ = bufferPool.template GetBuffer<AscendC::TPosition::B2, ElementB>();
+                        auto l0BTensor = tla::MakeTensor(l0B_, l0BLayout, Arch::PositionL0B{});
                         auto l1BTileTensor = tla::MakeTensor(l1BTensor.data(), l1BTensor.layout(),
                                                          tla::MakeCoord(0, bL0Col * L0_K / DENSE_MATRIX_B_OFFSET),
                                                          Arch::PositionL1{});
 
                         copyL1ToL0B_(l0BTensor, l1BTileTensor, l1BIdxTensor);
 
-                        AscendC::SetFlag<AscendC::HardEvent::MTE1_M>(l0AEventList[l0AListId]);
-                        AscendC::WaitFlag<AscendC::HardEvent::MTE1_M>(l0AEventList[l0AListId]);
+                        bufferPool.EnQue();
+                        bufferPool.DeQue();
 
                         //  -----------------Step3: compute-----------------
+                        AscendC::LocalTensor<ElementA> l0ALocal;
+                        AscendC::LocalTensor<ElementB> l0BLocal;
+                        l0ALocal.SetAddr(l0A_.address_);
+                        l0BLocal.SetAddr(l0B_.address_);
+
                         AscendC::MmadParams mmadParams;
                         // GEMV is automatically enabled when setting M=1 in normal mode
                         mmadParams.m = (mPartActual == 1 ? ALIGN_NUM : mPartActual);
@@ -317,13 +319,11 @@ public:
                         mmadParams.n = nPartActual;
                         mmadParams.unitFlag = 0;
                         mmadParams.cmatrixInitVal = (kOuterIndex == 0) && (kInnerIndex == 0) ? true : false;
-                        MmadWithSparse(l0CTensor, l0ATensorList[l0AListId], l0BTensorList[l0BListId], mmadParams);
+                        MmadWithSparse(l0CTensor, l0ALocal, l0BLocal, mmadParams);
                         if ((mPartActual / ALIGN_NUM) * (nPartActual / ALIGN_NUM) < LIMIT_MNSIZE) {
                             AscendC::PipeBarrier<PIPE_M>();
                         }
-                        AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[l0AListId]);
-                        l0AListId = (l0AListId + 1 < STAGES) ? (l0AListId + 1) : 0;
-                        l0BListId = (l0BListId + 1 < STAGES) ? (l0BListId + 1) : 0;
+                        bufferPool.Free();
                     }
                     AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[l1ListIdNext]);
                     AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[l1ListIdNext]);
@@ -376,8 +376,6 @@ private:
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[i]);
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[i]);
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BIdxEventList[i]);
-            AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[i]);
-            AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[i]);
         }
         AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
     }
@@ -389,21 +387,19 @@ private:
     AscendC::LocalTensor<ElementA> l1ATensorList[STAGES];
     AscendC::LocalTensor<ElementB> l1BTensorList[STAGES];
     AscendC::LocalTensor<ElementSparseIndex> l1BIdxTensorList[STAGES];
-    AscendC::LocalTensor<ElementA> l0ATensorList[STAGES];
-    AscendC::LocalTensor<ElementB> l0BTensorList[STAGES];
     AscendC::LocalTensor<ElementAccumulator> l0CTensor;
+    AscendC::LocalTensor<ElementA> l0A_;
+    AscendC::LocalTensor<ElementB> l0B_;
+
+    Tile::TBufPoolL0<ArchTag> tbufPoolL0_;
 
     // Multi-stage event id list
     int32_t l1AEventList[STAGES];
     int32_t l1BEventList[STAGES];
     int32_t l1BIdxEventList[STAGES];
-    int32_t l0AEventList[STAGES];
-    int32_t l0BEventList[STAGES];
 
     // The id of current stage
     uint32_t l1ListId{0};
-    uint32_t l0AListId{0};
-    uint32_t l0BListId{0};
 };
 } // namespace Catlass::Gemm::Block
 
