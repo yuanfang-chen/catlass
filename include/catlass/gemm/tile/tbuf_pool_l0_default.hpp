@@ -23,17 +23,25 @@ namespace Catlass::Gemm::Tile {
  * 
  * This class provides methods for initializing, allocating, and managing L0 buffers
  */
+template<class ArchTag>
 class TBufPoolL0 {
 public:
     CATLASS_DEVICE
-    TBufPoolL0(){};
-    CATLASS_DEVICE
-    ~TBufPoolL0(){};
+    TBufPoolL0()
+    {
+        AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID0);
+        AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
+        AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID2);
+    }
 
-    static constexpr int64_t L1_SIZE = 512 * 1024;
-    static constexpr int64_t L0A_SIZE = 64 * 1024;
-    static constexpr int64_t L0B_SIZE = 64 * 1024;
-    static constexpr int64_t L0C_SIZE = 128 * 1024;
+    CATLASS_DEVICE
+    ~TBufPoolL0()
+    {
+        AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID0);
+        AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
+        AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID2);
+    }
+
     static constexpr int64_t DOUBLE_BUFFER_COUNT = 2;
 
     /**
@@ -44,8 +52,6 @@ public:
     void Init(bool isL0Db = true)
     {
         useL0PingPong_ = static_cast<uint16_t>(isL0Db);
-        GetTPipePtr()->InitBuffer(l0aBuf_, L0A_SIZE);
-        GetTPipePtr()->InitBuffer(l0bBuf_, L0B_SIZE);
     }
 
     /**
@@ -82,19 +88,17 @@ public:
     {
         AscendC::LocalTensor<T> tempTensor;
         if constexpr (Pos == AscendC::TPosition::A2) {
-            tempTensor = l0aBuf_.Get<T>();
+            tempTensor = l0aBuf_.template ReinterpretCast<T>();
             if (l0PingPongFlag_ != 0) {
-                tempTensor = tempTensor[L0A_SIZE / DOUBLE_BUFFER_COUNT / sizeof(T)];
+                tempTensor = tempTensor[ArchTag::L0A_SIZE / DOUBLE_BUFFER_COUNT / sizeof(T)];
             }
         } else {
-            tempTensor = l0bBuf_.Get<T>();
+            tempTensor = l0bBuf_.template ReinterpretCast<T>();
             if (l0PingPongFlag_ != 0) {
-                tempTensor = tempTensor[L0B_SIZE / DOUBLE_BUFFER_COUNT / sizeof(T)];
+                tempTensor = tempTensor[ArchTag::L0B_SIZE / DOUBLE_BUFFER_COUNT / sizeof(T)];
             }
         }
-        AscendC::LocalTensor<T> retTensor;
-        retTensor.SetAddr(tempTensor.address_);
-        return retTensor;
+        return tempTensor;
     }
 
     /**
@@ -145,8 +149,8 @@ public:
     }
 
 private:
-    AscendC::TBuf<AscendC::TPosition::A2> l0aBuf_;
-    AscendC::TBuf<AscendC::TPosition::B2> l0bBuf_;
+    AscendC::LocalTensor<uint8_t> l0aBuf_{AscendC::LocalTensor<uint8_t>(AscendC::TPosition::A2, 0 , ArchTag::L0A_SIZE)};
+    AscendC::LocalTensor<uint8_t> l0bBuf_{AscendC::LocalTensor<uint8_t>(AscendC::TPosition::B2, 0 , ArchTag::L0B_SIZE)};
     uint16_t l0PingPongFlag_{0};
     uint16_t useL0PingPong_{1};
 };
