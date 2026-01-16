@@ -49,7 +49,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     AscendC::SetSyncBaseAddr(fftsAddr);
     Catlass::Arch::Resource<ArchTag> resource;
 
-    /*
+     /*
     * Load tiling parameters from global memory (tilingData) to local array tilingParams
     * 
     * tilingData memory layout corresponds to tilingParams as follows:
@@ -67,10 +67,13 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     * | 40-41  | 2    | k1               | uint16_t  | l1 kTile(16-bit to save space)                    |
     * | 42-42  | 1    | swizzleOffset    | uint8_t   | swizzle offset                                    |
     * | 43-43  | 1    | swizzleDirection | uint8_t   | swizzle direction                                 |
-    * | 44-45  | 2    | m1Factor         | uint16_t  | (m1*m1Factor, n1*n1Factor) is for C block swizzle |
-    * | 46-47  | 2    | n1Factor         | uint16_t  | (m1*m1Factor, n1*n1Factor) is for C block swizzle |
-    * | 44-47  | 4    | (reserved)       | -         | unused                                            |
-    * ---------------------------------------------------------------------------------------------------
+    * | 44-45  | 2    | splitkFactor     | uint16_t  | splitk factor                                     |
+    * | 46-47  | 2    | m0               | uint16_t  | l0 mTile(16-bit to save space)                    |
+    * | 48-49  | 2    | n0               | uint16_t  | l0 nTile(16-bit to save space)                    |
+    * | 50-51  | 2    | k0               | uint16_t  | l0 kTile(16-bit to save space)                    |
+    * | 52-53  | 2    | m1Factor         | uint16_t  | (m1*m1Factor, n1*n1Factor) is for C block swizzle |
+    * | 54-55  | 2    | n1Factor         | uint16_t  | (m1*m1Factor, n1*n1Factor) is for C block swizzle |
+    * ----------------------------------------------------------------------------------------------------
     */
 
     // This kernel only needs to read TILING_PARAMS_BYTES bytes of data.
@@ -216,6 +219,7 @@ size_t LocalPaddingCPaddingCommonMatmulKernelGetWorkspaceSize(TilingParams &tili
 
     if constexpr (paddingTagC == PaddingTag::PADDING_ND) {
         size_t minWorkspaceSize = 2 * 1024 * 1024; // 2M
+        // 4 buffers per core
         sizeWC = static_cast<size_t>(m1) * n1 * m1Factor * n1Factor * tilingParams.blockDim * sizeof(ElementC) * 4;
         sizeWC = (sizeWC < minWorkspaceSize) ? minWorkspaceSize : sizeWC;
     }

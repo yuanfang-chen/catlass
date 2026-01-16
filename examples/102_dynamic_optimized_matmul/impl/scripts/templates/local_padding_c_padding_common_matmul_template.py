@@ -18,7 +18,7 @@ from utils.config import Config
 class LocalPaddingCPaddingCommonMatmulTemplate:
 
     TEMPLATE = """
-#include "kernel/local_padding_c_padding_commmon_matmul_kernel.h"
+#include "kernel/local_padding_c_padding_common_matmul_kernel.h"
 void {launch_kernel_func_name}(aclrtStream& stream, uint64_t fftsAddr,
     uint8_t* dA, uint8_t* dB, uint8_t* dC, uint8_t* dW, uint8_t* dTilingParams, TilingParams& tilingParams)
 {{
