@@ -265,11 +265,8 @@ foreach(EXAMPLE
 )
 ```
 
-<<<<<<< doc_edit
 参考如下命令完成算子编译。进入算子产物目录后，执行测试，如出现`Compare success`，表明精度比对成功。
-=======
-编译过程详情参考[算子编译](./quickstart.md#算子编译)。进入算子产物目录后，执行测试，如出现`Compare success`，表明精度比对成功。
->>>>>>> master
+
 ```bash
 bash scripts/build.sh basic_matmul
 cd output/bin
