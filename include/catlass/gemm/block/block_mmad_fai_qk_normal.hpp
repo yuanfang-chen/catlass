@@ -142,32 +142,15 @@ public:
 
     template <class TensorA>
     CATLASS_DEVICE
-    void loadQGM(TensorA &tensorA, uint32_t rowNum, uint32_t &singleGroupHeads, uint32_t &qHeads){
-        using CopyGmToL1A = typename TileCopy_::template CopyGmToL1A<TensorA>;
+    void loadQGM(TensorA &tensorA){
+        using CopyGmToL1A = Gemm::Tile::TileCopyFAQTla<ArchTag, TensorA, typename TileCopy::TensorL1A>;
         CopyGmToL1A copyGmToL1A;
 
-        uint32_t embed = tla::get<1>(tensorA.shape());
-        uint32_t rowNumRound = RoundUp<L1AAlignHelper::M_ALIGNED>(rowNum);
-        uint32_t tokenNumPerGroup = rowNum / singleGroupHeads;
+        uint32_t rowNum = tla::get<0>(tensorA.shape()) * tla::get<1>(tensorA.shape());
+        uint32_t embed = tla::get<2>(tensorA.shape());
         auto L1A_LAYOUT = tla::MakeLayout<ElementA, LayoutTagL1A>(rowNum, embed);
-        auto tensorTileGA = GetTile(tensorA, tla::MakeCoord(0, 0), tla::MakeShape(singleGroupHeads, embed));
         auto tensorL1A = tla::MakeTensor(l1ATensor, L1A_LAYOUT, Arch::PositionL1{});
-        copyGmToL1A(tensorL1A, 
-            tensorTileGA,
-            tokenNumPerGroup, 
-            qHeads * embed, 
-            tokenNumPerGroup, 
-            BLOCK_SIZE, 
-            rowNumRound);
-        // AscendC::Nd2NzParams intriParams;
-        // intriParams.nValue = singleGroupHeads;
-        // intriParams.dValue = embed;
-        // intriParams.srcDValue = embed;
-        // intriParams.dstNzNStride = tokenNumPerGroup;
-        // intriParams.dstNzC0Stride = rowNumRound;
-        // intriParams.ndNum = tokenNumPerGroup;
-        // intriParams.dstNzMatrixStride = 16;
-        // AscendC::DataCopy(l1ATensor, gA, intriParams);
+        copyGmToL1A(tensorL1A, tensorA);
         AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID3);
         AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(EVENT_ID3);
     }
