@@ -38,6 +38,21 @@ public:
     }
 };
 
+template<class ArchTag>
+struct ResourceV2 {
+public:
+    AscendC::LocalTensor<uint8_t> l1Buf{AscendC::LocalTensor<uint8_t>(AscendC::TPosition::A1, 0 , ArchTag::L1_SIZE)};
+    AscendC::LocalTensor<uint8_t> l0ABuf{AscendC::LocalTensor<uint8_t>(AscendC::TPosition::A2, 0 , ArchTag::L0A_SIZE)};
+    AscendC::LocalTensor<uint8_t> l0BBuf{AscendC::LocalTensor<uint8_t>(AscendC::TPosition::B2, 0 , ArchTag::L0B_SIZE)};
+    AscendC::LocalTensor<uint8_t> btBuf{AscendC::LocalTensor<uint8_t>(AscendC::TPosition::C2, 0 , ArchTag::BIAS_SIZE)};
+    AscendC::LocalTensor<uint8_t> l0CBuf{AscendC::LocalTensor<uint8_t>(AscendC::TPosition::CO1, 0 , ArchTag::L0C_SIZE)};
+    AscendC::LocalTensor<uint8_t> ubBuf{AscendC::LocalTensor<uint8_t>(AscendC::TPosition::VECCALC, 0 , ArchTag::UB_SIZE)};
+    AscendC::LocalTensor<uint8_t> fpBuf{AscendC::LocalTensor<uint8_t>(AscendC::TPosition::C2PIPE2GM, 0 , ArchTag::FIXBUF_SIZE)};
+
+    CATLASS_DEVICE
+    ResourceV2(){}
+};
+
 } // namespace Catlass::Arch
 
 #endif // INCLUDE_CATLASS_ARCH_RESOURCE_HPP
