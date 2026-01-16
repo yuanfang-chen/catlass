@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_KERNEL_DYNAMIC_LOCAL_PADDING_C_MATMUL_HPP
-#define CATLASS_GEMM_KERNEL_DYNAMIC_LOCAL_PADDING_C_MATMUL_HPP
+#ifndef CATLASS_GEMM_KERNEL_DYNAMIC_LOCAL_PADDING_C_PADDING_COMMON_MATMUL_HPP
+#define CATLASS_GEMM_KERNEL_DYNAMIC_LOCAL_PADDING_C_PADDING_COMMON_MATMUL_HPP
 
 #include "catlass/arch/cross_core_sync.hpp"
 #include "catlass/arch/resource.hpp"
@@ -28,7 +28,7 @@ template <
     class BlockEpilogue_,
     class BlockScheduler_,
     class RemovePaddingC_>
-class DynamicLocalPaddingCMatmul {
+class DynamicLocalPaddingCPaddingCommonMatmul {
 public:
     using PrologueA = PrologueA_;
     using PrologueB = PrologueB_;
@@ -122,7 +122,7 @@ public:
 
     // Methods
     CATLASS_DEVICE
-    DynamicLocalPaddingCMatmul()
+    DynamicLocalPaddingCPaddingCommonMatmul()
     {
     }
 
@@ -415,4 +415,4 @@ private:
 
 } // namespace Catlass::Gemm::Kernel
 
-#endif // CATLASS_GEMM_KERNEL_DYNAMIC_LOCAL_PADDING_C_MATMUL_HPP
+#endif // CATLASS_GEMM_KERNEL_DYNAMIC_LOCAL_PADDING_C_PADDING_COMMON_MATMUL_HPP

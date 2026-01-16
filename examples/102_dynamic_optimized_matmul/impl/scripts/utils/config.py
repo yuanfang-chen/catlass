@@ -37,7 +37,7 @@ class Config:
         "PaddingSingleCoreSplitkKLoopOuterMatmulKernel": 7,
         "PaddingSingleCoreSplitkKLoopMiddleMatmulKernel": 8,
         "AivMatmulKernel": 9,
-        "LocalPaddingCMatmulKernel": 10,
+        "LocalPaddingCPaddingCommonMatmulKernel": 10,
     }
 
     DTYPE_MAP = {"half": 0, "float": 1}
