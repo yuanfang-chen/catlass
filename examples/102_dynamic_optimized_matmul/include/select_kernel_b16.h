@@ -292,7 +292,7 @@ bool SmallMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
     return false;
 }
 
-bool LocalPaddingCMatmulB16Handler(TilingParams &params, PlatformInfo &platformInfo)
+bool LocalPaddingCPaddingCommonMatmulB16Handler(TilingParams &params, PlatformInfo &platformInfo)
 {
     uint8_t kernelSerial = 10;
     uint32_t m = params.m;
@@ -549,7 +549,7 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
         SmallMatmulB16Handler,
         PaddingMultiCoreSplitkMatmulB16Handler,
         PaddingStreamkMatmulB16Handler,
-        LocalPaddingCMatmulB16Handler,
+        LocalPaddingCPaddingCommonMatmulB16Handler,
         PaddingCommonMatmulB16Handler,
         CommonMatmulB16Handler
     };
