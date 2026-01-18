@@ -134,7 +134,6 @@ static void Run(const Options &options) {
     uint64_t blockTableSize = static_cast<uint64_t>(
         batch * ((maxKvSeqlen + blockSize - 1) / blockSize) * sizeof(int32_t)
     );
-    // ?????
     uint32_t tilingSize = sizeof(FATilingData);
 
     // Allocate matrices in host and device memory.
@@ -172,7 +171,7 @@ static void Run(const Options &options) {
     ReadFile(dataPath + "/v.bin", vHost, kvSize);
     ACL_CHECK(aclrtMemcpy(vDevice, kvSize, vHost, kvSize, ACL_MEMCPY_HOST_TO_DEVICE));
 
-    // Allocate matrices in host and device memory and load Matrix v.
+    // Allocate matrices in host and device memory and load Matrix mask.
     uint8_t *maskHost;
     uint8_t *maskDevice;
     if (maskType == 1) {
@@ -234,8 +233,6 @@ static void Run(const Options &options) {
     FAInferTiling::GetFATilingParam(faInfo, blockDim, faTilingData);
 
     tilingHost = reinterpret_cast<void *>(&faTilingData);
-
-    uint32_t tilingKey = 0;
 
     ACL_CHECK(aclrtMemcpy(tilingDevice, tilingSize, tilingHost, tilingSize, ACL_MEMCPY_HOST_TO_DEVICE));
 

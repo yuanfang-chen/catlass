@@ -119,7 +119,7 @@ class TestFlashAttentionInfer():
             dm = gm - hm
         gm = hm
         sim_sub = sim - hm
-        sim_sub = np.exp(sim_sub.astype(np.float32)) # as type sim_sub.astype(np.float16)
+        sim_sub = np.exp(sim_sub.astype(np.float32))
         row_sum = np.sum(sim_sub, axis=-1, keepdims=True)
         return sim_sub, row_sum, dm, gm
 
@@ -319,7 +319,6 @@ class TestFlashAttentionInfer():
                 out = out_normal.reshape(-1, num_heads, head_size_vo)
             else:
                 out = out_low_prec.reshape(-1, num_heads, head_size_vo)
-            out = out.reshape(-1, num_heads, head_size_vo)
             out_high = out_high.reshape(-1, num_heads, head_size_vo)
 
             if attention_inputs.shape_param.layout_dtype == 1:
@@ -484,7 +483,6 @@ if __name__ == "__main__":
     kv_dtype = int(sys.argv[10])
     layout_dtype = 1
     inner_prec = 0
-    lse_flag = 0
     q_seqlen_list, kv_seqlen_list = gen_seqlen(q_seqlen, kv_seqlen, is_varied_len, batch)
     
     max_kv_seqlen = max(kv_seqlen_list)
