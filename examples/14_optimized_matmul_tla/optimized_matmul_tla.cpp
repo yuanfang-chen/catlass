@@ -46,7 +46,7 @@ auto GetPaddingLayout(Layout layout, uint32_t blockRows, uint32_t blockCols) {
             ),
             MakeStride(Int<1>{}, static_cast<int64_t>(blockRows) * blockCols)
         );
-        return MakeLayout(shape, stride);
+        return MakeLayout(shape, stride, MakeShape(layout.shape(0), layout.shape(1)));
     } else {
         auto shape = MakeShape(
             MakeShape(blockRows, CeilDiv(layout.shape(0), blockRows)),
@@ -58,7 +58,7 @@ auto GetPaddingLayout(Layout layout, uint32_t blockRows, uint32_t blockCols) {
                 static_cast<int64_t>(blockRows), RoundUp(layout.shape(0), blockRows) * static_cast<int64_t>(blockCols)
             )
         );
-        return MakeLayout(shape, stride);
+        return MakeLayout(shape, stride, MakeShape(layout.shape(0), layout.shape(1)));
     }
 }
 
