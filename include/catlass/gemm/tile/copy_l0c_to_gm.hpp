@@ -524,8 +524,9 @@ struct CopyL0CToGmTla<Catlass::Arch::AtlasA2,
         AscendC::FixpipeParamsV220 intriParams;
 
         // Fixpipe layout information
-        intriParams.nSize = tla::get<1>(dstTensor.shape());
-        intriParams.mSize = tla::get<0>(dstTensor.shape());
+        intriParams.nSize = tla::get<1>(dstTensor.origin_shape());
+        intriParams.mSize = tla::get<0>(dstTensor.origin_shape());
+        
         intriParams.srcStride = tla::get<1, 1>(srcTensor.stride()) / tla::get<0, 0>(srcTensor.stride());
         intriParams.dstStride = tla::get<0>(dstTensor.stride());
 

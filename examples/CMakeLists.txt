@@ -110,6 +110,7 @@ foreach(EXAMPLE
     11_grouped_matmul_slice_k_per_token_dequant
     12_quant_matmul
     13_basic_matmul_tla
+    13_basic_matmul_tla_new
     14_optimized_matmul_tla
     15_gemm
     16_group_gemm
