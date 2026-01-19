@@ -94,12 +94,23 @@ void FreeMem(uint8_t *host, uint8_t *device)
     ACL_CHECK(aclrtFree(device));
 }
 
+void ScaleFromFloatToUint64(uint64_t *ptrUint64, float *ptrFloat, size_t len)
+{
+    std::vector<uint64_t> hostTmp(len);
+    for (size_t i = 0; i < len; i++) {
+        hostTmp[i] = *(reinterpret_cast<uint32_t *>(ptrFloat + i));
+    }
+    size_t size = len * sizeof(uint64_t);
+    ACL_CHECK(aclrtMemcpy(ptrUint64, size, hostTmp.data(), size, ACL_MEMCPY_HOST_TO_DEVICE));
+}
+
 
 float scale = 1.0f;
 
 template<class ElementA, class ElementB, class ElementC>
 void StubInput(uint32_t m, uint32_t n1, uint32_t n, uint32_t k, 
-                ElementA *hostA, ElementB *hostB, ElementC *hostC)
+                ElementA *hostA, ElementB *hostB, ElementC *hostC, 
+                float *hostPerChannelScale0)
 {
     for (uint32_t mIdx = 0; mIdx < m; mIdx++) {
         for (uint32_t kIdx = 0; kIdx < k; kIdx++) {
@@ -150,7 +161,22 @@ void StubInput(uint32_t m, uint32_t n1, uint32_t n, uint32_t k,
             printf("%-6.2f, ", static_cast<float>(hostC[loc]));
         }
         printf("\n");
-    }     
+    }
+
+    for (uint32_t nIdx = 0; nIdx < n; nIdx++) {
+        uint32_t loc = nIdx;
+        fp16_t value = (float)(nIdx % 4 + 1) / scale;
+        hostPerChannelScale0[loc] = 0.25f;
+    }
+
+    {
+        printf("scale0 per channel \n");
+         for (uint32_t nIdx = 0; nIdx < n; nIdx++) {
+            uint32_t loc = nIdx;
+            printf("%-6.2f, ", static_cast<float>(hostPerChannelScale0[loc]));
+        }
+        printf("\n");
+    }
 }
 
 
@@ -173,19 +199,21 @@ void Run(const Options &options)
     uint32_t n = options.n;
     uint32_t k = options.k;
 
-    // float perTensorScale0 = 0.25f;
-    // float perTensorScale1 = 0.5f;
-    // using ElementA = int8_t;
-    // using ElementB = int8_t;
-    // using ElementC = int8_t;
-    // using ElementO = int8_t;
+    static constexpr bool ENABLE_PER_CHANNEL_SCALE_ = true;
 
-    float perTensorScale0 = 1.0f;
-    float perTensorScale1 = 1.0f;
-    using ElementA = half;
-    using ElementB = half;
-    using ElementC = half;
-    using ElementO = half;
+    float perTensorScale0 = 0.25f;
+    float perTensorScale1 = 0.5f;
+    using ElementA = int8_t;
+    using ElementB = int8_t;
+    using ElementC = int8_t;
+    using ElementO = int8_t;
+
+    // float perTensorScale0 = 1.0f;
+    // float perTensorScale1 = 1.0f;
+    // using ElementA = half;
+    // using ElementB = half;
+    // using ElementC = half;
+    // using ElementO = half;
 
     using ElementAHost = HostType_t<ElementA>;
     using ElementBHost = HostType_t<ElementB>;
@@ -209,11 +237,19 @@ void Run(const Options &options)
     size_t sizeB = lenB * sizeof(ElementB);
     size_t sizeC = lenC * sizeof(ElementC);
 
+    using ElementScale0PerChannel = uint64_t;
+    using ElementScale0Host = float;
+    using LayoutScale0PerChannel = layout::VectorLayout;
+    LayoutScale0PerChannel layoutScale0PerChannel(n);
+    size_t lenScale0PerChannel = n;
+    size_t sizeScale0PerChannel = lenScale0PerChannel * sizeof(ElementScale0PerChannel);
+
     std::vector<ElementAHost> hostA(lenA);
     std::vector<ElementBHost> hostB(lenB);
     std::vector<ElementCHost> hostC(lenC);
+    std::vector<ElementScale0Host> hostScale0PerChannel(lenScale0PerChannel);
 
-    StubInput(m, n1, n, k, hostA.data(), hostB.data(), hostC.data());
+    StubInput(m, n1, n, k, hostA.data(), hostB.data(), hostC.data(), hostScale0PerChannel.data());
 
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -226,6 +262,10 @@ void Run(const Options &options)
     uint8_t *deviceC{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceC), sizeC, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceC, sizeC, hostC.data(), sizeC, ACL_MEMCPY_HOST_TO_DEVICE));
+
+    uint8_t *deviceScale0PerChannel{nullptr};
+    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceScale0PerChannel), sizeScale0PerChannel, ACL_MEM_MALLOC_HUGE_FIRST));
+    ScaleFromFloatToUint64((uint64_t *)deviceScale0PerChannel, (float *)hostScale0PerChannel.data(), lenScale0PerChannel);
 
     size_t sizeWorkspace{1024 * 1024 * 4};
     uint8_t *deviceWorkspace{nullptr};
@@ -263,12 +303,13 @@ void Run(const Options &options)
     uint8_t *deviceDump(nullptr);
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void**>(&deviceDump), ALL_DUMPSIZE, ACL_MEM_MALLOC_HUGE_FIRST));
 #endif
-    SuccessiveMatmul<ElementA, ElementB, ElementC, ElementO><<<blockDim, nullptr, stream>>>(fftsAddr,
+    SuccessiveMatmul<ElementA, ElementB, ElementC, ElementO, ENABLE_PER_CHANNEL_SCALE_><<<blockDim, nullptr, stream>>>(fftsAddr,
         deviceA,
         deviceB,
         deviceC,
         perTensorScale0,
         perTensorScale1,
+        deviceScale0PerChannel,
         deviceO,
         deviceTiling,
         deviceWorkspace
@@ -294,12 +335,21 @@ void Run(const Options &options)
     printf("layoutTmp len = %ld \n", layoutTmp.Capacity());
     std::vector<ElementTmpHost> hostTmp(layoutTmp.Capacity());
 
-    golden::ComputeMatmul(
-        options.problemShape1,
-        hostA, layoutA,
-        hostB, layoutB,
-        perTensorScale0,
-        hostTmp, layoutTmp);
+    if constexpr (ENABLE_PER_CHANNEL_SCALE_) {
+        golden::ComputeMatmul(
+            options.problemShape1,
+            hostA, layoutA,
+            hostB, layoutB,
+            hostScale0PerChannel,
+            hostTmp, layoutTmp);
+    } else {
+        golden::ComputeMatmul(
+            options.problemShape1,
+            hostA, layoutA,
+            hostB, layoutB,
+            perTensorScale0,
+            hostTmp, layoutTmp);
+    }
 
     using LayoutOGolden = layout::RowMajor;
     LayoutOGolden layoutO2 = LayoutOGolden::MakeLayout<int8_t>(m, n1);

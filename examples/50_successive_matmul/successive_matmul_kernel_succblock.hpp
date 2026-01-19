@@ -23,65 +23,18 @@
 #include "tla/layout.hpp"
 #include "tla/tensor.hpp"
 #include "catlass/gemm/tile/copy_l0c_to_l1.hpp"
-// #include "successive_matmul_kernel_succblock_half.hpp"
+#include "successive_matmul_kernel_succblock_comm.hpp"
 
 using namespace Catlass;
 
-namespace Catlass::Gemm {
-// Block Mmad Policies
-template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false, bool IsBc = false>
-struct MmadAtlasA2SuccMatmul : public MmadAtlasA2 {
-    static constexpr uint32_t STAGES = 2;
-    static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
-    static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
-    static constexpr bool IsBc_ = IsBc;
-};
-}  // namespace Catlass::Gemm
-
-
 
 namespace Catlass::Gemm::Block {
-
-template <
-    class DispatchPolicy,
-    class AType,
-    class BType,
-    class CType,
-    class BiasType,
-    class OType
->
-struct BlockSuccMmad {
-    static_assert(DEPENDENT_FALSE<DispatchPolicy>, "BlockSuccMmad is not implemented for this DispatchPolicy");
-};
-
-}
-
-namespace Catlass::Gemm::Block {
-
-template<class ElementMm0OutInL0C, class ElementC>
-struct Mm0OutElementDeduction {
-    static_assert(DEPENDENT_FALSE<ElementMm0OutInL0C>, "Unsupported mm0 out element deduction, can not find the specialization.");
-};
-
-template<>
-struct Mm0OutElementDeduction<int32_t, int8_t> {
-    using ElementMm0Out = int8_t;
-};
-
-template<>
-struct Mm0OutElementDeduction<float, half> {
-    using ElementMm0Out = half;
-};
-
-template<>
-struct Mm0OutElementDeduction<float, bfloat16_t> {
-    using ElementMm0Out = bfloat16_t;
-};
-
 
 template <
     bool PAGED_CACHE_FLAG_,
     bool ENABLE_UNIT_FLAG_,
+    bool IsBc_,
+    bool ENABLE_PER_CHANNEL_SCALE_,
     class ElementA_,
     class LayoutA_,
     class ElementB_,
@@ -93,7 +46,7 @@ template <
     class ElementO_,
     class LayoutO_>
 struct BlockSuccMmad<
-    MmadAtlasA2SuccMatmul<PAGED_CACHE_FLAG_, ENABLE_UNIT_FLAG_>,
+    MmadAtlasA2SuccMatmul<PAGED_CACHE_FLAG_, ENABLE_UNIT_FLAG_, IsBc_, ENABLE_PER_CHANNEL_SCALE_>,
     Gemm::GemmType<ElementA_, LayoutA_, AscendC::TPosition::GM>,
     Gemm::GemmType<ElementB_, LayoutB_, AscendC::TPosition::GM>,
     Gemm::GemmType<ElementC_, LayoutC_, AscendC::TPosition::GM>,
@@ -102,10 +55,8 @@ struct BlockSuccMmad<
 public:
     // Type Aliases
     using DispatchPolicy = MmadAtlasA2SuccMatmul<PAGED_CACHE_FLAG_, ENABLE_UNIT_FLAG_>;
-    using ArchTag = typename DispatchPolicy::ArchTag;
 
-    using Mm0_L1TileShape = GemmShape<128, 128, 128>;
-    using Mm0_L0TileShape = GemmShape<128, 128, 128>;
+    using ArchTag = typename DispatchPolicy::ArchTag;
 
     using ElementA = ElementA_;
     using LayoutA = LayoutA_;
@@ -173,24 +124,36 @@ public:
     using CopyBFromL1ToL0B = Gemm::Tile::CopyL1ToL0B<ArchTag, TypeBInL1B, TypeBInL0B>;
     using CopyCFromGmToL1B = Gemm::Tile::CopyGmToL1<ArchTag, CType, TypeCInL1B>;
     using CopyCFromL1ToL0B = Gemm::Tile::CopyL1ToL0B<ArchTag, TypeCInL1B, TypeCInL0B>;
-    using CopyMm0OutFromL0CToL1A = Gemm::Tile::CopyL0CToL1<ArchTag, TypeMm0OutInL0C, TypeMm0OutInL1A, Gemm::Tile::ScaleGranularity::PER_TENSOR>;
+
+    using CopyMm0OutFromL0CToL1A = std::conditional_t<
+        ENABLE_PER_CHANNEL_SCALE_,
+        Gemm::Tile::CopyL0CToL1<ArchTag, TypeMm0OutInL0C, TypeMm0OutInL1A, Gemm::Tile::ScaleGranularity::PER_CHANNEL>,
+        Gemm::Tile::CopyL0CToL1<ArchTag, TypeMm0OutInL0C, TypeMm0OutInL1A, Gemm::Tile::ScaleGranularity::PER_TENSOR>>;
+
     using CopyMm0OutFromL1ToL0A = Gemm::Tile::CopyL1ToL0A<ArchTag, TypeMm0OutInL1A, TypeMm0OutInL0A>;
     using CopyMm1OutFromL0CToGm = Gemm::Tile::CopyL0CToGm<ArchTag, ElementMm1OutInL0C, OType, Gemm::Tile::ScaleGranularity::PER_TENSOR>;
+    
     using TileMmad0 = Gemm::Tile::TileMmad<typename DispatchPolicy::ArchTag, TypeAInL0A, TypeBInL0B, BiasType>;
     using TileMmad1 = Gemm::Tile::TileMmad<typename DispatchPolicy::ArchTag, TypeMm0OutInL0A, TypeCInL0B, BiasType>;
 
+    using ElementScale = uint64_t;
+    using LayoutScalePerChannel = layout::VectorLayout;
+    using LayoutScalePerChannelInL1 = layout::VectorLayout;
+    using LayoutScalePerChannelInFp = layout::VectorLayout;
+    using CopyPerChannelScaleFromGmToL1 = Gemm::Tile::CopyGmToL1<ArchTag, Gemm::GemmType<ElementScale, layout::VectorLayout, AscendC::TPosition::GM>, Gemm::GemmType<ElementScale, layout::VectorLayout, AscendC::TPosition::A1>>;
+    using CopyPerChannelScaleFromL1ToFp = Gemm::Tile::CopyL1ToFP<ArchTag, Gemm::GemmType<ElementScale, layout::VectorLayout, AscendC::TPosition::A1>, Gemm::GemmType<ElementScale, layout::VectorLayout, AscendC::TPosition::C2PIPE2GM>>;
+    
     static_assert(std::is_same_v<LayoutO, layout::RowMajor>, "LayoutO only support RowMajor yet!");
 
     CATLASS_DEVICE
-    BlockSuccMmad(Arch::Resource<ArchTag> &resource, float mm0OutScale = 1.0f, float oScale = 1.0f, uint32_t l1BufAddrStart = 0) :
-        copyMm0OutFromL0CToL1A(typename CopyMm0OutFromL0CToL1A::Params(mm0OutScale)),
-        copyMm1OutFromL0CToGm(typename CopyMm1OutFromL0CToGm::Params(oScale))
+    BlockSuccMmad(Arch::Resource<ArchTag> &resource, float mm0OutScale = 1.0f, float oScale = 1.0f, uint32_t l1BufAddrStart = 0) 
     {
         // Allocate L1 memory space
         tensorAInL1A = resource.l1Buf.template GetBufferByByte<ElementA>(l1BufAddrStart);
         tensorBInL1B = resource.l1Buf.template GetBufferByByte<ElementB>(l1BufAddrStart + 64 * 1024);
         tensorCInL1B = resource.l1Buf.template GetBufferByByte<ElementC>(l1BufAddrStart + 64 * 1024 * 2);
         tensorMm0OutInL1A = resource.l1Buf.template GetBufferByByte<ElementMm0OutInL1A>(l1BufAddrStart + 64 * 1024 * 3);
+        tensorScale0PerChannelInL1 = resource.l1Buf.template GetBufferByByte<ElementScale>(l1BufAddrStart + 64 * 1024 * 4);
 
         tensorAInL0A = resource.l0ABuf.template GetBufferByByte<ElementA>(0);
         tensorMm0OutInL0A = resource.l0ABuf.template GetBufferByByte<ElementMm0OutInL0A>(0);
@@ -200,6 +163,8 @@ public:
 
         tensorMm0OutInL0C = resource.l0CBuf.template GetBufferByByte<ElementMm0OutInL0C>(0);
         tensorMm1OutInL0C = resource.l0CBuf.template GetBufferByByte<ElementMm1OutInL0C>(0);
+
+        tensorScale0PerChannelInFp = resource.fpBuf.template GetBufferByByte<ElementScale>(0);
     }
 
     CATLASS_DEVICE
@@ -210,7 +175,11 @@ public:
                     AscendC::GlobalTensor<ElementB> gmB,
                     AscendC::GlobalTensor<ElementC> gmC,
                     AscendC::GlobalTensor<ElementC> gmO,
+                    float mm0OutScale,
+                    float oScale,
+                    AscendC::GlobalTensor<ElementScale> gmPerChannelScale0,
                     LayoutA layoutA, LayoutB layoutB, LayoutC layoutC, LayoutO layoutO, 
+                    LayoutScalePerChannel layoutScale0PerChannel,
                     uint32_t mActual, uint32_t n1Actual, uint32_t nActual, uint32_t kActual)
     {
 #if defined(ENABLE_ASCENDC_DUMP)
@@ -274,13 +243,43 @@ public:
         AscendC::SetFlag<AscendC::HardEvent::M_FIX>(0);             // notify fix: Mm0OutInL0C BufferId = 0
         AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(0);            // notify mte1: AInL0 BufferId = 1
         AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(1);            // notify mte1: BInL0 BufferId = 1        
-        
+
+        if constexpr(ENABLE_PER_CHANNEL_SCALE_ == true) {
+            // per channel scale
+            // auto layoutScale0PerChannelInGm = layoutScale0PerChannel.GetTileLayout(MakeCoord(nActual));
+            uint32_t nRound = RoundUp<4>(nActual);
+            LayoutScalePerChannel layoutScale0PerChannelInGm(nRound);
+            LayoutScalePerChannelInL1 layoutScale0PerChannelInL1(nRound);
+            LayoutScalePerChannelInFp layoutScale0PerChannelInFp(nRound);
+
+            AscendC::PipeBarrier<PIPE_ALL>();
+            copyPerChannelScaleFromGmToL1(tensorScale0PerChannelInL1, gmPerChannelScale0, layoutScale0PerChannelInL1, layoutScale0PerChannelInGm);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            copyPerChannelScaleFromL1ToFp(tensorScale0PerChannelInFp, tensorScale0PerChannelInL1, layoutScale0PerChannelInFp, layoutScale0PerChannelInL1);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            
+            #if defined(ENABLE_ASCENDC_DUMP)
+            AscendC::printf("\n\n ---------------- scale0 per channel --------------\n");
+            AscendC::printf("scale0: n = %d,  \n", nActual);
+            AscendC::printf("scale0: layoutScale0PerChannelInL1.shape = %d,  \n", layoutScale0PerChannelInL1.shape(0));
+            AscendC::printf("scale0: layoutScale0PerChannelInGm.shape = %d,  \n", layoutScale0PerChannelInGm.shape(0));
+            AscendC::printf("scale0: layoutScale0PerChannelInFp.shape = %d,  \n", layoutScale0PerChannelInFp.shape(0));
+            AscendC::DumpTensor(gmPerChannelScale0, 0, 64);
+            AscendC::DumpTensor(tensorScale0PerChannelInL1, 0, 64);
+            AscendC::DumpTensor(tensorScale0PerChannelInFp, 0, 64);
+            #endif
+        }
+
         // mm0out loc -> l1
         LayoutMm0OutInL1A layoutMm0OutInL1A = LayoutMm0OutInL1A::template MakeLayout<ElementMm0OutInL1A>(mActual, nActual);
         LayoutMm0OutInL0C layoutMm0OutInL0C = LayoutMm0OutInL0C::template MakeLayout<ElementMm0OutInL0C>(mActual, nActual);
         AscendC::WaitFlag<AscendC::HardEvent::M_FIX>(0);            // wait input ready: Mm0OutInL0C BufferId = 0
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_FIX>(2);         // wait output ready: Mm0OutInL1 BufferId = 2
-        copyMm0OutFromL0CToL1A(tensorMm0OutInL1A, tensorMm0OutInL0C, layoutMm0OutInL1A, layoutMm0OutInL0C);
+        if constexpr(ENABLE_PER_CHANNEL_SCALE_ == true) {
+            copyMm0OutFromL0CToL1A(tensorMm0OutInL1A, tensorMm0OutInL0C, tensorScale0PerChannelInFp, layoutMm0OutInL1A, layoutMm0OutInL0C);
+        } else {
+            copyMm0OutFromL0CToL1A(tensorMm0OutInL1A, tensorMm0OutInL0C, mm0OutScale, layoutMm0OutInL1A, layoutMm0OutInL0C);
+        }
         AscendC::SetFlag<AscendC::HardEvent::FIX_MTE1>(2);          // notify mte1: Mm0OutInL1 BufferId = 2
         AscendC::SetFlag<AscendC::HardEvent::FIX_M>(0);             // notify m: Mm0OutInL0C BufferId = 0
 
@@ -322,6 +321,7 @@ public:
         AscendC::DumpTensor(tensorCInL1B, 0, 64);
         AscendC::DumpTensor(tensorCInL0B, 0, 64);
 #endif
+
         // TileMmad
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_M>(2);           // wait input ready: Mm0OutInL0A BufferId = 2
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_M>(3);           // wait input ready: CInL0 BufferId = 2
@@ -331,13 +331,13 @@ public:
         AscendC::SetFlag<AscendC::HardEvent::M_FIX>(1);            // notify fix: Mm1OutInL0C BufferId = 1
         AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(2);           // notify mte1: Mm0OutInL0A BufferId = 2
         AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(3);           // notify mte1: CInL0 BufferId = 3
-        
+
         // L0C -> gm
         LayoutC layoutOTile = layoutO.GetTileLayout(MakeCoord(mActual, nActual));
         auto layoutMm1OutInL0C = LayoutMm1OutInL0C::MakeLayoutInL0C(MakeCoord(mActual, nActual));
 
         AscendC::WaitFlag<AscendC::HardEvent::M_FIX>(1);           // wait input ready: Mm1OutInL0C BufferId = 1
-        copyMm1OutFromL0CToGm(gmO, tensorMm1OutInL0C, layoutOTile, layoutMm1OutInL0C);
+        copyMm1OutFromL0CToGm(gmO, tensorMm1OutInL0C, oScale, layoutOTile, layoutMm1OutInL0C);
         AscendC::SetFlag<AscendC::HardEvent::FIX_M>(1);            // notify mm: Mm1OutInL0C BufferId = 1
 
 #if defined(ENABLE_ASCENDC_DUMP)
@@ -366,6 +366,9 @@ protected:
 
     AscendC::LocalTensor<ElementMm1OutInL0C> tensorMm1OutInL0C;
 
+    AscendC::LocalTensor<ElementScale> tensorScale0PerChannelInL1;
+    AscendC::LocalTensor<ElementScale> tensorScale0PerChannelInFp;
+
     TileMmad0 tileMmad0;
     TileMmad1 tileMmad1;
 
@@ -381,6 +384,9 @@ protected:
     CopyMm0OutFromL1ToL0A copyMm0OutFromL1ToL0A;
 
     CopyMm1OutFromL0CToGm copyMm1OutFromL0CToGm;
+
+    CopyPerChannelScaleFromGmToL1 copyPerChannelScaleFromGmToL1;
+    CopyPerChannelScaleFromL1ToFp copyPerChannelScaleFromL1ToFp;
 };
 
 }  // namespace Catlass::Gemm::Block
@@ -390,6 +396,7 @@ template <
     bool PAGED_CACHE_FLAG_,
     bool ENABLE_UNIT_FLAG_,
     bool IsBc_,
+    bool ENABLE_PER_CHANNEL_SCALE_,
     class ArchTag_,
     class AType,
     class BType,
@@ -411,7 +418,7 @@ public:
     using ElementO = typename OType::Element;
     using LayoutO = typename OType::Layout;
 
-    using DispatchPolicy = Gemm::MmadAtlasA2SuccMatmul<PAGED_CACHE_FLAG_, ENABLE_UNIT_FLAG_, IsBc_>;
+    using DispatchPolicy = Gemm::MmadAtlasA2SuccMatmul<PAGED_CACHE_FLAG_, ENABLE_UNIT_FLAG_, IsBc_, ENABLE_PER_CHANNEL_SCALE_>;
     using BlockSuccMmad = Gemm::Block::BlockSuccMmad<DispatchPolicy, AType, BType, CType, BiasType, OType>;
 
     struct KernelParams {
@@ -421,6 +428,7 @@ public:
         GM_ADDR o;
         float mm0Scale = 1.0f;
         float mm1Scale = 1.0f;
+        GM_ADDR scale0PerChannel;
         GM_ADDR tiling;
         GM_ADDR workspace;
 
@@ -429,8 +437,8 @@ public:
         KernelParams()
         {}
         CATLASS_DEVICE
-        KernelParams(GM_ADDR a_, GM_ADDR b_, GM_ADDR c_, float mm0Scale_, float mm1Scale_, GM_ADDR o_, GM_ADDR tiling_, GM_ADDR workspace_)
-            : a(a_), b(b_), c(c_), mm0Scale(mm0Scale_), mm1Scale(mm1Scale_), o(o_), tiling(tiling_), workspace(workspace_)
+        KernelParams(GM_ADDR a_, GM_ADDR b_, GM_ADDR c_, float mm0Scale_, float mm1Scale_, GM_ADDR scale0PerChannel_, GM_ADDR o_, GM_ADDR tiling_, GM_ADDR workspace_)
+            : a(a_), b(b_), c(c_), mm0Scale(mm0Scale_), mm1Scale(mm1Scale_), scale0PerChannel(scale0PerChannel_), o(o_), tiling(tiling_), workspace(workspace_)
         {
         }
     };
@@ -461,7 +469,11 @@ public:
         AscendC::GlobalTensor<ElementO> gmO;
         gmO.SetGlobalBuffer((__gm__ ElementO *)params.o);
         // auto tensorO = tla::MakeTensor(gmO, params.layoutO, Arch::PositionGM{});
-        
+
+        using ElementScale = uint64_t;
+        AscendC::GlobalTensor<ElementScale> gmScale0PerChannel;
+        gmScale0PerChannel.SetGlobalBuffer((__gm__ ElementScale *)params.scale0PerChannel);
+
         BlockSuccMmad blockSuccMmad(resource, params.mm0Scale, params.mm1Scale);
 
 // #define __DAV_C220_CUBE__
@@ -509,9 +521,13 @@ public:
         LayoutC layoutC(n, n1);
         LayoutO layoutO(m, n1);
 
-        blockSuccMmad(gmA, gmB, gmC, gmO,
-                      layoutA, layoutB, layoutC, layoutO, 
-                    m, n1, n, k);
+        using LayoutScalePerChannel = layout::VectorLayout;
+        LayoutScalePerChannel layoutScale0PerChannel(n1);
+        LayoutScalePerChannel layoutScale1PerChannel(n);
+
+        blockSuccMmad(gmA, gmB, gmC, gmO, params.mm0Scale, params.mm1Scale, gmScale0PerChannel, 
+                      layoutA, layoutB, layoutC, layoutO, layoutScale0PerChannel,
+                      m, n1, n, k);
 
         AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID0);
         AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(EVENT_ID1);
@@ -552,8 +568,8 @@ private:
 };
 
 
-template <class ElementA_, class ElementB_, class ElementC_, class ElementO_>
-CATLASS_GLOBAL void SuccessiveMatmul(uint64_t fftsAddr, GM_ADDR a, GM_ADDR b, GM_ADDR c, float mm0Scale, float oScale, GM_ADDR o,
+template <class ElementA_, class ElementB_, class ElementC_, class ElementO_, bool ENABLE_PER_CHANNEL_SCALE_ = false>
+CATLASS_GLOBAL void SuccessiveMatmul(uint64_t fftsAddr, GM_ADDR a, GM_ADDR b, GM_ADDR c, float mm0Scale, float oScale, GM_ADDR scale0PerChannel, GM_ADDR o,
     GM_ADDR tiling, GM_ADDR workspace
 #if defined(ENABLE_ASCENDC_DUMP)
     ,
@@ -589,10 +605,9 @@ CATLASS_GLOBAL void SuccessiveMatmul(uint64_t fftsAddr, GM_ADDR a, GM_ADDR b, GM
     using BiasType = Gemm::GemmType<ElementBias, LayoutBias, AscendC::TPosition::GM>;
     using OType = Gemm::GemmType<ElementO, LayoutO, AscendC::TPosition::GM>;
 
-    using SuccessiveMatmulKernel = SuccMatmulKernel<false, false, false, ArchTag, AType, BType, CType, BiasType, OType>;
-    // using SuccessiveMatmulKernel = SuccMatmulKernel<false, false, true, ArchTag, AType, BType, CType, BiasType, OType>;
+    using SuccessiveMatmulKernel = SuccMatmulKernel<false, false, false, ENABLE_PER_CHANNEL_SCALE_, ArchTag, AType, BType, CType, BiasType, OType>;
     using KernelParams = typename SuccessiveMatmulKernel::KernelParams;
-    KernelParams params{a, b, c, mm0Scale, oScale, o, tiling, workspace};
+    KernelParams params{a, b, c, mm0Scale, oScale, scale0PerChannel, o, tiling, workspace};
 
     // call kernel
     SuccessiveMatmulKernel succMatmulKernelFunc;

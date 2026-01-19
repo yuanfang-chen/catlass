@@ -305,6 +305,13 @@ struct CopyL0CToL1<Catlass::Arch::AtlasA2,
         // Call AscendC Fixpipe
         AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_NZ>(dst, src, intriParams);
     }
+    CATLASS_DEVICE
+    void operator()(AscendC::LocalTensor<ElementDst> const &dst, AscendC::LocalTensor<ElementSrc> const &src, float scale,
+        LayoutDst const &dstLayout, LayoutSrc const &srcLayout, uint8_t unitFlag = 0)
+    {
+        params.scale = scale;
+        operator()(dst, src, dstLayout, srcLayout, unitFlag);
+    }
 };
 
 template <
@@ -366,7 +373,7 @@ struct CopyL0CToL1<Catlass::Arch::AtlasA2,
         // Call AscendC Fixpipe
         AscendC::SetFixPipeConfig<uint64_t, false>(scale, false);
         AscendC::PipeBarrier<PIPE_FIX>();
-        AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_ROW_MAJOR>(dst, src, intriParams);
+        AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_NZ>(dst, src, intriParams);
     }    
 };
 
