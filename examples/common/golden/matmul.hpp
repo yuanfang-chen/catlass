@@ -42,6 +42,40 @@ void ComputeMatmul(
     }
 }
 
+
+template <
+    class LayoutA,
+    class ElementA,
+    class LayoutB,
+    class ElementB,
+    class ElementGolden
+>
+void ComputeMatmul(
+    const GemmCoord &problemShape,
+    const std::vector<ElementA> &dataA, const LayoutA &layoutA,
+    const std::vector<ElementB> &dataB, const LayoutB &layoutB,
+    float perTensorScale,
+    std::vector<ElementGolden> &dataGolden, const layout::RowMajor &layoutGolden
+)
+{
+    using ElementAccumulator = std::conditional_t<std::is_same_v<ElementA, int8_t>, int32_t, float>;
+
+    for (uint32_t i = 0; i < problemShape.m(); ++i) {
+        for (uint32_t j = 0; j < problemShape.n(); ++j) {
+            ElementAccumulator accumulator = 0;
+            for (uint32_t k = 0; k < problemShape.k(); ++k) {
+                size_t offsetA = layoutA.GetOffset(MakeCoord(i, k));
+                size_t offsetB = layoutB.GetOffset(MakeCoord(k, j));
+                accumulator += static_cast<int32_t>(dataA[offsetA]) * static_cast<int32_t>(dataB[offsetB]);
+            }
+            size_t offsetGolden = layoutGolden.GetOffset(MakeCoord(i, j));
+            float tmp = static_cast<float>(accumulator) * static_cast<float>(perTensorScale);
+            dataGolden[offsetGolden] = static_cast<ElementGolden>(tmp);
+        }
+    }
+}
+
+
 ////////////////////////////////////
 // new add
 // simple gemm
