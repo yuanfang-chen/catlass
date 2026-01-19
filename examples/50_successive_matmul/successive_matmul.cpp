@@ -199,14 +199,21 @@ void Run(const Options &options)
     uint32_t n = options.n;
     uint32_t k = options.k;
 
-    static constexpr bool ENABLE_PER_CHANNEL_SCALE_ = true;
-
+    static constexpr bool ENABLE_PER_CHANNEL_SCALE_ = false;
     float perTensorScale0 = 0.25f;
     float perTensorScale1 = 0.5f;
     using ElementA = int8_t;
     using ElementB = int8_t;
     using ElementC = int8_t;
     using ElementO = int8_t;
+
+    // static constexpr bool ENABLE_PER_CHANNEL_SCALE_ = true;
+    // float perTensorScale0 = 0.25f;
+    // float perTensorScale1 = 0.5f;
+    // using ElementA = int8_t;
+    // using ElementB = int8_t;
+    // using ElementC = int8_t;
+    // using ElementO = int8_t;
 
     // float perTensorScale0 = 1.0f;
     // float perTensorScale1 = 1.0f;
@@ -277,6 +284,18 @@ void Run(const Options &options)
     succMatmulInfo.n = n;
     succMatmulInfo.k = k;
 
+    succMatmulInfo.isBc = false;
+
+    uint32_t isPerChannel = false;
+    if constexpr (std::is_same_v<ElementA, int8_t>) {
+        isPerChannel = ENABLE_PER_CHANNEL_SCALE_;
+    } else {
+        isPerChannel = false;
+    }
+    succMatmulInfo.isPerChannel = isPerChannel;
+    
+    succMatmulInfo.isPerChannel = std::is_same_v<ElementScale0PerChannel, ElementScale0Host>;
+
     SuccessiveMatmulTilingData succMatmulTilingData;
     SuccessiveMatmulTiling::GetSuccessiveMatmulTilingParam(succMatmulInfo, blockDim, succMatmulTilingData);
 
@@ -303,7 +322,7 @@ void Run(const Options &options)
     uint8_t *deviceDump(nullptr);
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void**>(&deviceDump), ALL_DUMPSIZE, ACL_MEM_MALLOC_HUGE_FIRST));
 #endif
-    SuccessiveMatmul<ElementA, ElementB, ElementC, ElementO, ENABLE_PER_CHANNEL_SCALE_><<<blockDim, nullptr, stream>>>(fftsAddr,
+    SuccessiveMatmul<ElementA, ElementB, ElementC, ElementO><<<blockDim, nullptr, stream>>>(fftsAddr,
         deviceA,
         deviceB,
         deviceC,
@@ -335,7 +354,7 @@ void Run(const Options &options)
     printf("layoutTmp len = %ld \n", layoutTmp.Capacity());
     std::vector<ElementTmpHost> hostTmp(layoutTmp.Capacity());
 
-    if constexpr (ENABLE_PER_CHANNEL_SCALE_) {
+    if (isPerChannel == true) {
         golden::ComputeMatmul(
             options.problemShape1,
             hostA, layoutA,

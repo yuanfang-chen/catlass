@@ -568,7 +568,7 @@ private:
 };
 
 
-template <class ElementA_, class ElementB_, class ElementC_, class ElementO_, bool ENABLE_PER_CHANNEL_SCALE_ = false>
+template <class ElementA_, class ElementB_, class ElementC_, class ElementO_>
 CATLASS_GLOBAL void SuccessiveMatmul(uint64_t fftsAddr, GM_ADDR a, GM_ADDR b, GM_ADDR c, float mm0Scale, float oScale, GM_ADDR scale0PerChannel, GM_ADDR o,
     GM_ADDR tiling, GM_ADDR workspace
 #if defined(ENABLE_ASCENDC_DUMP)
@@ -605,14 +605,23 @@ CATLASS_GLOBAL void SuccessiveMatmul(uint64_t fftsAddr, GM_ADDR a, GM_ADDR b, GM
     using BiasType = Gemm::GemmType<ElementBias, LayoutBias, AscendC::TPosition::GM>;
     using OType = Gemm::GemmType<ElementO, LayoutO, AscendC::TPosition::GM>;
 
-    using SuccessiveMatmulKernel = SuccMatmulKernel<false, false, false, ENABLE_PER_CHANNEL_SCALE_, ArchTag, AType, BType, CType, BiasType, OType>;
-    using KernelParams = typename SuccessiveMatmulKernel::KernelParams;
-    KernelParams params{a, b, c, mm0Scale, oScale, scale0PerChannel, o, tiling, workspace};
+    __gm__ SuccessiveMatmulTilingData *succMatmulTilingData = reinterpret_cast<__gm__ SuccessiveMatmulTilingData *>(tiling);
 
-    // call kernel
-    SuccessiveMatmulKernel succMatmulKernelFunc;
-    succMatmulKernelFunc(params);
+    if (succMatmulTilingData->isPerChannel) {
+        static constexpr bool ENABLE_PER_CHANNEL_SCALE_ = std::is_same_v<ElementA, int8_t>;
+        using SuccessiveMatmulKernel = SuccMatmulKernel<false, false, false, ENABLE_PER_CHANNEL_SCALE_, ArchTag, AType, BType, CType, BiasType, OType>;
+        using KernelParams = typename SuccessiveMatmulKernel::KernelParams;
+        KernelParams params{a, b, c, mm0Scale, oScale, scale0PerChannel, o, tiling, workspace};
+        SuccessiveMatmulKernel succMatmulKernelFunc;
+        succMatmulKernelFunc(params);
+    } else {
+        static constexpr bool ENABLE_PER_CHANNEL_SCALE_ = false;
+        using SuccessiveMatmulKernel = SuccMatmulKernel<false, false, false, ENABLE_PER_CHANNEL_SCALE_, ArchTag, AType, BType, CType, BiasType, OType>;
+        using KernelParams = typename SuccessiveMatmulKernel::KernelParams;
+        KernelParams params{a, b, c, mm0Scale, oScale, scale0PerChannel, o, tiling, workspace};
+        SuccessiveMatmulKernel succMatmulKernelFunc;
+        succMatmulKernelFunc(params);
+    }
 }
-
 
 #endif  // CATLASS_GEMM_BLOCK_MMAD_SUCCESSIVE_MATMUL_2_HPP

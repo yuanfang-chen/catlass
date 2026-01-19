@@ -17,6 +17,8 @@ struct SuccessiveMatmulTilingData {
     uint32_t n1 = 0; // 小于128
     uint32_t n = 0; // 小于128
     uint32_t k = 0; // 小于128
+    bool isBc = 0;
+    bool isPerChannel = 0;
 };
 
 struct SuccessiveMatmulKernelParams {

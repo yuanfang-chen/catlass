@@ -25,6 +25,8 @@ struct SuccessiveMatmulInfo {
     uint32_t n1 = 0;
     uint32_t n = 0;
     uint32_t k = 0;
+    bool isBc = 0;
+    bool isPerChannel = 0;
 };
 
 
@@ -39,6 +41,9 @@ uint32_t GetSuccessiveMatmulTilingParam(const SuccessiveMatmulInfo &succMatmulIn
     succMatmulTilingData.n1 = succMatmulInfo.n1;
     succMatmulTilingData.n = succMatmulInfo.n;
     succMatmulTilingData.k = succMatmulInfo.k;
+    succMatmulTilingData.isBc = succMatmulInfo.isBc;
+    succMatmulTilingData.isPerChannel = succMatmulInfo.isPerChannel;
+
     return 0;
 }
 }  // namespace SuccessiveMatmulTiling
