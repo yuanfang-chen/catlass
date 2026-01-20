@@ -8,18 +8,32 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <ATen/Tensor.h>
 #include <pybind11/pybind11.h>
 #include <torch/extension.h>
+#include <torch/torch.h>
+#include <torch/types.h>
+#include <torch_npu/csrc/core/npu/NPUFormat.h>
 #include <torch_npu/csrc/core/npu/NPUStream.h>
+#include <torch_npu/csrc/framework/utils/CalcuOpUtil.h>
+#include <torch_npu/csrc/framework/utils/OpAdapter.h>
 
 #include "catlass_kernel.h"
+#include "workspace.h"
 #include "wrapper/catlass_kernel_wrapper.h"
 
-namespace py = pybind11;
 using namespace CatlassKernelWrapper;
 
 PYBIND11_MODULE(_C, m)
 {
+    CatlassKernel::Workspace::setMallocFunc([=](void *ptr, size_t size) -> aclError {
+        at::TensorOptions options =
+            at::TensorOptions().dtype(torch::kInt8).device(torch_npu::utils::get_npu_device_type());
+        at::Tensor workspaceTensor = at::empty({static_cast<int64_t>(wkspSize)}, options);
+        *wkspAddr = const_cast<void *>(workspaceTensor.storage().data());
+        return ACL_SUCCESS;
+    });
+    CatlassKernel::Workspace::setFreeFunc([=](void *ptr) -> aclError { return ACL_SUCCESS; });
     m.doc() = "Python bindings for CatlassKernel";
     m.def("basic_matmul", &RunBasicMatmul, "")
         .def("grouped_matmul", &RunGroupedMatmul, "")

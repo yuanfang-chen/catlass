@@ -14,6 +14,8 @@
 
 #include <acl/acl.h>
 
+#include "workspace.h"
+
 #include "catlass/debug.hpp"
 #include "catlass/detail/dependent_false.hpp"
 #include "catlass/layout/layout.hpp"
@@ -66,13 +68,13 @@ void RunAdapter(
     size_t sizeWorkspace = matmulOp.GetWorkspaceSize(args);
     uint8_t *deviceWorkspace = nullptr;
     if (sizeWorkspace > 0) {
-        aclCheck(aclrtMalloc(reinterpret_cast<void **>(&deviceWorkspace), sizeWorkspace, ACL_MEM_MALLOC_HUGE_FIRST));
+        aclCheck(Workspace::malloc(reinterpret_cast<void **>(&deviceWorkspace), sizeWorkspace));
     }
     matmulOp.Initialize(args, deviceWorkspace);
     matmulOp(stream, aicCoreNum, fftsAddr);
     aclCheck(aclrtSynchronizeStream(stream));
     if (sizeWorkspace > 0) {
-        aclCheck(aclrtFree(deviceWorkspace));
+        aclCheck(Workspace::free(deviceWorkspace));
     }
 }
 
