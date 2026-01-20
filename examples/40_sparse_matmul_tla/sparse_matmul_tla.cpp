@@ -38,9 +38,9 @@ using Options = GemmOptions;
 
 struct MatmulShape {
     uint32_t m;
-	uint32_t n;
-	uint32_t k;
-	uint32_t b;
+uint32_t n;
+uint32_t k;
+uint32_t b;
 };
 
 static int64_t DoGetBlockNum(int atomic, const MatmulShape &shape)
@@ -82,11 +82,11 @@ static void Run(const Options &options)
     using LayoutTagB = layout::ColumnMajor;  // trans B
     using LayoutTagC = layout::RowMajor;
     LayoutTagA tagA = LayoutTagA::MakeLayout<ElementA>(m, k);
-    LayoutTagB tagB = LayoutTagB::MakeLayout<ElementB>(k, n);
+    LayoutTagB tagB = LayoutTagB::MakeLayout<ElementB>(k / 2, n);
     LayoutTagC tagC = LayoutTagC::MakeLayout<ElementC>(m, n);
 
     size_t lenA = tagA.Capacity();
-    size_t lenB = tagB.Capacity() / 2;              // For 4:2 sparse pattern, only half of the elements are stored
+    size_t lenB = tagB.Capacity();              // For 4:2 sparse pattern, only half of the elements are stored
     size_t lenC = tagC.Capacity();
     size_t lenIdx = static_cast<size_t>((n * k + 7) / 8); // For index matrix
 
@@ -99,14 +99,14 @@ static void Run(const Options &options)
 
     uint8_t *hostA;
     ACL_CHECK(aclrtMallocHost((void **)(&hostA), sizeA));
-	ReadFile("./input/x1_gm.bin", hostA, sizeA);
+ReadFile("./input/x1_gm.bin", hostA, sizeA);
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceA, sizeA, hostA, sizeA, ACL_MEMCPY_HOST_TO_DEVICE));
 
     uint8_t *hostB;
     ACL_CHECK(aclrtMallocHost((void **)(&hostB), sizeB));
-	ReadFile("./input/x2_gm.bin", hostB, sizeB);
+ReadFile("./input/x2_gm.bin", hostB, sizeB);
     uint8_t *deviceB{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceB), sizeB, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceB, sizeB, hostB, sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
@@ -118,7 +118,7 @@ static void Run(const Options &options)
 
     uint8_t *hostIdx;
     ACL_CHECK(aclrtMallocHost((void **)(&hostIdx), sizeIdx));
-	ReadFile("./input/index_gm.bin", hostIdx, sizeIdx);
+ReadFile("./input/index_gm.bin", hostIdx, sizeIdx);
     uint8_t *deviceIdx{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceIdx), sizeIdx, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceIdx, sizeIdx, hostIdx, sizeIdx, ACL_MEMCPY_HOST_TO_DEVICE));
@@ -134,9 +134,9 @@ static void Run(const Options &options)
     using L1TileShape = Shape<_128, _256, _128>;
     using L0TileShape = Shape<_128, _256, _64>;
 
-    auto layoutA = tla::MakeLayout<ElementA, LayoutTagA>(m, k);
-    auto layoutB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
-    auto layoutC = tla::MakeLayout<ElementC, LayoutTagC>(m, n);
+    auto layoutA = tla::MakeLayoutFromTag(tagA);
+    auto layoutB = tla::MakeLayoutFromTag(tagB);
+    auto layoutC = tla::MakeLayoutFromTag(tagC);
 
     using ProblemShape = MatmulShape;
 
@@ -155,7 +155,7 @@ static void Run(const Options &options)
     using Arguments = typename MatmulKernel::Arguments;
     Arguments args = {
         shape,                                               // problem shape
-        {deviceA, deviceB, deviceC, deviceBias, deviceIdx},  // mmad args
+        {deviceA, deviceB, deviceC, deviceBias, deviceIdx, layoutA, layoutB, layoutC},  // mmad args
         aicCoreNum
     };
 
