@@ -63,15 +63,12 @@ public:
     using CopyL1ToL0A = typename TileCopy_::CopyL1ToL0A;
     using CopyL1ToL0B = typename TileCopy_::CopyL1ToL0B;
 
-    using L1ALayout = detail::TagToLayout_t<ElementA, layout::zN>;
-    using L1BLayout = detail::TagToLayout_t<ElementB, layout::zN>;
-    using L1IdxLayout = detail::TagToLayout_t<int32_t, layout::zN>; // sparse index fractal 16*8
+    using L1ALayout = typename TileCopy_::LayoutTagL1A;
+    using L1BLayout = typename TileCopy_::LayoutTagL1B;
+    using L1IdxLayout = typename TileCopy_::LayoutTagL1BIdx; // sparse index fractal 16*8
     using L0ALayout = detail::TagToLayout_t<ElementA, layout::zZ>;
     using L0BLayout = detail::TagToLayout_t<ElementB, layout::nZ>;
     using L0IdxLayout = detail::TagToLayout_t<uint8_t, layout::nZ>;
-    using L0CLayout = tla::Layout<tla::Shape<tla::Shape<tla::Int<16>, int>, // L0c fractalsize fixed 16x16
-                                                tla::Shape<tla::Int<16>, int>>,
-                                     tla::Stride<tla::Stride<tla::Int<16>, tla::_256>, tla::Stride<tla::Int<1>, int>>>;
 
     using L1ATlaTensor = tla::Tensor<AscendC::LocalTensor<ElementA>, L1ALayout,
                                       tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::GM>;
@@ -208,12 +205,7 @@ public:
             for (auto nIndex = 0; nIndex < nIter; ++nIndex) {
                 int mPartActual = (mIndex + 1 == mIter) ? tailBaseM : L0_M;
                 int nPartActual = (nIndex + 1 == nIter) ? tailBaseN : L0_N;
-                auto l0CLayout = tla::MakeLayout(
-                    tla::MakeShape(tla::MakeShape(tla::Int<16>{}, CeilDiv(mPartActual, C0_NUM_PER_FRACTAL)),
-                                   tla::MakeShape(tla::Int<16>{}, CeilDiv(nPartActual, C0_NUM_PER_FRACTAL))),
-                    tla::MakeStride(tla::MakeStride(tla::Int<16>{}, tla::_256{}),
-                                    tla::MakeStride(tla::Int<1>{},
-                                                    CeilDiv(mPartActual, C0_NUM_PER_FRACTAL) * C0_NUM_PER_FRACTAL * C0_NUM_PER_FRACTAL)));
+                auto l0CLayout = tla::MakeLayoutL0C(mPartActual, nPartActual);
                 AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
                 auto l0CTlaTensor = tla::MakeTensor(l0CTensor_, l0CLayout, Arch::PositionL0C{});
 
@@ -226,7 +218,7 @@ public:
                     auto aL1Row = TRANS_A ? kOuterIndex : mIndex;
                     auto aL1Col = TRANS_A ? mIndex : kOuterIndex;
 
-                    auto l1ALayout = tla::MakeLayout<ElementA, layout::zN>(aTileHeight, aTileWidth);
+                    auto l1ALayout = tla::MakeLayout<ElementA, L1ALayout>(aTileHeight, aTileWidth);
                     AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList_[l1ListIdNext]);
                     using CopyGmToL1A = typename TileCopy_::template CopyGmToL1A<SrcATensor>;
 
@@ -240,30 +232,29 @@ public:
                     
                     AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList_[l1ListIdNext]);
 
-                    auto bTileHeight = nPartActual;
-                    auto bTileWidth = l1K;
-                    auto bL1Row = nIndex;
-                    auto bL1Col = kOuterIndex;
+                    auto bTileHeight = l1K;
+                    auto bTileWidth = nPartActual;
+                    auto bL1Row = kOuterIndex;
+                    auto bL1Col = nIndex;
                     using CopyGmToL1B = typename TileCopy_::template CopyGmToL1B<SrcBTensor>;
                     using CopyGmToL1BIdx = typename TileCopy_::template CopyGmToL1BIdx<SparseIdxTensor>;
                     CopyGmToL1B copyGmToL1B;
                     CopyGmToL1BIdx copyGmToL1BIdx;
 
-                    auto l1BLayout = tla::MakeLayout<ElementB, layout::zN>(bTileHeight, bTileWidth / DENSE_MATRIX_B_OFFSET);
+                    auto l1BLayout = tla::MakeLayout<ElementB, L1BLayout>(bTileHeight / DENSE_MATRIX_B_OFFSET, bTileWidth);
+
                     AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList_[l1ListIdNext]);
 
                     auto l1BTensor = tla::MakeTensor(l1BTensorList_[l1ListIdNext], l1BLayout, Arch::PositionL1{});
-                    auto SrcBTlaTensor = tla::MakeTensor(b.data(), b.layout(),
-                                                         tla::MakeCoord(bL1Row * L0_N, bL1Col * L1_K / DENSE_MATRIX_B_OFFSET),
-                                                         Arch::PositionGM{});
+                    auto SrcBTlaTensor = GetTile(b, tla::MakeCoord(bL1Row * L1_K / DENSE_MATRIX_B_OFFSET, bL1Col * L0_N), tla::MakeShape(l1K, nPartActual));
 
                     auto l1BIndexLayout =
-                        tla::MakeLayout<int32_t, layout::zN>(bTileHeight, bTileWidth / INDEX_MATRIX_OFFSET);
+                        tla::MakeLayout<int32_t, L1IdxLayout>(bTileHeight / INDEX_MATRIX_OFFSET, bTileWidth);
                     AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BIdxEventList_[l1ListIdNext]);
 
                     auto l1BIdxTensor = tla::MakeTensor(l1BIdxTensorList_[l1ListIdNext], l1BIndexLayout, Arch::PositionL1{});
                     auto sparseIdxTlaTensor = tla::MakeTensor(sparseIdx.data(), sparseIdx.layout(),
-                                                              tla::MakeCoord(bL1Row * L0_N, bL1Col * L1_K / INDEX_MATRIX_OFFSET),
+                                                              tla::MakeCoord(bL1Row * L1_K / INDEX_MATRIX_OFFSET, bL1Col * L0_N),
                                                               Arch::PositionGM{});
 
                     copyGmToL1B(l1BTensor, SrcBTlaTensor);
@@ -299,17 +290,17 @@ public:
                                                          Arch::PositionL1{});
                         copyL1ToL0A_(l0ATensor, l1ATileTensor);
 
-
-                        auto bBaseHeight = nPartActual;
-                        auto bBaseWidth = baseK;
-                        auto bL0Row = nIndex;
-                        auto bL0Col = kInnerIndex;
+                        auto bBaseHeight = baseK;
+                        auto bBaseWidth = nPartActual;
+                        auto bL0Row = kInnerIndex;
+                        auto bL0Col = nIndex;
                         auto l0BLayout = tla::MakeLayout<ElementB, layout::nZ>(
-                                         bBaseHeight, bBaseWidth / DENSE_MATRIX_B_OFFSET);
+                                        bBaseHeight / DENSE_MATRIX_B_OFFSET, bBaseWidth);
+
                         auto l0BLocal = bufferPool.template GetBuffer<AscendC::TPosition::B2, ElementB>();
                         auto l0BTensor = tla::MakeTensor(l0BLocal, l0BLayout, Arch::PositionL0B{});
                         auto l1BTileTensor = tla::MakeTensor(l1BTensor.data(), l1BTensor.layout(),
-                                                         tla::MakeCoord(0, bL0Col * L0_K / DENSE_MATRIX_B_OFFSET),
+                                                         tla::MakeCoord(bL0Row * L0_K / DENSE_MATRIX_B_OFFSET, 0),
                                                          Arch::PositionL1{});
 
                         copyL1ToL0B_(l0BTensor, l1BTileTensor, l1BIdxTensor);

@@ -82,11 +82,11 @@ static void Run(const Options &options)
     using LayoutTagB = layout::ColumnMajor;  // trans B
     using LayoutTagC = layout::RowMajor;
     LayoutTagA tagA = LayoutTagA::MakeLayout<ElementA>(m, k);
-    LayoutTagB tagB = LayoutTagB::MakeLayout<ElementB>(k, n);
+    LayoutTagB tagB = LayoutTagB::MakeLayout<ElementB>(k / 2, n);
     LayoutTagC tagC = LayoutTagC::MakeLayout<ElementC>(m, n);
 
     size_t lenA = tagA.Capacity();
-    size_t lenB = tagB.Capacity() / 2;              // For 4:2 sparse pattern, only half of the elements are stored
+    size_t lenB = tagB.Capacity();              // For 4:2 sparse pattern, only half of the elements are stored
     size_t lenC = tagC.Capacity();
     size_t lenIdx = static_cast<size_t>((n * k + 7) / 8); // For index matrix
 
@@ -134,9 +134,9 @@ static void Run(const Options &options)
     using L1TileShape = Shape<_128, _256, _128>;
     using L0TileShape = Shape<_128, _256, _64>;
 
-    auto layoutA = tla::MakeLayout<ElementA, LayoutTagA>(m, k);
-    auto layoutB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
-    auto layoutC = tla::MakeLayout<ElementC, LayoutTagC>(m, n);
+    auto layoutA = tla::MakeLayoutFromTag(tagA);
+    auto layoutB = tla::MakeLayoutFromTag(tagB);
+    auto layoutC = tla::MakeLayoutFromTag(tagC);
 
     using ProblemShape = MatmulShape;
 
@@ -155,7 +155,7 @@ static void Run(const Options &options)
     using Arguments = typename MatmulKernel::Arguments;
     Arguments args = {
         shape,                                               // problem shape
-        {deviceA, deviceB, deviceC, deviceBias, deviceIdx},  // mmad args
+        {deviceA, deviceB, deviceC, deviceBias, deviceIdx, layoutA, layoutB, layoutC},  // mmad args
         aicCoreNum
     };
 
