@@ -1104,8 +1104,8 @@ public:
         uint32_t m = problemShape.m();
         uint32_t n = problemShape.n();
         uint32_t k = problemShape.k();
-        LayoutA layoutA{m, k};
-        LayoutB layoutB{k, n};
+        LayoutA layoutA = LayoutA::template MakeLayout<ElementA>(m, k);
+        LayoutB layoutB = LayoutB::template MakeLayout<ElementB>(k, n);
         LayoutC layoutC{m, n};
         size_t sizeWA = GetWorkspaceLen(GetWorkspaceLayout(layoutA, args.align)) * args.elementSize;
         uint8_t *workspaceWB = workspace + sizeWA;
