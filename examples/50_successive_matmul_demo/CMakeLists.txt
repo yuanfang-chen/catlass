@@ -12,7 +12,7 @@ set(successive_matmul_SOURCES
     successive_matmul.cpp)
 
 set_source_files_properties(successive_matmul.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(50_successive_matmul mix ${successive_matmul_SOURCES})
-target_include_directories(50_successive_matmul PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(50_successive_matmul PRIVATE m)
+catlass_example_add_executable(50_successive_matmul_demo mix ${successive_matmul_SOURCES})
+target_include_directories(50_successive_matmul_demo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(50_successive_matmul_demo PRIVATE m)
 

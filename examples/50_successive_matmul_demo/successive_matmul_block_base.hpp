@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_BLOCK_MMAD_SUCCESSIVE_MATMUL_SUCCBLOCK_COMMON_HPP
-#define CATLASS_GEMM_BLOCK_MMAD_SUCCESSIVE_MATMUL_SUCCBLOCK_COMMON_HPP
+#ifndef CATLASS_GEMM_BLOCK_MMAD_SUCCESSIVE_MATMUL_SUCCBLOCK_BASE_HPP
+#define CATLASS_GEMM_BLOCK_MMAD_SUCCESSIVE_MATMUL_SUCCBLOCK_BASE_HPP
 
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/catlass.hpp"
@@ -26,20 +26,10 @@
 
 using namespace Catlass;
 
-namespace Catlass::Gemm {
-// Block Mmad Policies
-template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false, bool IsBc = false, bool ENABLE_PER_CHANNEL_SCALE_ = false>
-struct MmadAtlasA2SuccMatmul : public MmadAtlasA2 {
-    static constexpr uint32_t STAGES = 2;
-    static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
-    static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
-    static constexpr bool IsBc_ = IsBc;
-};
-}  // namespace Catlass::Gemm
-
-
 
 namespace Catlass::Gemm::Block {
+
+namespace Custom {
 
 template <
     class DispatchPolicy,
@@ -54,29 +44,7 @@ struct BlockSuccMmad {
 };
 
 }
-
-namespace Catlass::Gemm::Block {
-
-template<class ElementMm0OutInL0C, class ElementC>
-struct Mm0OutElementDeduction {
-    static_assert(DEPENDENT_FALSE<ElementMm0OutInL0C>, "Unsupported mm0 out element deduction, can not find the specialization.");
-};
-
-template<>
-struct Mm0OutElementDeduction<int32_t, int8_t> {
-    using ElementMm0Out = int8_t;
-};
-
-template<>
-struct Mm0OutElementDeduction<float, half> {
-    using ElementMm0Out = half;
-};
-
-template<>
-struct Mm0OutElementDeduction<float, bfloat16_t> {
-    using ElementMm0Out = bfloat16_t;
-};
-
 }
 
-#endif  // CATLASS_GEMM_BLOCK_MMAD_SUCCESSIVE_MATMUL_SUCCBLOCK_COMMON_HPP
+
+#endif  // CATLASS_GEMM_BLOCK_MMAD_SUCCESSIVE_MATMUL_SUCCBLOCK_BASE_HPP

@@ -39,30 +39,12 @@ struct CopyL0CToL1QuantMode<
     static constexpr auto VALUE = QuantMode_t::F322F16;
 };
 
-template <>
-struct CopyL0CToL1QuantMode<
-    Catlass::Arch::AtlasA2,
-    float, half,
-    ScaleGranularity::PER_TENSOR
-> {
-    static constexpr auto VALUE = QuantMode_t::F322F16;
-};
-
 // CopyL0CToL1 cast fp32 to bf16
 template <>
 struct CopyL0CToL1QuantMode<
     Catlass::Arch::AtlasA2,
     float, bfloat16_t,
     ScaleGranularity::NO_QUANT
-> {
-    static constexpr auto VALUE = QuantMode_t::F322BF16;
-};
-
-template <>
-struct CopyL0CToL1QuantMode<
-    Catlass::Arch::AtlasA2,
-    float, bfloat16_t,
-    ScaleGranularity::PER_TENSOR
 > {
     static constexpr auto VALUE = QuantMode_t::F322BF16;
 };
@@ -375,83 +357,6 @@ struct CopyL0CToL1<Catlass::Arch::AtlasA2,
         AscendC::PipeBarrier<PIPE_FIX>();
         AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_NZ>(dst, src, intriParams);
     }    
-};
-
-///////////////////////////////////////////CopyL0CToL1Tla/////////////////////////////////////////////////
-template <
-    class ArchTag,
-    class TensorSrc,
-    class TensorDst,
-    ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT,
-    bool ReluEnable = false,
-    class TemplateEnable = void
->
-struct CopyL0CToL1Tla {
-    static_assert(DEPENDENT_FALSE<ArchTag>, "Unsupported copy l0c to l1, can not find the specialization.");
-};
-
-
-template <
-    class ElementSrc_,
-    class LayoutSrc_,
-    AscendC::TPosition PositionSrc_,
-    class CoordSrc_,
-    class ElementDst_,
-    // class LayoutDst_,
-    AscendC::TPosition PositionDst_,
-    class CoordDst_,
-    bool ReluEnable_
->
-struct CopyL0CToL1Tla<Catlass::Arch::AtlasA2,
-                   tla::Tensor<AscendC::GlobalTensor<ElementSrc_>, LayoutSrc_, CoordSrc_, PositionSrc_>,
-                   tla::Tensor<AscendC::GlobalTensor<ElementDst_>, layout::zN, CoordDst_, PositionDst_>,
-                   ScaleGranularity::NO_QUANT,
-                   ReluEnable_>
-{
-    using ArchTag = Catlass::Arch::AtlasA2;
-    using ElementDst = ElementDst_;
-    using ElementSrc = ElementSrc_;
-    static constexpr auto quantPre = CopyL0CToL1QuantMode<ArchTag, ElementSrc_, ElementDst_,
-        ScaleGranularity::NO_QUANT>::VALUE;
-    static constexpr auto reluEn = ReluEnable_;
-
-    static_assert(PositionSrc_ == AscendC::TPosition::CO1 &&
-                  (PositionDst_ == AscendC::TPosition::A1 || PositionDst_ == AscendC::TPosition::B1),
-        "The input parameters do not match. PositionSrc must be CO1, while PositionDst must be A1 or B1");
-
-    static_assert(std::is_same_v<LayoutSrc_, layout::zN>,
-        "The input parameters do not match. LayoutSrc must be zN");
-
-    struct Params {};
-
-    template <class TensorDst, class TensorSrc>
-    CATLASS_DEVICE
-    void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor, uint8_t unitFlag = 0)
-    {
-        AscendC::FixpipeParamsV220 intriParams;
-
-        // Fixpipe layout information
-        intriParams.nSize = tla::get<1, 0>(dstTensor.shape()) * tla::get<1, 1>(dstTensor.shape());
-        intriParams.mSize = tla::get<0, 0>(dstTensor.shape()) * tla::get<0, 1>(dstTensor.shape());
-        intriParams.srcStride = tla::get<1, 1>(srcTensor.stride()) / tla::get<1, 0>(srcTensor.shape());
-        intriParams.dstStride = tla::get<1, 1>(dstTensor.stride()) / (BYTE_PER_C0 / sizeof(ElementDst));
-
-        // Fixpipe auxiliary arguments
-        intriParams.quantPre = quantPre;
-        intriParams.reluEn = reluEn;
-        intriParams.unitFlag = unitFlag;
-
-        if constexpr (std::is_same_v<ElementSrc, float> && std::is_same_v<ElementDst, float>) {
-            intriParams.isChannelSplit = true;
-        }
-
-        auto dstOffset = dstTensor.layout()(dstTensor.coord());
-        auto srcOffset = srcTensor.layout()(srcTensor.coord());
-
-        // Call AscendC Fixpipe
-        AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_NZ>(
-            dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], intriParams);
-    }
 };
 
 

@@ -9,8 +9,7 @@
  */
 
 // Helper methods to check for errors
-#include "successive_matmul_kernel_2block.cpp"
-#include "successive_matmul_kernel_succblock.hpp"
+#include "successive_matmul_kernel.hpp"
 #include "successive_matmul_tiling.cpp"
 #include "golden.hpp"
 #include "helper.hpp"
@@ -20,7 +19,11 @@ using namespace std;
 
 template <typename Element>
 struct HostType {
-    using type = std::conditional_t<std::is_same_v<Element, half>, fp16_t, Element>;
+    using type = std::conditional_t<std::is_same_v<Element, half>, 
+                    fp16_t, 
+                    std::conditional_t<std::is_same_v<Element, bfloat16_t>, 
+                        bfloat16, 
+                        Element>>;
 };
 
 template <typename Element>
@@ -200,7 +203,7 @@ void Run(const Options &options)
     uint32_t k = options.k;
 
     static constexpr bool ENABLE_PER_CHANNEL_SCALE_ = false;
-    float perTensorScale0 = 0.25f;
+    float perTensorScale0 = 0.125f;
     float perTensorScale1 = 0.5f;
     using ElementA = int8_t;
     using ElementB = int8_t;
@@ -215,12 +218,21 @@ void Run(const Options &options)
     // using ElementC = int8_t;
     // using ElementO = int8_t;
 
+    // static constexpr bool ENABLE_PER_CHANNEL_SCALE_ = false;
     // float perTensorScale0 = 1.0f;
     // float perTensorScale1 = 1.0f;
     // using ElementA = half;
     // using ElementB = half;
     // using ElementC = half;
     // using ElementO = half;
+
+    // static constexpr bool ENABLE_PER_CHANNEL_SCALE_ = false;
+    // float perTensorScale0 = 1.0f;
+    // float perTensorScale1 = 1.0f;
+    // using ElementA = bfloat16_t;
+    // using ElementB = bfloat16_t;
+    // using ElementC = bfloat16_t;
+    // using ElementO = bfloat16_t;
 
     using ElementAHost = HostType_t<ElementA>;
     using ElementBHost = HostType_t<ElementB>;
@@ -322,7 +334,7 @@ void Run(const Options &options)
     uint8_t *deviceDump(nullptr);
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void**>(&deviceDump), ALL_DUMPSIZE, ACL_MEM_MALLOC_HUGE_FIRST));
 #endif
-    SuccessiveMatmul<ElementA, ElementB, ElementC, ElementO><<<blockDim, nullptr, stream>>>(fftsAddr,
+    Gemm::Kernel::Custom::SuccessiveMatmul<ElementA, ElementB, ElementC, ElementO><<<blockDim, nullptr, stream>>>(fftsAddr,
         deviceA,
         deviceB,
         deviceC,
