@@ -38,6 +38,7 @@ public:
     ~KernelSparseMatmul() {}
 
     using BlockMmad = BlockMmad_;
+    using ArchTag = typename BlockMmad::ArchTag;
     using ProblemShape = ProblemShape_;
     using BlockScheduler = BlockScheduler_;
     using BlockEpilogue = BlockEpilogue_;
@@ -61,6 +62,10 @@ public:
     static constexpr uint32_t INDEX_MATRIX_OFFSET = 8;
     static constexpr uint32_t MATRIX_INNER_DIM_LIMIT_SIZE = 65536;
 
+    using LayoutA = typename BlockMmad::LayoutA;
+    using LayoutB = typename BlockMmad::LayoutB;
+    using LayoutC = typename BlockMmad::LayoutC;
+
     /**
      * @struct BlockMmadArguments
      * @brief Kernel arguments for the host side
@@ -71,8 +76,11 @@ public:
         GM_ADDR cGmAddr{nullptr};       ///< The global memory address of matrix C
         GM_ADDR biasGmAddr{nullptr};    ///< The global memory address of bias
         GM_ADDR indexGmAddr{nullptr};   ///< The global memory address of index
+        LayoutA layoutA;
+        LayoutB layoutB;
+        LayoutC layoutC;
     };
-
+    
     /**
      * @struct BlockSchedulerArguments
      * @brief Kernel arguments for the host side
@@ -93,32 +101,27 @@ public:
     using BType = typename BlockMmad::ElementB;
     using CType = typename BlockMmad::ElementC;
     using IndexType = uint8_t;
-    using LayoutA = typename BlockMmad::LayoutA;
-    using LayoutB = typename BlockMmad::LayoutB;
-    using LayoutC = typename BlockMmad::LayoutC;
 
     using TupleShape = tla::Shape<int64_t, int64_t, int64_t, int64_t>;
     using BlockShape = tla::Shape<int64_t, int64_t, int64_t, int64_t>;
     using BlockCoord = tla::Coord<int64_t, int64_t, int64_t, int64_t>;
 
-    // ND layout
-    using NDLayout = tla::Layout<tla::Shape<int64_t, int64_t>, tla::Stride<int64_t, tla::Int<1>>>;
-
     using AGlobalTensorType = AscendC::GlobalTensor<AType>;
     using BGlobalTensorType = AscendC::GlobalTensor<BType>;
     using CGlobalTensorType = AscendC::GlobalTensor<CType>;
-    using ATlaTensor = tla::Tensor<AGlobalTensorType, NDLayout, tla::Coord<tla::_0, tla::_0>,
-                                   AscendC::TPosition::GM>;
-    using BTlaTensor = tla::Tensor<BGlobalTensorType, NDLayout, tla::Coord<tla::_0, tla::_0>,
-                                   AscendC::TPosition::GM>;
-    using CTlaTensor = tla::Tensor<CGlobalTensorType, NDLayout, tla::Coord<tla::_0, tla::_0>,
-                                   AscendC::TPosition::GM>;
+    using ATlaTensor = tla::Tensor<AGlobalTensorType, LayoutA, tla::Coord<tla::_0, tla::_0>,
+                                AscendC::TPosition::GM>;
+    using BTlaTensor = tla::Tensor<BGlobalTensorType, LayoutB, tla::Coord<tla::_0, tla::_0>,
+                                AscendC::TPosition::GM>;
+    using CTlaTensor = tla::Tensor<CGlobalTensorType, LayoutC, tla::Coord<tla::_0, tla::_0>,
+                                AscendC::TPosition::GM>;
 
-    // NZ layout for index
+    // NZ layout for index (B transpose)
     using NZLayout = tla::Layout<
-        tla::Shape<tla::Shape<tla::Int<16>, int64_t>, tla::Shape<tla::Int<8>, int64_t>>, // 8 = 32 / (sizeof(uint8) * 4)
-        tla::Stride<tla::Stride<tla::Int<8>, tla::_128>, tla::Stride<tla::Int<1>, int64_t>>   // 128 = 16 * 8
+        tla::Shape<tla::Shape<tla::Int<8>, int64_t>, tla::Shape<tla::Int<16>, int64_t> >, // 8 = 32 / (sizeof(uint8) * 4)
+        tla::Stride<tla::Stride<tla::Int<1>, int64_t>, tla::Stride<tla::Int<8>, tla::_128>>   // 128 = 16 * 8
     >;
+
     using IndexGlobalTensorType = AscendC::GlobalTensor<IndexType>;
     using IndexTensor = tla::Tensor<IndexGlobalTensorType, NZLayout, tla::Coord<tla::_0, tla::_0>,
                                     AscendC::TPosition::GM>;
@@ -184,37 +187,22 @@ public:
         int64_t n = tla::get<1>(problemShape_);
         int64_t k = tla::get<2>(problemShape_);
         // Init Tensor
-        NDLayout aLayout;
-        if (!TRANS_A) {
-            aLayout = tla::MakeLayout(tla::MakeShape(m, k), tla::MakeStride(k, tla::Int<1>{}));
-        } else {
-            aLayout = tla::MakeLayout(tla::MakeShape(k, m), tla::MakeStride(m, tla::Int<1>{}));
-        }
         aGlobal_.SetGlobalBuffer(reinterpret_cast<__gm__ AType*>(blockMmadParams_.aGmAddr), m * k);
-        aTlaTensor_ = tla::MakeTensor(aGlobal_, aLayout, Arch::PositionGM{});
+        aTlaTensor_ = tla::MakeTensor(aGlobal_, blockMmadParams_.layoutA, Arch::PositionGM{});
 
-        NDLayout bLayout;
-        if (!TRANS_B) {
-            bLayout = tla::MakeLayout(tla::MakeShape(k / DENSE_MATRIX_B_OFFSET, n),
-                                      tla::MakeStride(n, tla::Int<1>{}));
-        } else {
-            bLayout = tla::MakeLayout(tla::MakeShape(n, k / DENSE_MATRIX_B_OFFSET),
-                                      tla::MakeStride(k / DENSE_MATRIX_B_OFFSET, tla::Int<1>{}));
-        }
         bGlobal_.SetGlobalBuffer(reinterpret_cast<__gm__ BType*>(blockMmadParams_.bGmAddr), (k / DENSE_MATRIX_B_OFFSET) * n);
-        bTlaTensor_ = tla::MakeTensor(bGlobal_, bLayout, Arch::PositionGM{});
+        bTlaTensor_ = tla::MakeTensor(bGlobal_, blockMmadParams_.layoutB, Arch::PositionGM{});
 
-        NDLayout cLayout = tla::MakeLayout(tla::MakeShape(m, n), tla::MakeStride(n, tla::Int<1>{}));
         cGlobal_.SetGlobalBuffer(reinterpret_cast<__gm__ CType*>(blockMmadParams_.cGmAddr), m * n);
-        cTlaTensor_ = tla::MakeTensor(cGlobal_, cLayout, Arch::PositionGM{});
+        cTlaTensor_ = tla::MakeTensor(cGlobal_, blockMmadParams_.layoutC, Arch::PositionGM{});
 
         NZLayout indexLayout = tla::MakeLayout(
-            tla::MakeShape(tla::MakeShape(tla::Int<16>{}, CeilDiv<int64_t>(n, 16)),    // 16: fractal size
-                           tla::MakeShape(tla::Int<8>{}, CeilDiv<int64_t>(k / 8, 8))), // 8: 32/(4 * sizeof(uint8))
-            tla::MakeStride(tla::MakeStride(tla::Int<8>{}, tla::Int<128>{}),
-                            tla::MakeStride(tla::Int<1>{}, RoundUp<int64_t>(n, 16) * 8)));
+            tla::MakeShape(tla::MakeShape(tla::Int<8>{}, CeilDiv<int64_t>(k / 8, 8)), // 8: 32/(4 * sizeof(uint8))
+                tla::MakeShape(tla::Int<16>{}, CeilDiv<int64_t>(n, 16))),     // 16: fractal size
+            tla::MakeStride(tla::MakeStride(tla::Int<1>{}, RoundUp<int64_t>(n, 16) * 8),
+                            tla::MakeStride(tla::Int<8>{}, tla::Int<128>{})));
         indexGlobal_.SetGlobalBuffer(reinterpret_cast<__gm__ IndexType*>(blockMmadParams_.indexGmAddr),
-                                     n * k / INDEX_MATRIX_OFFSET);
+                                    n * k / INDEX_MATRIX_OFFSET);
         indexTlaTensor_ = tla::MakeTensor(indexGlobal_, indexLayout, Arch::PositionGM{});
     }
 
@@ -231,13 +219,8 @@ public:
         int64_t m = tla::get<0>(problemShape_);
         int64_t n = tla::get<1>(problemShape_);
         int64_t k = tla::get<2>(problemShape_);
-        tla::Coord<int64_t, int64_t> aCoord;
-        if constexpr (!TRANS_A) {
-            aCoord = tla::MakeCoord(tla::get<0>(blockCoord), tla::get<2>(blockCoord));
-        } else {
-            aCoord = tla::MakeCoord(tla::get<2>(blockCoord), tla::get<0>(blockCoord));
-        }
-        tla::Coord<int64_t, int64_t> bCoord = tla::MakeCoord(tla::get<1>(blockCoord), tla::get<2>(blockCoord));
+        tla::Coord<int64_t, int64_t> aCoord = tla::MakeCoord(tla::get<0>(blockCoord), tla::get<2>(blockCoord));
+        tla::Coord<int64_t, int64_t> bCoord = tla::MakeCoord(tla::get<2>(blockCoord), tla::get<1>(blockCoord));
         tla::Coord<int64_t, int64_t> cCoord = tla::MakeCoord(tla::get<0>(blockCoord), tla::get<1>(blockCoord));
 
         int64_t offsetA = aTlaTensor_.layout()(aCoord) + tla::get<3>(blockCoord) * m * k;
@@ -335,7 +318,8 @@ public:
     static Params ToUnderlyingArguments(Arguments const& args, GM_ADDR workspace)
     {
         BlockMmadParams mmadParams = {args.mmadArgs.aGmAddr, args.mmadArgs.bGmAddr,
-                                      args.mmadArgs.cGmAddr, args.mmadArgs.biasGmAddr, args.mmadArgs.indexGmAddr};
+                                    args.mmadArgs.cGmAddr, args.mmadArgs.biasGmAddr, args.mmadArgs.indexGmAddr,
+                                    args.mmadArgs.layoutA, args.mmadArgs.layoutB, args.mmadArgs.layoutC};
         // mmad params with epiligue takes workspaceGm as output
         Params params = {args.problemShape, mmadParams, args.schedulerArgs};
         return params;
@@ -359,7 +343,6 @@ public:
         if (curBlockIdx >= blockNum) {
             return;
         }
-        AscendC::TPipe tPipe;
         // Init
         Init(params);
         blockMmadOp.Init();
