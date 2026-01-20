@@ -2141,36 +2141,21 @@ struct TileCopySparseTla<Arch::AtlasA2,
                       TensorSrc::position == AscendC::TPosition::GM &&
                       TensorDst::position == AscendC::TPosition::A1,
             "The input parameters do not match. TensorSrc must be GM and nZ, while TensorDst must be L1 and nZ");
-
-        const uint32_t srcOuterStrideRow = tla::get<0, 1>(srcTensor.stride());
-        const uint32_t dstOuterStrideRow = tla::get<0, 1>(dstTensor.stride());
-
-        uint32_t blockCount = tla::get<0, 1>(srcTensor.shape());
-        uint32_t blockLen = tla::get<1, 0>(srcTensor.shape()) * tla::get<1, 1>(srcTensor.shape());
-
-        auto dstOffset = dstTensor.layout()(dstTensor.coord());
-        auto srcOffset = srcTensor.layout()(srcTensor.coord());
-
         
+        using TransT = typename TensorSrc::Element;
+        auto srcShape = srcTensor.shape();
+        auto dstShape = dstTensor.shape();
+        auto coord = srcTensor.coord();
+        int32_t alignedGCol = tla::get<1, 0>(srcShape) * tla::get<1, 1>(srcShape);
+        auto alignCol = tla::get<1, 0>(dstShape) * tla::get<1, 1>(dstShape);
+        int32_t blockLen = alignCol * tla::get<0, 0>(dstShape) * sizeof(TransT) / BYTE_PER_C0;
+        int32_t srcStride = (alignedGCol - alignCol) * tla::get<0, 0>(srcShape) * sizeof(TransT) / BYTE_PER_C0;
+        uint16_t nburst = tla::get<0, 1>(dstShape);
+        auto offset = srcTensor.layout()(coord);
+        AscendC::DataCopy(
+            dstTensor.data(), srcTensor.data()[offset],
+            {nburst, static_cast<uint16_t>(blockLen), static_cast<uint16_t>(srcStride), static_cast<uint16_t>(0)});
 
-        AscendC::DataCopyParams repeatParams;
-        if (srcOuterStrideRow / ELE_NUM_PER_C0 <= STRIDE_LIMIT) {
-            repeatParams.blockCount = blockCount;
-            repeatParams.blockLen = blockLen;
-            repeatParams.srcStride = srcOuterStrideRow / ELE_NUM_PER_C0 - blockLen;
-            repeatParams.dstStride = 0;//dstOuterStrideRow / ELE_NUM_PER_C0 - blockLen;
-            AscendC::DataCopy(dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], repeatParams);
-        } else {
-            repeatParams.blockCount = 1;
-            repeatParams.blockLen = blockLen;
-            repeatParams.srcStride = 0;
-            repeatParams.dstStride = 0;
-            for (uint32_t i = 0; i < blockCount; i++) {
-                AscendC::DataCopy(dstTensor.data()[dstOffset + i * dstOuterStrideRow],
-                    srcTensor.data()[srcOffset + i * srcOuterStrideRow],
-                    repeatParams);
-            }
-        }
     }
 };
 /////////////////////////////////////////////////////////////////////////////////////////////////////////

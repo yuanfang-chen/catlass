@@ -854,11 +854,11 @@ struct CopyL1ToL0BSparseTla<Arch::AtlasA2, ElementA,
         auto coord = srcTensor.coord();
 
         // SET LOAD2D parameters , loop axis: K or M, or 1
-        uint16_t madK = tla::get<1, 0>(dstShape) * tla::get<1, 1>(dstShape);
+        uint16_t madK = tla::get<0, 0>(dstShape) * tla::get<0, 1>(dstShape);
 
         // k is c0Size_ aligned for f32
-        uint16_t kC0 = CeilDiv(madK, tla::get<1, 0>(dstShape));
-        uint16_t nFraC0 = tla::get<0, 1>(dstShape);
+        uint16_t kC0 = CeilDiv(madK, tla::get<0, 0>(dstShape));
+        uint16_t nFraC0 = tla::get<1, 1>(dstShape);
         uint16_t l0bLoop = 1;
         uint64_t l0bDstAddrStride = 0;
         uint64_t l0bSrcAddrStride = 0;
@@ -872,13 +872,16 @@ struct CopyL1ToL0BSparseTla<Arch::AtlasA2, ElementA,
         loadDataParams.dstGap = 0;
         loadDataParams.ifTranspose = false;
         loadDataParams.addrMode = 0;
+        uint16_t bL1N = tla::get<1, 0>(srcShape) * tla::get<1, 1>(srcShape);
+        uint16_t bL1KOffset = tla::get<0>(coord);
+        uint64_t l1bOffset = tla::get<1>(coord) * tla::get<0, 0>(srcShape) + bL1KOffset * bL1N;
 
         AscendC::LocalTensor<ElementA> dstLocal;
         AscendC::LocalTensor<ElementA> srcLocal;
         AscendC::LocalTensor<uint8_t> l1BIndex;
         dstLocal.SetAddr(dstTensor.data().address_);
-        srcLocal.SetAddr(srcTensor.data().address_);
-        l1BIndex.SetAddr(idxTensor.data().address_);
+        srcLocal.SetAddr(srcTensor.data()[l1bOffset].address_);
+        l1BIndex.SetAddr(idxTensor.data()[l1bOffset >> INDEX_SHIFT].address_);
 
         AscendC::LoadDataWithSparse(dstLocal, srcLocal, l1BIndex, loadDataParams);
     }
