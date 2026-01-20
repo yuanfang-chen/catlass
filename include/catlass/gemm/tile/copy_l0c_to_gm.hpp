@@ -310,6 +310,14 @@ struct CopyL0CToGm<Catlass::Arch::AtlasA2,
         // Call AscendC Fixpipe
         AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_ROW_MAJOR>(dst, src, intriParams);
     }
+    
+    CATLASS_DEVICE
+    void operator()(AscendC::GlobalTensor<ElementDst> const &dst, AscendC::LocalTensor<ElementSrc> const &src, float scale,
+        LayoutDst const &dstLayout, LayoutSrc const &srcLayout, uint8_t unitFlag = 0)
+    {
+        params.scale = scale;
+        operator()(dst, src, dstLayout, srcLayout, unitFlag);
+    }
 };
 
 template <
