@@ -191,7 +191,7 @@ public:
  */
     template <class DstTensor, class SrcATensor, class SrcBTensor, class SparseIdxTensor, class Shape>
     CATLASS_DEVICE
-    void operator(DstTensor& c, const SrcATensor& a, const SrcBTensor& b,
+    void operator()(DstTensor& c, const SrcATensor& a, const SrcBTensor& b,
                                     const SparseIdxTensor& sparseIdx, const Shape& actualShape)
     {
         using CopyL0CToGm = typename TileCopy_::template CopyL0CToGm<DstTensor>;
