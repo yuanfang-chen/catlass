@@ -26,6 +26,7 @@
 #include "catlass/gemm/tile/cast_int4_to_int8.hpp"
 #include "catlass/gemm/tile/cast_int8_to_fp16.hpp"
 #include "catlass/gemm/tile/cast_fp8_to_fp16.hpp"
+#include "catlass/gemm/tile/copy_l0c_to_l1.hpp"
 #include "catlass/gemm/helper.hpp"
 
 
