@@ -21,6 +21,20 @@ if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-record-overflow=true>"
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-dcci-insert-for-scalar=false>"
     )
+elseif(CATLASS_BISHENG_ARCH STREQUAL "310p")
+    set(CCE_AICORE_ARCH_BASE dav-m200)
+elseif(CATLASS_BISHENG_ARCH STREQUAL "310b")
+    set(CCE_AICORE_ARCH_BASE dav-m300)
+    add_compile_options(
+        "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-function-stack-size=0x4000>"
+        "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-record-overflow=true>"
+        "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm --cce-aicore-or-combine=false>"
+        "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -instcombine-code-sinking=false>"
+        "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-jump-expand=false>"
+        "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-maask-opt=false>"
+    )
+else()
+    message(FATAL_ERROR "Unknown CATLASS_BISHENG_ARCH ${CATLASS_BISHENG_ARCH}")
 endif()
 
 # common compile options
@@ -58,12 +72,16 @@ macro(catlass_example_add_executable NAME OPTYPE)
     set(EXAMPLE_DESTINATION bin)
 
     add_executable(${NAME} ${ARGN})
-    if(${OPTYPE} STREQUAL "cube" OR ${OPTYPE} STREQUAL "vec")
-        set(CCE_AICORE_ARCH "${CCE_AICORE_ARCH_BASE}-${OPTYPE}")
-    elseif(${OPTYPE} STREQUAL "mix")
-        set(CCE_AICORE_ARCH "${CCE_AICORE_ARCH_BASE}")
+    if(${CCE_AICORE_ARCH_BASE} STREQUAL "dav-c220")
+        if(${OPTYPE} STREQUAL "cube" OR ${OPTYPE} STREQUAL "vec")
+            set(CCE_AICORE_ARCH "${CCE_AICORE_ARCH_BASE}-${OPTYPE}")
+        elseif(${OPTYPE} STREQUAL "mix")
+            set(CCE_AICORE_ARCH "${CCE_AICORE_ARCH_BASE}")
+        else()
+            message("Unsupported op type: ${OPTYPE}")
+        endif()
     else()
-        message("Unsupported op type: ${OPTYPE}")
+        set(CCE_AICORE_ARCH "${CCE_AICORE_ARCH_BASE}")
     endif()
     target_compile_options(${NAME} PRIVATE $<$<COMPILE_LANGUAGE:ASCEND>:--cce-aicore-arch=${CCE_AICORE_ARCH}>)
     if(DEFINED ENABLE_MSSANITIZER AND ENABLE_MSSANITIZER)

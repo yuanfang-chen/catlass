@@ -9,9 +9,12 @@
 # -----------------------------------------------------------------------------------------------------------
 
 function(determine_npu_model var arch)
-    # Only continue if arch is a2 or a3
-    if(NOT (${arch} STREQUAL "a2" OR ${arch} STREQUAL "a3"))
-        message(STATUS "determine_npu_model: arch is '${arch}', not a2 or a3, skipping.")
+
+    set(SUPPORT_ARCH "a2;a3;310p;310b")
+    # Only continue if arch is supported
+    list(FIND SUPPORT_ARCH ${arch} ret)
+    if(ret LESS 0)
+        message(WARNING "determine_npu_model: arch '${arch}'is not supported.")
         set(${var} "" PARENT_SCOPE)
         return()
     endif()
@@ -78,10 +81,11 @@ function(determine_npu_model var arch)
     )
 
     # Compose npu_model according to arch
-    if(${arch} STREQUAL "a2")
-        set(npu_model "Ascend${NPU_SMI_CHIP_NAME}")
-    else()
+    # Only A3 has special output format now
+    if(${arch} STREQUAL "a3")
         set(npu_model "${NPU_SMI_CHIP_NAME}_${NPU_SMI_NPU_NAME}")
+    else()
+        set(npu_model "Ascend${NPU_SMI_CHIP_NAME}")
     endif()
 
     set(${var} "${npu_model}" PARENT_SCOPE)
