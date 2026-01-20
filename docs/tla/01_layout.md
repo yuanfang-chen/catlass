@@ -35,7 +35,7 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 ### Layout
 
-`Layout` 本质上就是由2个 `IntTuple` 组成， `Shape` 和 `Stride` 。 `Shape` 定义了 `Tensor` 的形状，`Stride` 定义了元素间的距离。
+`Layout` 本质上就是由3个 `IntTuple` 组成： `Shape`、 `Stride` 和 `OriginShape`。 `Shape` 定义了用于内存布局计算的尺寸；`Stride` 定义了元素间的距离；`OriginShape` 定义了 `Tensor` 的实际逻辑形状，用于处理边界情况（如尾块场景）。
 
 ## Layout 使用
 
@@ -51,6 +51,8 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 * `stride(Layout)`: 返回 `Layout` 的 `Stride` 。
 
+* `origin_shape(Layout)`: 返回 `Layout` 的 `OriginShape` 。
+
 此外，为了便于操作，还定义了下述一些函数：
 
 * `get<I0,I1,...,IN>(x) := get<IN>(...(get<I1>(get<I0>(x)))...)`： 获取第 `I0` 个单元的第 `I1` 个单元的 ... 的第 `IN` 个单元。
@@ -61,22 +63,42 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 * `shape<I...>(x)  := shape(get<I...>(x))`： 获取第 `I...` 个单元的形状。
 
+* `origin_shape<I...>(x)  := origin_shape(get<I...>(x))`： 获取第 `I...` 个单元的实际形状。
+
 * ...
 
 ### Layout 构造
 
 `Layout` 有多种构造方式，可以是静态整数和动态整数的任意结合，可以定义任意维度。
-**注：在昇腾CUBE核内部，存在 `zN` 、 `nZ` 、 `zZ` 、 `nN` 格式，因此目前昇腾算子模板库中只定义与使用`行优先`、`列优先`和前述4种格式**。
+**注：在昇腾CUBE核内部，存在 `zN` 、 `nZ` 、 `zZ` 、 `nN` 、 `L0C` 等内部格式；同时在 GEMV/Scale/Bias 等场景也会用到一维 `VectorLayout`。因此目前昇腾算子模板库中常用并封装了 `VectorLayout`、`行优先`、`列优先`以及前述内部格式**。
 
 ```c++
+// 隐式推导 origin_shape=shape
 Layout w2xh4 = MakeLayout(MakeShape(Int<2>{}, 4),
                           MakeStride(Int<12>{}, Int<1>{}));
 
+// 显式指定 origin_shape（逻辑尺寸）
+Layout w2xh4 = MakeLayout(MakeShape(Int<2>{}, 4),
+                          MakeStride(Int<12>{}, Int<1>{}),
+                          MakeShape(2, 4));
+
 Layout w32xh48 = MakeLayout(MakeShape(MakeShape(16,2), MakeShape(16,3)),
-                            MakeStride(MakeStride(16,256), MakeStride(1,512)));
+                            MakeStride(MakeStride(16,256), MakeStride(1,512)),
+                            MakeShape(32, 48));
+
+// 更常用的方式：用 LayoutTag + (rows, cols) 构造，内部会自动设置 origin_shape = (rows, cols)
+// 例如：RowMajor / ColumnMajor / zN / nZ / zZ / L0C 等
+auto rm = MakeLayout<float, Catlass::layout::RowMajor>(2, 4);  // origin_shape=(2,4)
+
+// 一维 VectorLayout（rank=1）
+auto vec0 = MakeLayout(128);  // shape=(128), stride=(1), origin_shape=(128)
+auto vec1 = MakeLayout<float, Catlass::layout::VectorLayout>(128); // 同上（显式 LayoutTag）
 ```
 
  `MakeLayout` 函数返回 `Layout`。  `MakeShape` 函数返回 `Shape`。  `MakeStride` 函数返回 `Stride`。
+
+**注意**：在当前 `include/tla/layout.hpp` 实现中，`MakeLayout(shape, stride, origin_shape)` 是默认的构造方式；
+对于 GEMM 等场景，更推荐使用 `MakeLayout<Element, LayoutTag>(rows, cols)` 来构造内部格式（如 `zN`），它会自动设置 `origin_shape=(rows, cols)`。
 
 上述Layout格式如下
 
@@ -119,7 +141,7 @@ w32xh48   :  ((16,2),(16,3)):((16,256),(1,512))
 
 定义了一个 2x3 的 tensor，2 行 3 列。至于 stride，在前一维度（行维度），stride=1，表示映射到一维空间中，按行方向递增时，内存跨度为1；在后一维度（列维度），stride=2，表示映射到一维空间中，按列方向递增时，内存跨度为2。
 
-`zN` layout（ `示例展示为4x4块，实际核内为 16x(32/sizeof(ElemType))` ），其余3种内部格式类似
+`zN` layout（ `示例展示为4x4块，实际核内为 16x(32/sizeof(ElemType))` ），其余内部格式类似
 
 ```
 ((4,2),(4,3)):((4,16),(1,32))
@@ -148,21 +170,71 @@ w32xh48   :  ((16,2),(16,3)):((16,256),(1,512))
 
 ### Layout 坐标与索引
 
-在 TLA 中，可使用 `tla::crd2offset(c, shape, stride)`  将坐标转换到索引，目前坐标需为二维。
+在 TLA 中，可使用 `tla::crd2offset(c, shape, stride)` 将坐标转换到索引。`coord/shape/stride` 的 rank 需要一致，常见为一维或二维。
 
 ```cpp
 auto shape  = Shape<Shape<_4,_2>,Shape<_4,_3>>{};
 auto stride = Stride<Stride<_4,_16>,Stride<_1,_32>>{};
 print(crd2offset(tla::MakeCoord(1, 5), shape, stride));  // 37
+
+// rank=1（VectorLayout）
+auto shape1  = MakeShape(8);
+auto stride1 = MakeStride(1);
+print(crd2offset(tla::MakeCoord(3), shape1, stride1));   // 3
 ```
 
-### 获取 Tilelayout
+### 获取 TileLayout（tile view 的 layout）
 
-Tilelayout 可以用下列方式获取：
+TileLayout 可以用下列方式获取：`GetTileLayout` 生成一个 **tile 视图的 layout**（不改变底层数据布局），其核心语义是：
+
+- **stride 不变**：返回 layout 的 `stride()` 与输入 layout 相同。
+- **shape 用于内存布局**：返回 layout 的 `shape()` 用于 `crd2offset`/地址计算，表达“期望 tile 尺寸”（可能是 (rows, cols) 或被转换成与父 layout 同结构的嵌套 shape）。
+- **origin_shape 表达逻辑有效范围**：返回 layout 的 `origin_shape()` 表达该 tile 在逻辑上还剩多少有效元素（用于 tail/boundary）。
+
+**函数签名**
 
 ```cpp
-Layout a   = Layout<Shape<Shape<_4,_2>,Shape<_4,_3>>, Stride<Stride<_4,_16>,Stride<_1,_32>>>{}; // ((4,2),(4,3)):((4,16),(1,32))
-Layout a0  = MakeLayoutTile(a, MakeShape(4, 4)); // ((4,1),(4,1)):((4,16),(1,32))
+template <class Layout, class ShapeTile, class Coord>
+auto GetTileLayout(Layout const& layout,
+                   ShapeTile const& shapeTile,  // tile 的“期望尺寸”，rank=1 或 rank=2 的一层 tuple
+                   Coord const& coord);         // 元素坐标（不是 tile 坐标），rank 与 shapeTile 一致
 ```
 
-`MakeLayoutTile`接口改变了原本layout的shape，不改变stride。
+**参数约束**：
+
+- `shapeTile` 与 `coord` 都必须是 **一层 tuple**（`depth==1`）
+- `rank(shapeTile)` 只能是 **1 或 2**
+- `rank(coord) == rank(shapeTile)`
+
+```cpp
+// 示例：创建一个 tile layout，用于内存布局的尺寸为 (16, 16)
+// GetTileLayout 会根据 coord 和原始 layout 的 origin_shape 自动计算实际的逻辑尺寸
+auto tileLayout = GetTileLayout(originalLayout,
+                                MakeShape(16, 16),  // 用于内存布局的尺寸
+                                MakeCoord(0, 0));   // 元素坐标，用于计算实际的 origin_shape
+```
+
+`GetTileLayout` 返回的是一个 **tile 视图的布局**：
+
+- 新 layout 的 `shape()` 以 `shapeTile` 表达“期望的 tile 尺寸”，但是否**直接等于** `shapeTile` 取决于父 layout 的结构：
+  - 若父 layout 为普通 vector/matrix（`depth==1` 且 `rank` 与 `shapeTile` 一致），则 `shape() == shapeTile`。
+  - 若父 layout 为嵌套/分形结构（如 `zN/nZ/zZ/L0C` 等，`depth>1`），当前实现仅支持 `rank=2`：会按父 layout 的内层块尺寸把 `(rows, cols)` 转换成**同结构**的嵌套 `Shape`（外层维度为按块划分后的 ceildiv），以保持布局结构一致。
+- 新 layout 的 `stride()` 与原 layout 保持一致。
+- 新 layout 的 `origin_shape()` 会根据 `coord`（**元素坐标**）和父 layout 的 `origin_shape()` 计算得到：
+  - 对每个维度 \(d\)，有：`origin_shape[d] = min(shapeTile[d], max(origin_base[d] - coord[d], 0))`
+  - 当 tile 触及边界时，`origin_shape()` 会被裁剪成实际剩余的逻辑尺寸，从而自动表达 tail tile。
+
+### Origin Shape 说明
+
+`OriginShape` 用于区分用于内存布局的尺寸和实际逻辑尺寸：
+
+- **Shape**：用于内存布局计算的尺寸，可能包含 padding/对齐后的尺寸。它描述了数据在内存中的实际布局结构。
+- **OriginShape**：实际逻辑尺寸，用于处理边界情况（tail tile）。它描述数据“真实有效”的逻辑范围。
+
+**示例**：
+- 假设有一个 100x100 的矩阵，使用 zN 布局
+- `origin_shape = (100, 100)` - 逻辑尺寸：100行x100列
+- `shape = ((16, 7), (16, 7))` - 内存布局：fractal结构，16行x7个fractal块（行方向），16列x7个fractal块（列方向）
+- 实际内存中可能有 padding，所以是 16*7=112，而不是 100
+
+这种设计使得在 block 层和 kernel 层可以自动处理边界情况，无需手动计算实际尺寸。
