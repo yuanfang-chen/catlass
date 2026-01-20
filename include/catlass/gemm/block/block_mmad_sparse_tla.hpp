@@ -250,7 +250,8 @@ public:
                     AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList_[l1ListIdNext]);
 
                     auto l1BTensor = tla::MakeTensor(l1BTensorList_[l1ListIdNext], l1BLayout, Arch::PositionL1{});
-                    auto SrcBTlaTensor = GetTile(b, tla::MakeCoord(bL1Row * L1_K / DENSE_MATRIX_B_OFFSET, bL1Col * L0_N), tla::MakeShape(l1K, nPartActual));
+                    auto srcBTlaTensor = GetTile(b, tla::MakeCoord(bL1Row * L1_K / DENSE_MATRIX_B_OFFSET, bL1Col * L0_N),
+                            tla::MakeShape(l1K / DENSE_MATRIX_B_OFFSET, nPartActual));
 
                     auto l1BIndexLayout =
                         tla::MakeLayout<int32_t, L1IdxLayout>(bTileHeight / INDEX_MATRIX_OFFSET, bTileWidth);
@@ -261,7 +262,7 @@ public:
                                                             tla::MakeCoord(bL1Row * L1_K / INDEX_MATRIX_OFFSET, bL1Col * L0_N),
                                                             Arch::PositionGM{});
 
-                    copyGmToL1B(l1BTensor, SrcBTlaTensor);
+                    copyGmToL1B(l1BTensor, srcBTlaTensor);
 
                     copyGmToL1BIdx(l1BIdxTensor, sparseIdxTlaTensor);
 
