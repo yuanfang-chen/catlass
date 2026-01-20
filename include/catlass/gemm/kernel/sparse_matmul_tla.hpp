@@ -375,7 +375,7 @@ public:
             auto bGlobalTensor = tla::MakeTensor(bGlobalT, bTlaTensor_.layout(), Arch::PositionGM{});
             auto cGlobalTensor = tla::MakeTensor(cGlobalT, cTlaTensor_.layout(), Arch::PositionGM{});
             auto indexGlobalTensor = tla::MakeTensor(indexGlobalT, indexTlaTensor_.layout(), Arch::PositionGM{});
-            blockMmadOp.IterateAll(cGlobalTensor, aGlobalTensor, bGlobalTensor, indexGlobalTensor, blockShape);
+            blockMmadOp.operator(cGlobalTensor, aGlobalTensor, bGlobalTensor, indexGlobalTensor, blockShape);
         }
     }
 };
