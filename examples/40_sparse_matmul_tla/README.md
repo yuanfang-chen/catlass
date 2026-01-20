@@ -33,8 +33,8 @@ function gen_data() {
 function run_kernel {
     echo 'Case: m=' $m ' k=' $k ' n=' $n
     cd ../../output/bin/
-cp -r ../../examples/40_sparse_matmul_tla/input .
-cp -r ../../examples/40_sparse_matmul_tla/output .
+    cp -r ../../examples/40_sparse_matmul_tla/input .
+    cp -r ../../examples/40_sparse_matmul_tla/output .
     ./40_sparse_matmul_tla $m $n $k $device
 }
 
