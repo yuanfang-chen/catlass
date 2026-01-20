@@ -17,7 +17,7 @@
 ```
 m=160
 n=320
-k=192
+k=64
 device=0
 
 function build() {
