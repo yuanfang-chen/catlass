@@ -76,7 +76,7 @@ if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
     add_executable(102_dynamic_optimized_matmul dynamic_optimized_matmul.cpp)
     add_dependencies(catlass_examples 102_dynamic_optimized_matmul)
     add_dependencies(102_dynamic_optimized_matmul ${102_DYNAMIC_OPTIMIZED_MATMUL_LIBS})
-    target_link_options(102_dynamic_optimized_matmul PRIVATE "-Wl,-rpath,${CMAKE_SOURCE_DIR}/output/shared_lib")
+    # target_link_options(102_dynamic_optimized_matmul PRIVATE "-Wl,-rpath,${CMAKE_SOURCE_DIR}/output/shared_lib")
 
     foreach(LIB ${102_DYNAMIC_OPTIMIZED_MATMUL_LIBS})
         install(TARGETS ${LIB} DESTINATION shared_lib COMPONENT 102_dynamic_optimized_matmul)
