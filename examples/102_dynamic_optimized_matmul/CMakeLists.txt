@@ -95,9 +95,9 @@ if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
         COMMAND ${CMAKE_COMMAND} -E echo ""
         COMMAND ${CMAKE_COMMAND} -E echo "To use them, please add the shared library path to your LD_LIBRARY_PATH."
         COMMAND ${CMAKE_COMMAND} -E echo ""
-        COMMAND ${CMAKE_COMMAND} -E echo "If you are currently in the project root directory, enter the following command:"
+        COMMAND ${CMAKE_COMMAND} -E echo "You can enter the following command:"
         COMMAND ${CMAKE_COMMAND} -E echo ""
-        COMMAND ${CMAKE_COMMAND} -E echo "    export LD_LIBRARY_PATH=\$PWD/output/shared_lib:\$LD_LIBRARY_PATH"
+        COMMAND ${CMAKE_COMMAND} -E echo "    export LD_LIBRARY_PATH=${CMAKE_CURRENT_SOURCE_DIR}/output/shared_lib:\\$$LD_LIBRARY_PATH"
         COMMAND ${CMAKE_COMMAND} -E echo ""
         COMMAND ${CMAKE_COMMAND} -E echo "========================================================================="
     )
