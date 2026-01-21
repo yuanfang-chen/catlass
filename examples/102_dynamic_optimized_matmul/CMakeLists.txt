@@ -85,17 +85,24 @@ if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
     install(TARGETS 102_dynamic_optimized_matmul DESTINATION bin COMPONENT 102_dynamic_optimized_matmul)
     install(TARGETS 102_dynamic_optimized_matmul DESTINATION bin COMPONENT catlass_examples)
 
-    message("========================================================")
-    message("                       NOTICE")
-    message("========================================================")
-    message("")
-    message("Please manually add the dynamic library path to LD_LIBRARY_PATH.")
-    message("")
-    message("If you are currently in the project root directory,")
-    message("enter the following command:")
-    message("")
-    message("    export LD_LIBRARY_PATH=\${PWD}/output/shared_lib:\${LD_LIBRARY_PATH}")
-    message("")
-    message("========================================================")
+    function(print_ld_library_notice)
+        message(STATUS "
+    ========================================================================
+                              IMPORTANT NOTICE
+    ========================================================================
+
+    The shared libraries have been built successfully!
+
+    To use them, please add the shared library path to your LD_LIBRARY_PATH.
+
+    If you are currently in the project root directory, enter the following command:
+
+        export LD_LIBRARY_PATH=\$PWD/output/shared_lib:\$LD_LIBRARY_PATH
+
+    ========================================================================
+    ")
+    endfunction()
+
+    print_ld_library_notice()
 
 endif()
