@@ -345,7 +345,6 @@ public:
         }
         // Init
         Init(params);
-        blockMmadOp.Init();
         BlockSchedulerOp bs(params.problemShape, curBlockIdx, blockNum, params.schedulerParams.aicoreNum);
 
         int64_t tileNum = bs.GetTileNum();
