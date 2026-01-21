@@ -1,12 +1,12 @@
-/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #ifndef CATLASS_GEMM_KERNEL_QUANT_GROUPED_MATMUL_SLICE_M_REDUCESUM_HPP
 #define CATLASS_GEMM_KERNEL_QUANT_GROUPED_MATMUL_SLICE_M_REDUCESUM_HPP
@@ -19,74 +19,19 @@
 #include "catlass/detail/callback.hpp"
 #include "catlass/gemm_coord.hpp"
 #include "catlass/matrix_coord.hpp"
+#include "catlass/gemm/kernel/splitk_matmul.hpp"
 
 inline __gm__ struct OpSystemRunCfg g_opSystemRunCfg{Catlass::L2_OFFSET};
 
 namespace Catlass::Gemm::Kernel {
-
-template<
-    class ArchTag_,
-    class Element_
->
-struct MemFill {
-public:
-    using ArchTag = ArchTag_;
-    using Element = Element_;
-
-    CATLASS_DEVICE
-    MemFill(Arch::Resource<ArchTag> &resource)
-    {
-        ubBuffer = resource.ubBuf.template GetBufferByByte<Element>(0);
-    }
-
-    CATLASS_DEVICE
-    void operator()(AscendC::GlobalTensor<Element> const &dst,
-                    uint32_t elementCount, Element fillValue)
-    {
-        if (AscendC::GetBlockIdx() != 0) {
-            return;
-        }
-        const uint32_t maxBurstSize = MAX_BURST_BYTES / sizeof(Element);
-        const uint32_t ubBufferSize = ubBuffer.GetSize() > maxBurstSize ? maxBurstSize : ubBuffer.GetSize();
-        const uint32_t batchCount = elementCount / ubBufferSize;
-        const uint32_t tailElements = elementCount % ubBufferSize;
-
-        // duplicate fillValue to ubBuffer for datacopy later
-        AscendC::Duplicate<Element>(ubBuffer, fillValue, ubBufferSize);
-        AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
-        AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
-        uint32_t currentOffset = 0;
-
-        // fill the main block by datacopy
-        if (batchCount > 0) {
-            for (int index = 0; index < batchCount; ++index) {
-                AscendC::DataCopyPad(dst[currentOffset], ubBuffer,
-                    AscendC::DataCopyExtParams(1, static_cast<uint32_t>(ubBufferSize * sizeof(Element)), 0, 0, 0));
-                currentOffset += ubBufferSize;
-            }
-        }
-        
-        // fill the tail block by datacopy
-        if (tailElements != 0) {
-            AscendC::DataCopyPad(dst[currentOffset], ubBuffer,
-                AscendC::DataCopyExtParams(1, static_cast<uint32_t>(tailElements * sizeof(Element)), 0, 0, 0));
-        }
-    }
-
-    CATLASS_DEVICE
-    ~MemFill() {}
-
-private:
-    static const size_t MAX_BURST_BYTES = 255 * 32;
-    AscendC::LocalTensor<Element> ubBuffer;
-};
 
 template <
     class BlockMmad_,
     class BlockEpilogue_,
     class BlockScheduler_,
     uint32_t WORKSPACE_STAGES_,
-    class ElementGroupList_
+    class ElementGroupList_,
+    class ReduceAdd_
 >
 class GroupedMatmulSliceMPerTokenDequant {
 public:
@@ -114,7 +59,8 @@ public:
     static constexpr uint32_t WORKSPACE_STAGES = WORKSPACE_STAGES_;
     using ElementGroupList = ElementGroupList_;
 
-    using MemFill0 = MemFill<ArchTag, ElementD>;
+    // using MemFill0 = MemFill<ArchTag, ElementD>;
+    using ReduceAdd = ReduceAdd_;
 
     static constexpr uint32_t MAX_TENSOR_COUNT = 256;
 
@@ -185,7 +131,7 @@ public:
     static size_t GetWorkspaceSize(const Arguments &args)
     {
         size_t lenWorkspace = static_cast<size_t>(L1TileShape::M) * L1TileShape::N *
-            args.aicCoreNum * WORKSPACE_STAGES;
+            args.aicCoreNum * WORKSPACE_STAGES + args.problemShape.m() * args.problemShape.n();
         size_t sizeWorkspace = lenWorkspace * sizeof(uint32_t);
         return sizeWorkspace;
     }
@@ -223,6 +169,105 @@ public:
         }
     }
 
+    CATLASS_DEVICE
+    void dequant(Params const &params)
+    {
+        uint32_t coreIdx = AscendC::GetBlockIdx() / AscendC::GetSubBlockNum();
+        uint32_t coreNum = AscendC::GetBlockNum();
+
+        // AscendC::ICachePreLoad(1);
+        BlockScheduler blockScheduler;
+        BlockEpilogue blockEpilogue(resource);
+
+        int64_t gmGroupOffsetScale = 0;
+        int64_t gmGroupOffsetPerTokenScale = 0;
+        int64_t gmGroupOffsetD = 0;
+
+        AscendC::GlobalTensor<ElementGroupList> groupList;
+        groupList.SetGlobalBuffer(params.ptrGroupList);
+
+        AscendC::GlobalTensor<ElementC> gmC;
+        gmC.SetGlobalBuffer(reinterpret_cast<__gm__ ElementC *>(params.ptrWorkspace));
+        auto layoutC = layout::RowMajor{L1TileShape::M * coreNum * WORKSPACE_STAGES, L1TileShape::N};
+       
+        AscendC::GlobalTensor<ElementD> gmAdd;
+        GM_ADDR ptrGmAdd = params.ptrWorkspace +
+          static_cast<size_t>(L1TileShape::M) * L1TileShape::N * coreNum * WORKSPACE_STAGES * sizeof(ElementC);
+        gmAdd.SetGlobalBuffer(reinterpret_cast<__gm__ ElementD *>(ptrGmAdd));
+
+        uint32_t stageId = 0;
+        uint32_t startCoreIdx = 0;
+        for (uint32_t groupIdx = 0; groupIdx < params.problemCount; ++groupIdx) {
+            uint32_t currentM = (groupIdx == 0) ? groupList.GetValue(groupIdx) :
+                (groupList.GetValue(groupIdx) - groupList.GetValue(groupIdx - 1));
+            GemmCoord inGroupProblemShape{currentM, params.problemShape.n(), params.problemShape.k()};
+            
+            LayoutScale layoutScale = params.layoutScale;
+            LayoutPerTokenScale layoutPerTokenScale =
+                params.layoutPerTokenScale.GetTileLayout(inGroupProblemShape.template GetCoordByAxis<0>());
+            LayoutD layoutD = params.layoutD.GetTileLayout(inGroupProblemShape.GetCoordMN());
+
+            EpilogueParams epilogueParams{
+                params.ptrScale + gmGroupOffsetScale, layoutScale,
+                params.ptrPerTokenScale + gmGroupOffsetPerTokenScale, layoutPerTokenScale,
+                reinterpret_cast<__gm__ ElementD *>(ptrGmAdd) + gmGroupOffsetD, layoutD
+            };
+
+            blockScheduler.Update(inGroupProblemShape, L1TileShape::ToCoordMN());
+            blockEpilogue.UpdateParams(epilogueParams);
+            uint32_t coreLoops = blockScheduler.GetCoreLoops();
+
+            GemmCoord blockShapeMNK = L1TileShape::ToCoord();
+            uint32_t startLoopIdx = ((coreIdx < startCoreIdx) ? (coreIdx + coreNum) : coreIdx) - startCoreIdx;
+            for (uint32_t loopIdx = startLoopIdx; loopIdx < coreLoops; loopIdx += coreNum) {
+                GemmCoord blockCoordMNK = blockScheduler.GetBlockCoord(loopIdx);
+                GemmCoord actualBlockShapeMNK = blockScheduler.GetActualBlockShape(blockCoordMNK);
+
+                MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
+                int64_t gmOffsetC = layoutC.GetOffset(offsetC);
+                auto gmBlockC = gmC[gmOffsetC];
+                auto layoutBlockC = layoutC.GetTileLayout(actualBlockShapeMNK.GetCoordMN());
+
+                Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
+                blockEpilogue(
+                    blockShapeMNK, blockCoordMNK,
+                    actualBlockShapeMNK, gmBlockC,
+                    layoutBlockC
+                );
+                Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishComputeList[stageId]);
+
+                stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
+            }
+
+            gmGroupOffsetScale += inGroupProblemShape.n();
+            gmGroupOffsetPerTokenScale += inGroupProblemShape.m();
+            gmGroupOffsetD += inGroupProblemShape.m() * inGroupProblemShape.n();
+            startCoreIdx = (startCoreIdx + coreLoops) % coreNum;
+        }
+    }
+
+    CATLASS_DEVICE
+    void reduce(Params const &params)
+    {
+        uint32_t coreNum = AscendC::GetBlockNum();
+        AscendC::GlobalTensor<ElementD> gmAdd;
+        GM_ADDR ptrGmAdd = params.ptrWorkspace +
+          static_cast<size_t>(L1TileShape::M) * L1TileShape::N * coreNum * WORKSPACE_STAGES * sizeof(ElementC);
+        gmAdd.SetGlobalBuffer(reinterpret_cast<__gm__ ElementD *>(ptrGmAdd));
+
+        using ElementOut = typename ReduceAdd::ElementOut;
+        using ElementAccumulator = typename ReduceAdd::ElementAccumulator;
+
+        Catlass::Arch::CrossCoreBarrier<0x0, PIPE_MTE3>();
+
+        AscendC::GlobalTensor<ElementOut> gmD;
+        gmD.SetGlobalBuffer(reinterpret_cast<__gm__ ElementOut*>(params.ptrD));
+        ReduceAdd reduceAdd(resource);
+        reduceAdd(gmD, gmAdd,
+            static_cast<uint64_t>(params.groupSize) * static_cast<uint64_t>(params.problemShape.n()),
+            params.problemCount);
+    }
+
     template <int32_t CORE_TYPE = g_coreType>
     CATLASS_DEVICE
     void operator()(Params const &params);
@@ -234,14 +279,6 @@ public:
 
         uint32_t coreIdx = AscendC::GetBlockIdx();
         uint32_t coreNum = AscendC::GetBlockNum();
-
-        // If blockNum in one group is bigger than coreNum, let the blocks in the first group directly dataCopy.
-        // If blockNum in one group is smaller than coreNum, use MemFill to keep accuracy.
-        bool skipMemFill =
-            (CeilDiv(params.groupSize, L1TileShape::M) * CeilDiv(params.problemShape.n(), L1TileShape::N)) >= coreNum;
-        if (!skipMemFill){
-            Catlass::Arch::CrossCoreWaitFlag(flagAivFinishMemFill);
-        }
 
         // AscendC::ICachePreLoad(1);
         BlockScheduler blockScheduler;
@@ -350,88 +387,9 @@ public:
     CATLASS_DEVICE
     void operator()<AscendC::AIV>(Params const &params)
     {
-        uint32_t coreIdx = AscendC::GetBlockIdx() / AscendC::GetSubBlockNum();
-        uint32_t coreNum = AscendC::GetBlockNum();
-
-        bool skipMemFill =
-            (CeilDiv(params.groupSize, L1TileShape::M) * CeilDiv(params.problemShape.n(), L1TileShape::N)) >= coreNum;
-        if (!skipMemFill){
-            MemFill0 memFill0(resource);
-            AscendC::GlobalTensor<ElementD> gmD;
-            gmD.SetGlobalBuffer((__gm__ ElementD *)params.ptrD);
-            memFill0(gmD, params.groupSize * params.problemShape.n(), 0);
-
-            Catlass::Arch::CrossCoreBarrier<0x0, PIPE_MTE3>();
-            Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishMemFill);
-        }
-
-        // AscendC::ICachePreLoad(1);
-        BlockScheduler blockScheduler;
-        BlockEpilogue blockEpilogue(resource);
-
-        int64_t gmGroupOffsetScale = 0;
-        int64_t gmGroupOffsetPerTokenScale = 0;
-
-        AscendC::GlobalTensor<ElementGroupList> groupList;
-        groupList.SetGlobalBuffer(params.ptrGroupList);
-
-        AscendC::GlobalTensor<ElementC> gmC;
-        gmC.SetGlobalBuffer(reinterpret_cast<__gm__ ElementC *>(params.ptrWorkspace));
-        auto layoutC = layout::RowMajor{L1TileShape::M * coreNum * WORKSPACE_STAGES, L1TileShape::N};
-
-        uint32_t stageId = 0;
-        uint32_t nonZeroGroupIdx = 0;
-        uint32_t startCoreIdx = 0;
-        for (uint32_t groupIdx = 0; groupIdx < params.problemCount; ++groupIdx) {
-            uint32_t currentM = (groupIdx == 0) ? groupList.GetValue(groupIdx) :
-                (groupList.GetValue(groupIdx) - groupList.GetValue(groupIdx - 1));
-            GemmCoord inGroupProblemShape{currentM, params.problemShape.n(), params.problemShape.k()};
-            
-            LayoutScale layoutScale = params.layoutScale;
-            LayoutPerTokenScale layoutPerTokenScale =
-                params.layoutPerTokenScale.GetTileLayout(inGroupProblemShape.template GetCoordByAxis<0>());
-            LayoutD layoutD = params.layoutD.GetTileLayout(inGroupProblemShape.GetCoordMN());
-
-            EpilogueParams epilogueParams{
-                params.ptrScale + gmGroupOffsetScale, layoutScale,
-                params.ptrPerTokenScale + gmGroupOffsetPerTokenScale, layoutPerTokenScale,
-                params.ptrD, layoutD
-            };
-
-            blockScheduler.Update(inGroupProblemShape, L1TileShape::ToCoordMN());
-            blockEpilogue.UpdateParams(epilogueParams);
-            uint32_t coreLoops = blockScheduler.GetCoreLoops();
-            nonZeroGroupIdx = coreLoops > 0 ? nonZeroGroupIdx + 1 : nonZeroGroupIdx;
-            // blockSkipAtomicAdd must ensure is the first non_zero group and coreLoops is big enough.
-            bool blockSkipAtomicAdd = nonZeroGroupIdx == 1 && coreLoops > 0 && skipMemFill;
-
-            GemmCoord blockShapeMNK = L1TileShape::ToCoord();
-            uint32_t startLoopIdx = ((coreIdx < startCoreIdx) ? (coreIdx + coreNum) : coreIdx) - startCoreIdx;
-            for (uint32_t loopIdx = startLoopIdx; loopIdx < coreLoops; loopIdx += coreNum) {
-                GemmCoord blockCoordMNK = blockScheduler.GetBlockCoord(loopIdx);
-                GemmCoord actualBlockShapeMNK = blockScheduler.GetActualBlockShape(blockCoordMNK);
-
-                MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
-                int64_t gmOffsetC = layoutC.GetOffset(offsetC);
-                auto gmBlockC = gmC[gmOffsetC];
-                auto layoutBlockC = layoutC.GetTileLayout(actualBlockShapeMNK.GetCoordMN());
-
-                Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
-                blockEpilogue(
-                    blockShapeMNK, blockCoordMNK,
-                    actualBlockShapeMNK, gmBlockC,
-                    layoutBlockC, blockSkipAtomicAdd
-                );
-                Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishComputeList[stageId]);
-
-                stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
-            }
-
-            gmGroupOffsetScale += inGroupProblemShape.n();
-            gmGroupOffsetPerTokenScale += inGroupProblemShape.m();
-
-            startCoreIdx = (startCoreIdx + coreLoops) % coreNum;
-        }
+        dequant(params);
+        
+        reduce(params);
 
         AscendC::PipeBarrier<PIPE_ALL>();
     }
@@ -442,7 +400,7 @@ private:
 
     struct AicWaitFunc {
         using MatmulKernel = GroupedMatmulSliceMPerTokenDequant<BlockMmad, BlockEpilogue, BlockScheduler,
-            WORKSPACE_STAGES, ElementGroupList>;
+            WORKSPACE_STAGES, ElementGroupList, ReduceAdd>;
 
         CATLASS_DEVICE
         AicWaitFunc() = default;
@@ -459,7 +417,7 @@ private:
 
     struct AicSetFunc {
         using MatmulKernel = GroupedMatmulSliceMPerTokenDequant<BlockMmad, BlockEpilogue, BlockScheduler,
-            WORKSPACE_STAGES, ElementGroupList>;
+            WORKSPACE_STAGES, ElementGroupList, ReduceAdd>;
 
         CATLASS_DEVICE
         AicSetFunc() = default;
@@ -480,8 +438,6 @@ private:
     AicWaitFunc aicWaitFuncList[WORKSPACE_STAGES];
     AicSetFunc aicSetFuncList[WORKSPACE_STAGES];
 
-    static constexpr Arch::FlagID MEMFILL_FLAG_AIV_FINISH_STORE = 4;
-    Arch::CrossCoreFlag flagAivFinishMemFill{MEMFILL_FLAG_AIV_FINISH_STORE};
     Arch::Resource<ArchTag> resource;
 };
 
