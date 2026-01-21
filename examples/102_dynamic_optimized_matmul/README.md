@@ -37,6 +37,8 @@ DynamicOptimizedMatmul根据shape动态确定Tiling参数，并尽力选择最�
 ```
 # 编译指定用例
 bash scripts/build.sh 102_dynamic_optimized_matmul
+# 动态库编译，需要手动添加动态库路径到LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=$pwd/example/102_dynamic_optimized_matmul/output/shared_lib:$LD_LIBRARY_PATH
 cd output/bin
 # 可执行文件名 |矩阵m轴|n轴|k轴|LayoutA|LayoutB|Device ID
 # 0 is RowMajor, 1 is ColumnMajor
