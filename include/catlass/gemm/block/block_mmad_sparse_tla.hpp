@@ -123,6 +123,12 @@ public:
     static_assert(tla::detail::isColumnMajor<LayoutB>::value, "Only support MatrixB transpose");
 
     CATLASS_DEVICE
+    BlockMmadSparseTla()
+    {
+        Init();
+    }
+
+    CATLASS_DEVICE
     ~BlockMmadSparseTla()
     {
         End();
@@ -217,10 +223,10 @@ public:
                     uint32_t l1ListIdNext = (l1ListId + 1 < STAGES) ? (l1ListId + 1) : 0;
                     int l1K = (kOuterIndex + 1 == kOuterIter) ? tailL1K : L1_K;
                     // -----------------Step1: GM -> L1 -----------------
-                    auto aTileHeight = TRANS_A ? l1K : mPartActual;
-                    auto aTileWidth = TRANS_A ? mPartActual : l1K;
-                    auto aL1Row = TRANS_A ? kOuterIndex : mIndex;
-                    auto aL1Col = TRANS_A ? mIndex : kOuterIndex;
+                    auto aTileHeight = mPartActual;
+                    auto aTileWidth = l1K;
+                    auto aL1Row = mIndex;
+                    auto aL1Col = kOuterIndex;
 
                     auto l1ALayout = tla::MakeLayout<ElementA, L1ALayout>(aTileHeight, aTileWidth);
                     AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList_[l1ListIdNext]);
@@ -228,8 +234,8 @@ public:
 
                     auto l1ATensor = tla::MakeTensor(l1ATensorList_[l1ListIdNext], l1ALayout, Arch::PositionL1{});
                     auto SrcATlaTensor = tla::MakeTensor(a.data(), a.layout(),
-                                                        tla::MakeCoord(aL1Row * (TRANS_A ? L1_K : L0_M),
-                                                                        aL1Col * (TRANS_A ? L0_M : L1_K)),
+                                                        tla::MakeCoord(aL1Row * L0_M,
+                                                                        aL1Col * L1_K),
                                                         Arch::PositionGM{});
                     CopyGmToL1A copyGmToL1A;
                     copyGmToL1A(l1ATensor, SrcATlaTensor);
@@ -281,16 +287,16 @@ public:
                         // -----------------Step2: L1 -> L0-----------------
                         AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0AEventList_[l0AListId]);
 
-                        auto aBaseHeight = TRANS_A ? baseK : mPartActual;
-                        auto aBaseWidth = TRANS_A ? mPartActual : baseK;
-                        auto aL0Row = TRANS_A ? kInnerIndex : mIndex;
-                        auto aL0Col = TRANS_A ? mIndex : kInnerIndex;
+                        auto aBaseHeight = mPartActual;
+                        auto aBaseWidth = baseK;
+                        auto aL0Row = mIndex;
+                        auto aL0Col = kInnerIndex;
                         auto l0ALayout = tla::MakeLayout<ElementA, layout::zZ>(aBaseHeight, aBaseWidth);
                         auto l0ATensor = tla::MakeTensor(l0ATensorList_[l0AListId], l0ALayout, Arch::PositionL0A{});
 
                         auto l1ATileTensor = tla::MakeTensor(l1ATensor.data(), l1ATensor.layout(),
-                                                        tla::MakeCoord(aL0Row * (TRANS_A ? L0_K : 0),
-                                                                        aL0Col * (TRANS_A ? 0 : L0_K)),
+                                                        tla::MakeCoord(aL0Row * 0,
+                                                                        aL0Col * L0_K),
                                                         Arch::PositionL1{});
                         copyL1ToL0A_(l0ATensor, l1ATileTensor);
 
@@ -346,28 +352,6 @@ public:
     }
 
 private:
-/**
-     * @brief Calculate the used size of L1 cache
-     * @param [in] dbL1Flag: flag indicating whether L1 ping pong double buffer is enabled
-     * @return The size of L1 cache that has been used
-     */
-    CATLASS_DEVICE
-    constexpr int32_t GetL1UsedSize(int32_t dbL1Flag)
-    {
-        int32_t sharedl1Size = 0;
-        if constexpr (L1ATlaTensor::position != AscendC::TPosition::A1) {
-            // L1 DB ON
-            sharedl1Size +=
-                dbL1Flag * L0_M * L1_K * sizeof(ElementA);
-        }
-        if constexpr (L1BTlaTensor::position != AscendC::TPosition::A1) {
-            // L1 DB ON
-            sharedl1Size += dbL1Flag * L0_N * (L1_K / DENSE_MATRIX_B_OFFSET + L1_K / INDEX_MATRIX_OFFSET) *
-                            sizeof(ElementB);
-        }
-        return sharedl1Size;
-    }
-
     /**
      * @brief End function, release all events
      */
