@@ -104,6 +104,19 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
 int main(int argc, const char **argv)
 {
+    std::cout << "========================================================" << std::endl;
+    std::cout << "                       NOTICE" << std::endl;
+    std::cout << "========================================================" << std::endl;
+    std::cout << std::endl;
+    std::cout << "Please manually add the dynamic library path to LD_LIBRARY_PATH." << std::endl;
+    std::cout << std::endl;
+    std::cout << "If you are currently in the project root directory, " << std::endl;
+    std::cout << "enter the following command:" << std::endl;
+    std::cout << std::endl;
+    std::cout << "    export LD_LIBRARY_PATH=$PWD/output/shared_lib:$LD_LIBRARY_PATH" << std::endl;
+    std::cout << std::endl;
+    std::cout << "========================================================" << std::endl;
+
     const uint32_t deviceId = std::atoi(argv[argc - 1]);
     ACL_CHECK(aclrtSetDevice(deviceId));
     ACL_CHECK(aclInit(nullptr));
