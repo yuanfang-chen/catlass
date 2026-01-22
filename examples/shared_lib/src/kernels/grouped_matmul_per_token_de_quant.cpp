@@ -133,14 +133,14 @@ void GMMSliceMPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream stream, c
     using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
 
     // kernel level
-    using MatmulKernel = Gemm::Kernel::GroupedMatmulSliceMPerTokenDequantMultiStageWorkspace<
+    using MatmulKernel = typename Gemm::Kernel::GroupedMatmulSliceMPerTokenDequantMultiStageWorkspace<
         BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementGroupList>;
 
-    using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
+    using MatmulAdapter = typename Gemm::Device::DeviceGemm<MatmulKernel>;
 
-    MatmulKernel::Arguments arguments{
-        options.problemShape, problemCount,        aicCoreNum, deviceGroupList, deviceA, deviceB,
-        deviceScale,          devicePerTokenScale, deviceD};
+    typename MatmulKernel::Arguments arguments{
+        problemShape, problemCount, blockNum, deviceGroupList, deviceA, deviceB,
+        deviceScale, devicePerTokenScale, deviceC};
 
     MatmulAdapter matmulOp;
     RunAdapter<MatmulAdapter>(matmulOp, arguments, stream, blockNum);
@@ -150,12 +150,12 @@ void GMMSliceMPerTokenDeQuant(const uint32_t blockNum, aclrtStream stream, const
     if (kernelInfo.split == KernelInfo::GMMSplit::SPLIT_M) {
         if (kernelInfo.k > kernelInfo.n) {
             if (kernelInfo.inputDataType == ACL_INT8 && kernelInfo.outputDataType == ACL_BF16) {
-                GMMSliceMPerTokenDeQuantImpl<layout::RowMajor, layout::RowMajor, layout::RowMajor, int_8, bfloat16_t,
+                GMMSliceMPerTokenDeQuantImpl<layout::RowMajor, layout::RowMajor, layout::RowMajor, int8_t, bfloat16_t,
                                   KernelInfo::GMMSplit::SPLIT_M, true>(blockNum, stream, kernelInfo);
             }
         } else {
             if (kernelInfo.inputDataType == ACL_INT8 && kernelInfo.outputDataType == ACL_BF16) {
-                GMMSliceMPerTokenDeQuantImpl<layout::RowMajor, layout::RowMajor, layout::RowMajor, int_8, bfloat16_t,
+                GMMSliceMPerTokenDeQuantImpl<layout::RowMajor, layout::RowMajor, layout::RowMajor, int8_t, bfloat16_t,
                                   KernelInfo::GMMSplit::SPLIT_M, false>(blockNum, stream, kernelInfo);
             }
         }
