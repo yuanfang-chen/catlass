@@ -80,8 +80,8 @@ void GMMSliceMPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream stream, c
     constexpr bool SPLITK_OR_SPLITM_K_GT_N = GMM_SPLIT == KernelInfo::GMMSplit::SPLIT_K || !K_GT_N;
 
     // Prepare FFTS address
-    uint64_t fftsAddr{0};
     uint32_t fftsLen{0};
+    uint64_t fftsAddr{0};
     RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
 
     using ArchTag = Arch::AtlasA2;
@@ -143,7 +143,7 @@ void GMMSliceMPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream stream, c
         deviceScale, devicePerTokenScale, deviceC};
 
     MatmulAdapter matmulOp;
-    RunAdapter<MatmulAdapter>(matmulOp, arguments, stream, blockNum);
+    RunAdapter<MatmulAdapter>(matmulOp, arguments, stream, blockNum, fftsAddr);
 }
 
 void GMMSliceMPerTokenDeQuant(const uint32_t blockNum, aclrtStream stream, const KernelInfo &kernelInfo) {

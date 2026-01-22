@@ -105,6 +105,7 @@ static void Run(const Options &options)
     kernelInfo.m = m;
     kernelInfo.n = n;
     kernelInfo.k = k;
+    kernelInfo.groupList = groupList;
 
     CatlassKernel::GMMSliceMPerTokenDeQuant(aicCoreNum, stream, kernelInfo);
 
