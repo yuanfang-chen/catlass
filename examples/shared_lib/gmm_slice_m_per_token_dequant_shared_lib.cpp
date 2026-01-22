@@ -14,7 +14,7 @@
 
 using namespace Catlass;
 
-using Options = GemmOptions;
+using Options = GroupedGemmOptions;
 
 static void Run(const Options &options)
 {
@@ -41,7 +41,7 @@ static void Run(const Options &options)
 
     size_t sizeA = lenA * sizeof(int8_t);
     size_t sizeB = lenB * sizeof(int8_t);
-    size_t sizeC = lenD * sizeof(bfloat16);
+    size_t sizeC = lenC * sizeof(bfloat16);
     size_t sizeScale = lenScale * sizeof(bfloat16);
     size_t sizePerTokenScale = lenPerTokenScale * sizeof(bfloat16);
 
@@ -110,7 +110,7 @@ static void Run(const Options &options)
 
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
-    std::vector<bfloat16_t> hostC(lenC);
+    std::vector<bfloat16> hostC(lenC);
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);
@@ -118,7 +118,7 @@ static void Run(const Options &options)
         options.problemShape, problemCount, groupList, hostA, layoutA, hostB, layoutB, hostScale, layoutScale,
         hostPerTokenScale, layoutPerTokenScale, hostGolden, layoutC
     );
-    std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hostGolden, k, groupList[problemCount - 1] * n);
+    std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k, groupList[problemCount - 1] * n);
     if (errorIndices.empty()) {
         std::cout << "Compare success." << std::endl;
     } else {

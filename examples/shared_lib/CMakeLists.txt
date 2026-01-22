@@ -29,7 +29,7 @@ add_dependencies(shared_lib catlass_kernel_static)
 
 if(DEFINED CATLASS_BUILD_USAGE AND CATLASS_BUILD_USAGE)
     file(GLOB CATLASS_SHARED_LIB_EXAMPLES ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
-    foreach(EXAMPLE_FILE IN LISTS CATLASS_SHARED_LIB_EXAMPLE_SRC)
+    foreach(EXAMPLE_FILE IN LISTS CATLASS_SHARED_LIB_EXAMPLES)
         get_filename_component(EXAMPLE_NAME ${EXAMPLE_FILE} NAME)
         get_filename_component(EXAMPLE_NAME_WE ${EXAMPLE_FILE} NAME_WE)
         add_executable(${EXAMPLE_NAME_WE} ${EXAMPLE_NAME})
