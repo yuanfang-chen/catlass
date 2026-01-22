@@ -137,9 +137,31 @@ mkdir -p "$BUILD_DIR" "$OUTPUT_DIR"
 
 function build_python_extension() {
     echo -e "${INFO}Building Python extension...${NC}"
-    cd "$CMAKE_SOURCE_DIR/examples/python_extension" || exit 1
-    rm -rf build dist ./*.egg-info
-    python3 setup.py bdist_wheel --dist-dir "$OUTPUT_DIR/python_extension"
+    local PYEXT_DIR="$CMAKE_SOURCE_DIR/examples/python_extension"
+    local PYEXT_CMAKE_BUILD_DIR="$BUILD_DIR/python_extension"
+    local PYEXT_PY_BUILD_DIR="$PYEXT_DIR/build"
+    local PYEXT_PY_BUILD_LIB="$PYEXT_PY_BUILD_DIR/lib"
+    local PYEXT_PKG_DIR="$PYEXT_PY_BUILD_LIB/torch_catlass"
+    local PYEXT_DIST_DIR="$OUTPUT_DIR/python_extension"
+
+    cd "$PYEXT_DIR" || exit 1
+    rm -rf "$PYEXT_CMAKE_BUILD_DIR" "$PYEXT_PY_BUILD_DIR" "$PYEXT_DIR/dist" "$PYEXT_DIR"/*.egg-info
+    mkdir -p "$PYEXT_CMAKE_BUILD_DIR" "$PYEXT_PKG_DIR" "$PYEXT_DIST_DIR"
+
+    # Build pure python package files into build/lib first.
+    python3 setup.py build_py
+
+    # Build _C with cmake to allow extra compile options via CMAKE_OPTIONS.
+    cmake -S "$CMAKE_SOURCE_DIR" -B "$PYEXT_CMAKE_BUILD_DIR" \
+        -DCMAKE_BUILD_TYPE="$CMAKE_BUILD_TYPE" \
+        -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$PYEXT_PKG_DIR" \
+        -DPython3_EXECUTABLE="$(which python3)" \
+        -DBUILD_PYBIND=True \
+        "${CMAKE_OPTIONS[@]}"
+    cmake --build "$PYEXT_CMAKE_BUILD_DIR" --target _C -j
+
+    # Package wheel without triggering build_ext again.
+    python3 setup.py bdist_wheel --skip-build --dist-dir "$PYEXT_DIST_DIR"
     echo -e "${INFO}Python extension built successfully${NC}"
 }
 
