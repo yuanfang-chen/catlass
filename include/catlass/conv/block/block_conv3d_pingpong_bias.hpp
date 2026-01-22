@@ -764,7 +764,6 @@ protected:
             iterParams.padList[PAD_IDX_R] = conv3dParams.padright();
             iterParams.padList[PAD_IDX_T] = padTopL1;
             iterParams.padList[PAD_IDX_B] = padBottomL1;
-            // SetFmatrix(iterParams.hiLoadL1, conv3dParams.wi(), padList, AscendC::FmatrixMode::FMATRIX_LEFT);
 
             uint64_t aL1Offset = 0;
             if (set2dFlagDHead) {
