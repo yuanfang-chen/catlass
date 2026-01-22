@@ -319,7 +319,7 @@ public:
     {
         Catlass::Arch::CrossCoreWaitFlag(flagAivFinishPrologue);
 
-        AscendC::ICachePreLoad(1);
+        // AscendC::ICachePreLoad(1);
         BlockScheduler blockScheduler;
         BlockMmad blockMmad(resource);
 
@@ -454,7 +454,7 @@ public:
         Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishPrologue);
 
         // finish prologue and start epilogue
-        AscendC::ICachePreLoad(1);
+        // AscendC::ICachePreLoad(1);
         BlockScheduler blockScheduler;
         BlockEpilogue blockEpilogue(resource);
 
