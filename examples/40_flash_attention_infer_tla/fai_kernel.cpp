@@ -350,7 +350,7 @@ class FAInferKernelTla {
                     auto tensorOTmp = tla::MakeTensor(gOTmp[gmOTmpOffset], layoutOTmpCube, Arch::PositionGM{});
                     GemmCoord actualBlockShapePV{rowNum, embed, stackSeqTile};
 
-                    if ((stackSeqCount - preLaunch == totalStackSeqNum - 1) && (maskType != 0)) { // 加mask
+                    if ((stackSeqCount - preLaunch == totalStackSeqNum - 1) && (maskType != 0)) { // with mask
                         if constexpr (!PAGED_CACHE_FLAG) {
                             blockMmadPVTail(
                                 tensorP, tensorV, tensorOTmp, gBlockTable,
@@ -364,7 +364,7 @@ class FAInferKernelTla {
                                 pagedBlockSize, noSkipKvS, strideKV, softmaxReady, noMaskTailS, 1
                             );
                         }
-                    } else { // 不加mask
+                    } else { // without mask
                         if constexpr (!PAGED_CACHE_FLAG) {
                             blockMmadPV(
                                 tensorP, tensorV, tensorOTmp, gBlockTable,
