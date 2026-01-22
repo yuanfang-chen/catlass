@@ -140,7 +140,7 @@ public:
     CATLASS_DEVICE
     void operator()<AscendC::AIC>(Params const &params)
     {
-        AscendC::ICachePreLoad(1);
+        // AscendC::ICachePreLoad(1);
         BlockScheduler matmulBlockScheduler;
         BlockMmad blockMmad(resource);
 
@@ -250,7 +250,7 @@ public:
     template <>
     CATLASS_DEVICE void operator()<AscendC::AIV>(Params const &params)
     {
-        AscendC::ICachePreLoad(1);
+        // AscendC::ICachePreLoad(1);
         BlockScheduler matmulBlockScheduler;
 
         AscendC::GlobalTensor<ElementC> gmWorkspace;
