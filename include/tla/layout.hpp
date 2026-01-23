@@ -47,11 +47,50 @@ Coord<Ts...> MakeCoord(Ts const&... t) {
     return {t...};
 }
 
+struct UnpackedMakeShape {
+    template <class... T>
+    CATLASS_HOST_DEVICE constexpr
+    auto operator()(T const&... a) const {
+        return MakeShape(a...);
+    }
+};
+
+namespace detail {
+
+// Type trait to generate OriginShape type with rank=R, depth=1, element type=uint32_t
+template <int Rank, class Sequence = void>
+struct MakeOriginShapeTypeImpl;
+
+template <int Rank, size_t... Is>
+struct MakeOriginShapeTypeImpl<Rank, tla::index_sequence<Is...>> {
+    template <size_t>
+    using repeat_type = uint32_t;
+    using type = Shape<repeat_type<Is>...>;
+};
+
+template <class Stride>
+using make_origin_shape_type = typename MakeOriginShapeTypeImpl<rank_v<Stride>, tla::make_index_sequence<rank_v<Stride>>>::type;
+
+// 计算默认的 origin_shape：将 shape 扁平化为 depth=1
+template <class Shape>
+CATLASS_HOST_DEVICE constexpr
+auto make_default_origin_shape(Shape const& shape) {
+    if constexpr (depth_v<Shape> == 1) {
+        // depth=1: 直接返回 shape
+        return shape;
+    } else {
+        // depth>1: 递归计算每个维度的 Product，然后扁平化
+        return tla::transform_apply(shape, Product{}, UnpackedMakeShape{});
+    }
+}
+
+} // namespace detail
+
 //
 // Layout
 //
 
-template <class Shape, class Stride, class OriginShape = Shape>
+template <class Shape, class Stride, class OriginShape = detail::make_origin_shape_type<Stride>>
 struct Layout : private tla::tuple<Shape, Stride, OriginShape> {
     // NOTE: This defaults static Shapes/Strides correctly, but not dynamic
     CATLASS_HOST_DEVICE constexpr
@@ -133,7 +172,8 @@ auto MakeLayout(Shape const& shape, Stride const& stride)
 {
     static_assert(is_tuple<Shape>::value || is_integral<Shape>::value);
     static_assert(is_tuple<Stride>::value || is_integral<Stride>::value);
-    return MakeLayout(shape, stride, shape);
+    auto DefaultOriginShape = detail::make_default_origin_shape(shape);
+    return MakeLayout(shape, stride, DefaultOriginShape);
 }
 
 // Convenience tags for common layouts
