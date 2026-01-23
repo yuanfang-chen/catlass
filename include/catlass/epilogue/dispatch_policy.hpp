@@ -102,6 +102,19 @@ struct EpilogueAtlasA2Gemv {
     using ArchTag = Arch::AtlasA2;
 };
 ///////////////////////////
+
+// ///////////////////////////
+// For AtlasA5, fai_opt
+struct EpilogueOnlineSoftmaxCasualMask{
+    using ArchTag = Arch::AtlasA5;
+};
+
+struct EpilogueRescaleOSplitRow{
+    using ArchTag = Arch::AtlasA5;
+};
+
+// ///////////////////////////
+
 }  // namespace Catlass::Epilogue
 
 #endif  // CATLASS_EPILOGUE_DISPATCH_POLICY_HPP
