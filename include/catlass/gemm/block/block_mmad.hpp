@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -131,4 +131,5 @@ struct BlockMmadAiv {
 #include "catlass/gemm/block/block_mmad_streamk.hpp"
 #include "catlass/gemm/block/block_mmad_w4a4_per_token_per_channel_dequant.hpp"
 #include "catlass/gemm/block/block_mmad_sparse_tla.hpp"
+#include "catlass/gemm/block/block_mmad_preload_async_with_callback_tla.hpp"
 #endif // CATLASS_GEMM_BLOCK_BLOCK_MMAD_HPP
