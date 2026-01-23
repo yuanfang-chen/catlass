@@ -11,9 +11,9 @@
 - 理论模板：`Common模板`
 - 工程优化：`流水优化（Multi Buffer）`
 - 关键交付件
-    - host：[00_basic_matmul](../../../examples/00_basic_matmul/basic_matmul.cpp)
-    - kernel：[basic_matmul.hpp](../../../include/catlass/gemm/kernel/basic_matmul.hpp)
-    - blockMmad：[block_mmad_pingpong.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
+    - host：[00_basic_matmul](../../examples/00_basic_matmul/basic_matmul.cpp)
+    - kernel：[basic_matmul.hpp](../../include/catlass/gemm/kernel/basic_matmul.hpp)
+    - blockMmad：[block_mmad_pingpong.hpp](../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
 - dispatchPolicy：`MmadAtlasA2Pingpong`
 </details>
 
@@ -25,9 +25,9 @@
     - `流水优化（Multi Buffer）`
     - `读取带宽优化（padding）- PaddingMatrixND`
 - 关键交付件
-    - host：[04_padding_matmul](../../../examples/04_padding_matmul/padding_matmul.cpp)
-    - kernel：[padding_matmul.hpp](../../../include/catlass/gemm/kernel/padding_matmul.hpp)
-    - blockMmad：[block_mmad_pingpong.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
+    - host：[04_padding_matmul](../../examples/04_padding_matmul/padding_matmul.cpp)
+    - kernel：[padding_matmul.hpp](../../include/catlass/gemm/kernel/padding_matmul.hpp)
+    - blockMmad：[block_mmad_pingpong.hpp](../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
 - dispatchPolicy：`MmadAtlasA2Pingpong`
 </details>
 
@@ -42,10 +42,10 @@
     - `读取带宽优化（ShuffleK）`
     - `读取带宽优化（小M下指令替换）`（需要修改样例使能）
 - 关键交付件
-    - host：[06_optimized_matmul](../../../examples/06_optimized_matmul/optimized_matmul.cpp)
-    - kernel：[optimized_matmul.hpp](../../../include/catlass/gemm/kernel/optimized_matmul.hpp)
-    - Padding前处理组件：[padding_matmul.hpp](../../../include/catlass/gemm/kernel/padding_matmul.hpp)
-    - blockMmad：[block_mmad_preload.hpp](../../../include/catlass/gemm/block/block_mmad_preload.hpp)
+    - host：[06_optimized_matmul](../../examples/06_optimized_matmul/optimized_matmul.cpp)
+    - kernel：[optimized_matmul.hpp](../../include/catlass/gemm/kernel/optimized_matmul.hpp)
+    - Padding前处理组件：[padding_matmul.hpp](../../include/catlass/gemm/kernel/padding_matmul.hpp)
+    - blockMmad：[block_mmad_preload.hpp](../../include/catlass/gemm/block/block_mmad_preload.hpp)
 - dispatchPolicy：`MmadAtlasA2Preload`
 - ⚠️ 注意：即使没有使用`PaddingMatrixNZ`前处理，依然会产生MIX算子编译和CV1:0启动的开销（比仅AIC启动的开销大）
 </details>
@@ -56,9 +56,9 @@
 - 理论模板：`多核切K模板 MultiCoreSplitK`
 - 工程优化：`流水优化（Multi Buffer）`
 - 关键交付件
-    - host：[09_splitk_matmul](../../../examples/09_splitk_matmul/optimized_matmul.cpp)
-    - kernel：[splitk_matmul.hpp](../../../include/catlass/gemm/kernel/splitk_matmul.hpp)
-    - blockMmad：[block_mmad_pingpong.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
+    - host：[09_splitk_matmul](../../examples/09_splitk_matmul/optimized_matmul.cpp)
+    - kernel：[splitk_matmul.hpp](../../include/catlass/gemm/kernel/splitk_matmul.hpp)
+    - blockMmad：[block_mmad_pingpong.hpp](../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
 - dispatchPolicy：`MmadAtlasA2Pingpong`
 </details>
 
@@ -72,9 +72,9 @@
     - `流水优化（Preload）`
     - `读取带宽优化（ShuffleK）`
 - 关键交付件
-    - host：[21_basic_matmul_preload_zN](../../../examples/09_splitk_matmul/basic_matmul_preload_zN.cpp)
-    - kernel：[basic_matmul_preload.hpp](../../../include/catlass/gemm/kernel/basic_matmul_preload.hpp)
-    - blockMmad：[block_mmad_preload.hpp](../../../include/catlass/gemm/block/block_mmad_preload.hpp)
+    - host：[21_basic_matmul_preload_zN](../../examples/09_splitk_matmul/basic_matmul_preload_zN.cpp)
+    - kernel：[basic_matmul_preload.hpp](../../include/catlass/gemm/kernel/basic_matmul_preload.hpp)
+    - blockMmad：[block_mmad_preload.hpp](../../include/catlass/gemm/block/block_mmad_preload.hpp)
 - dispatchPolicy：`MmadAtlasA2Preload`
 </details>
 
@@ -86,11 +86,11 @@
     - `流水优化（Multi Buffer）`
     - `读取带宽优化（padding）- PaddingMatrixND`
 - 关键交付件
-    - host：[22_padding_splitk_matmul](../../../examples/22_padding_splitk_matmul/padding_splitk_matmul.cpp)
-    - kernel：[padding_splitk_matmul.hpp](../../../include/catlass/gemm/kernel/padding_splitk_matmul.hpp)
-    - Padding前处理组件：[padding_matmul.hpp](../../../include/catlass/gemm/kernel/padding_matmul.hpp)
-    - SplitkReduceAdd后处理组件：[splitk_matmul.hpp](../../../include/catlass/gemm/kernel/splitk_matmul.hpp)
-    - blockMmad：[block_mmad_pingpong.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
+    - host：[22_padding_splitk_matmul](../../examples/22_padding_splitk_matmul/padding_splitk_matmul.cpp)
+    - kernel：[padding_splitk_matmul.hpp](../../include/catlass/gemm/kernel/padding_splitk_matmul.hpp)
+    - Padding前处理组件：[padding_matmul.hpp](../../include/catlass/gemm/kernel/padding_matmul.hpp)
+    - SplitkReduceAdd后处理组件：[splitk_matmul.hpp](../../include/catlass/gemm/kernel/splitk_matmul.hpp)
+    - blockMmad：[block_mmad_pingpong.hpp](../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
 - dispatchPolicy：`MmadAtlasA2Pingpong`
 </details>
 
@@ -103,9 +103,9 @@
     - `流水优化（Multi Buffer）`(全载的A矩阵在L1上不使用多buffer)
     - `读取带宽优化（L1常驻）`
 - 关键交付件
-    - host：[25_matmul_full_loadA](../../../examples/09_splitk_matmul/25_matmul_full_loadA.cpp)
-    - kernel：[matmul_full_loadA.hpp](../../../include/catlass/gemm/kernel/matmul_full_loadA.hpp)
-    - blockMmad：[block_mmad_pingpong_full_loadA.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong_full_loadA.hpp)
+    - host：[25_matmul_full_loadA](../../examples/09_splitk_matmul/25_matmul_full_loadA.cpp)
+    - kernel：[matmul_full_loadA.hpp](../../include/catlass/gemm/kernel/matmul_full_loadA.hpp)
+    - blockMmad：[block_mmad_pingpong_full_loadA.hpp](../../include/catlass/gemm/block/block_mmad_pingpong_full_loadA.hpp)
 - dispatchPolicy：`MmadAtlasA2FullLoadA`
 - BlockScheduler：`GemmIdentityBlockSwizzleL1FullLoad`
 </details>
@@ -118,9 +118,9 @@
     - `流水优化（Multi Buffer）`
     - `Scalar开销消减`
 - 关键交付件
-    - host：[31_small_matmul](../../../examples/31_small_matmul/small_matmul.cpp)
-    - kernel：[small_matmul.hpp](../../../include/catlass/gemm/kernel/small_matmul.hpp)
-    - blockMmad：[block_mmad_small.hpp](../../../include/catlass/gemm/block/block_mmad_small.hpp)
+    - host：[31_small_matmul](../../examples/31_small_matmul/small_matmul.cpp)
+    - kernel：[small_matmul.hpp](../../include/catlass/gemm/kernel/small_matmul.hpp)
+    - blockMmad：[block_mmad_small.hpp](../../include/catlass/gemm/block/block_mmad_small.hpp)
 - dispatchPolicy：`MmadAtlasA2Small`
 - BlockScheduler：kernel内实际不使用
 </details>
@@ -134,10 +134,10 @@
     - `读取带宽优化（Padding）- PaddingMatrixNZ`
     - `写出带宽优化`
 - 关键交付件
-    - host：[34_single_core_splitk_matmul](../../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)
-    - kernel：[single_core_slicek_matmul.hpp](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp)
-    - Padding前处理组件和RemovePaddingNDAndCast后处理组件：[padding_matmul.hpp](../../../include/catlass/gemm/kernel/padding_matmul.hpp)
-    - blockMmad：[block_mmad_single_core_splitk.hpp](../../../include/catlass/gemm/block/block_mmad_single_core_splitk.hpp)
+    - host：[34_single_core_splitk_matmul](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)
+    - kernel：[single_core_slicek_matmul.hpp](../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp)
+    - Padding前处理组件和RemovePaddingNDAndCast后处理组件：[padding_matmul.hpp](../../include/catlass/gemm/kernel/padding_matmul.hpp)
+    - blockMmad：[block_mmad_single_core_splitk.hpp](../../include/catlass/gemm/block/block_mmad_single_core_splitk.hpp)
 - dispatchPolicy：`MmadAtlasA2SingleCoreSplitk`
 - BlockScheduler：`SingleCoreSplitkGemmIdentityBlockSwizzle`
 </details>
@@ -322,9 +322,9 @@ for ... {
 <img src="https://raw.gitcode.com/user-images/assets/7801479/1edf8fb8-c8e2-4b84-b742-0e6c507efb64/9preload1.png" width="100%">
 
 ### 特性承载代码
-- [block_mmad_preload.hpp](../../../include/catlass/gemm/block/block_mmad_preload.hpp)，对应dispatchPolicy：`MmadAtlasA2Preload`，需要在kernel内手动计算传入下一块预载数据的信息。
-- [block_mmad_preload_async.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async.hpp)，对应dispatchPolicy：`MmadAtlasA2PreloadAsync`，通过异步控制，无需手动计算下一块预载数据信息，并支持mmad计算完成后的`Callback`传入。
-- [block_mmad_preload_async_with_callback.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async_with_callback.hpp)，对应dispatchPolicy：`MmadAtlasA2PreloadAsyncWithCallback`，通过异步控制，无需手动计算下一块预载数据信息，并支持blockMmad计算前后的`Callback`传入。
+- [block_mmad_preload.hpp](../../include/catlass/gemm/block/block_mmad_preload.hpp)，对应dispatchPolicy：`MmadAtlasA2Preload`，需要在kernel内手动计算传入下一块预载数据的信息。
+- [block_mmad_preload_async.hpp](../../include/catlass/gemm/block/block_mmad_preload_async.hpp)，对应dispatchPolicy：`MmadAtlasA2PreloadAsync`，通过异步控制，无需手动计算下一块预载数据信息，并支持mmad计算完成后的`Callback`传入。
+- [block_mmad_preload_async_with_callback.hpp](../../include/catlass/gemm/block/block_mmad_preload_async_with_callback.hpp)，对应dispatchPolicy：`MmadAtlasA2PreloadAsyncWithCallback`，通过异步控制，无需手动计算下一块预载数据信息，并支持blockMmad计算前后的`Callback`传入。
 </details>
 
 <details>
@@ -354,8 +354,8 @@ for ... {
 <font color="red">实际应用中，不同case适合的padding方式不同，暂无全局最优Padding选择。</font>
 
 ### 特性承载代码
-- [padding_matmul.hpp](../../../include/catlass/gemm/kernel/padding_matmul.hpp)中包含Padding前处理组件。
-- 实际适配可参考[06_optimized_matmul](../../../examples/06_optimized_matmul/optimized_matmul.cpp)，通过`PaddingTag`、`PaddingBuilder`组装出A矩阵/B矩阵的Padding前处理。
+- [padding_matmul.hpp](../../include/catlass/gemm/kernel/padding_matmul.hpp)中包含Padding前处理组件。
+- 实际适配可参考[06_optimized_matmul](../../examples/06_optimized_matmul/optimized_matmul.cpp)，通过`PaddingTag`、`PaddingBuilder`组装出A矩阵/B矩阵的Padding前处理。
 </details>
 
 <details>
@@ -377,9 +377,9 @@ for ... {
 
 ShuffleK方案如图所示，根据$CoreIdx$来偏移起始搬运序号$j$，$Core2$搬运A矩阵时按照“$A2$->$A3$->$A0$->$A1$”的顺序，对应B矩阵按照“$B02$->$B03$->$B00$->$B01$”的顺序；$Core3$搬运A矩阵均按照“$A3$->$A0$->$A1$->$A2$”的顺序，对应B矩阵按照“$B13$->$B10$->$B11$->$B12$”的顺序。从时间上错开，避免同地址访问冲突。
 ### 特性承载代码
-- [block_mmad_preload.hpp](../../../include/catlass/gemm/block/block_mmad_preload.hpp)
-- [block_mmad_preload_async.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async.hpp)
-- [block_mmad_preload_async_with_callback.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async_with_callback.hpp)
+- [block_mmad_preload.hpp](../../include/catlass/gemm/block/block_mmad_preload.hpp)
+- [block_mmad_preload_async.hpp](../../include/catlass/gemm/block/block_mmad_preload_async.hpp)
+- [block_mmad_preload_async_with_callback.hpp](../../include/catlass/gemm/block/block_mmad_preload_async_with_callback.hpp)
 
 上述Block层实现代码通过设置起始L1序号为`CoreIdx/kTileCount`来实现错位：
 ```cpp
@@ -401,8 +401,8 @@ firstTileIdx = startTileIdx % kTileCount;
 ### 优化方案
 通过`for`循环每次搬运一行，并在每一行调用`DataCopy`进行多次搬运（采用普通间隔搬运）。
 ### 特性承载代码
-- [CopyGmToL1IntervalDataCopy](../../../include/catlass/gemm/tile/copy_gm_to_l1.hpp)
-- 实际适配可参考[06_optimized_matmul](../../../examples/06_optimized_matmul/optimized_matmul.cpp)，在`struct TileCopyOpt`中手动替换`using CopyGmToL1A = Gemm::Tile::CopyGmToL1IntervalDataCopy<ArchTag, AType>;`，而不是默认的`using CopyGmToL1A = typename Base::CopyGmToL1A;`
+- [CopyGmToL1IntervalDataCopy](../../include/catlass/gemm/tile/copy_gm_to_l1.hpp)
+- 实际适配可参考[06_optimized_matmul](../../examples/06_optimized_matmul/optimized_matmul.cpp)，在`struct TileCopyOpt`中手动替换`using CopyGmToL1A = Gemm::Tile::CopyGmToL1IntervalDataCopy<ArchTag, AType>;`，而不是默认的`using CopyGmToL1A = typename Base::CopyGmToL1A;`
 
 ```diff
 struct TileCopyOpt : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType, CType, BiasType> {
@@ -425,14 +425,14 @@ struct TileCopyOpt : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType,
 ### 优化方案
 实际开发时，可采用tile块常驻L1的方式，减少tile块数据的重复读取，等效提升了读取带宽，该特性需要结合不同理论模板来考虑实现方法。
 ### 特性承载代码
-- `Common`模板可参考[25_matmul_full_loadA](../../../examples/09_splitk_matmul/25_matmul_full_loadA.cpp)及相关交付件，该样例通过$M$轴上的单核全载或多核全载来在特定场景下优化性能，并配合专门的swizzle策略来提高L1上全载的A矩阵块的复用频率。
-    - kernel：[matmul_full_loadA.hpp](../../../include/catlass/gemm/kernel/matmul_full_loadA.hpp)
-    - blockMmad：[block_mmad_pingpong_full_loadA.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong_full_loadA.hpp)
+- `Common`模板可参考[25_matmul_full_loadA](../../examples/09_splitk_matmul/25_matmul_full_loadA.cpp)及相关交付件，该样例通过$M$轴上的单核全载或多核全载来在特定场景下优化性能，并配合专门的swizzle策略来提高L1上全载的A矩阵块的复用频率。
+    - kernel：[matmul_full_loadA.hpp](../../include/catlass/gemm/kernel/matmul_full_loadA.hpp)
+    - blockMmad：[block_mmad_pingpong_full_loadA.hpp](../../include/catlass/gemm/block/block_mmad_pingpong_full_loadA.hpp)
     - dispatchPolicy：`MmadAtlasA2FullLoadA`
     - BlockScheduler：`GemmIdentityBlockSwizzleL1FullLoad`
-- `单核切K模板`[34_single_core_splitk_matmul](../../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)在理论设计上就考虑了L1Tile块常驻的优化点。
-    - kernel：[single_core_slicek_matmul.hpp](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp)
-    - blockMmad：[block_mmad_single_core_splitk.hpp](../../../include/catlass/gemm/block/block_mmad_single_core_splitk.hpp)
+- `单核切K模板`[34_single_core_splitk_matmul](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)在理论设计上就考虑了L1Tile块常驻的优化点。
+    - kernel：[single_core_slicek_matmul.hpp](../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp)
+    - blockMmad：[block_mmad_single_core_splitk.hpp](../../include/catlass/gemm/block/block_mmad_single_core_splitk.hpp)
     - dispatchPolicy：`MmadAtlasA2SingleCoreSplitk`
     - BlockScheduler：`SingleCoreSplitkGemmIdentityBlockSwizzle`
 
@@ -455,9 +455,9 @@ struct TileCopyOpt : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType,
 - blockMmad内消除L1A/L1B的$m$、$n$的循环
 - blockMmad内简化offset相关计算
 ### 特性承载代码
-- 参考[31_small_matmul](../../../examples/31_small_matmul/small_matmul.cpp)，可以和[00_basic_matmul](../../../examples/00_basic_matmul/basic_matmul.cpp)的相关交付件对比来加深理解
-    - kernel：[small_matmul.hpp](../../../include/catlass/gemm/kernel/small_matmul.hpp)
-    - blockMmad：[block_mmad_small.hpp](../../../include/catlass/gemm/block/block_mmad_small.hpp)
+- 参考[31_small_matmul](../../examples/31_small_matmul/small_matmul.cpp)，可以和[00_basic_matmul](../../examples/00_basic_matmul/basic_matmul.cpp)的相关交付件对比来加深理解
+    - kernel：[small_matmul.hpp](../../include/catlass/gemm/kernel/small_matmul.hpp)
+    - blockMmad：[block_mmad_small.hpp](../../include/catlass/gemm/block/block_mmad_small.hpp)
 
 </details>
 
@@ -487,31 +487,31 @@ struct TileCopyOpt : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType,
 （↑）**方式四**：使用全量workSpace，NZ写出到GM时512B对齐，等全量结果写完后，再启动UB上数据重排，ND写出到GM上。
 
 ### 特性承载代码
-- [padding_matmul.hpp](../../../include/catlass/gemm/kernel/padding_matmul.hpp)中实现了包含**方式二**的`RemovePaddingNDAndCast`后处理组件
-- 实际适配可参考[34_single_core_splitk_matmul](../../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)
+- [padding_matmul.hpp](../../include/catlass/gemm/kernel/padding_matmul.hpp)中实现了包含**方式二**的`RemovePaddingNDAndCast`后处理组件
+- 实际适配可参考[34_single_core_splitk_matmul](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)
 </details>
 
 ## 模板应用浅述
 
-参考[102_dynamic_optimized_matmul的select_kernel策略](../../../examples/102_dynamic_optimized_matmul/include/select_kernel_b16.h)
+参考[102_dynamic_optimized_matmul的select_kernel策略](../../examples/102_dynamic_optimized_matmul/include/select_kernel_b16.h)
 
 
 <details>
 <summary><strong><font size="4">模板选择</font></strong></summary>
 
-先尝试基于[00_basic_matmul](../../../examples/00_basic_matmul/basic_matmul.cpp)进行TileShape调优并获得**性能基线**，可参考[模板库优化指引
+先尝试基于[00_basic_matmul](../../examples/00_basic_matmul/basic_matmul.cpp)进行TileShape调优并获得**性能基线**，可参考[模板库优化指引
 ](./catlass_optimize_guidance.md)
 
 
 依次识别是否满足各模板适合场景，并和性能基线作比较：
-- [31_small_matmul](../../../examples/31_small_matmul/small_matmul.cpp)：
+- [31_small_matmul](../../examples/31_small_matmul/small_matmul.cpp)：
     - 计算当前基本任务块 taskBlocks
         ```cpp
         taskBlocks = CeilDiv(M, m1) * CeilDiv(N, n1);
         ```
     - 基本任务块小于AIC数： $taskBlocks < aicCoreNum$
     - $K$轴较小，$K <= k_1$
-- [09_splitk_matmul](../../../examples/09_splitk_matmul/optimized_matmul.cpp)或[22_padding_splitk_matmul](../../../examples/22_padding_splitk_matmul/padding_splitk_matmul.cpp)（带Padding前处理）
+- [09_splitk_matmul](../../examples/09_splitk_matmul/optimized_matmul.cpp)或[22_padding_splitk_matmul](../../examples/22_padding_splitk_matmul/padding_splitk_matmul.cpp)（带Padding前处理）
     - 选择$m_1$、$n_1$、$k_1$
         - 先设置$m_1 = 128$、$n_1 = 256$、$k_1 = 256$
         - 满足下列场景其一，修改$m_1 = 256$、$n_1 = 128$
@@ -524,11 +524,11 @@ struct TileCopyOpt : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType,
     - 满足下列两种场景：
         - 基本任务块小于一半AIC数，且$K$轴够大：$taskBlocks < aicCoreNum / 2, K > 5120$
         - 基本任务块小于3块，且$K$轴不会小：$taskBlocks <= 2, K > 1024$
-- [06_optimized_matmul](../../../examples/06_optimized_matmul/optimized_matmul.cpp)（带Padding前处理）和[21_basic_matmul_preload_zN](../../../examples/09_splitk_matmul/basic_matmul_preload_zN.cpp)（手动改为ND输入）
+- [06_optimized_matmul](../../examples/06_optimized_matmul/optimized_matmul.cpp)（带Padding前处理）和[21_basic_matmul_preload_zN](../../examples/09_splitk_matmul/basic_matmul_preload_zN.cpp)（手动改为ND输入）
     - 泛化性更强，适用于剩余场景
-    - 不需要使用Padding时，为了节约MIX算子编译启动的开销，建议使用[21_basic_matmul_preload_zN](../../../examples/09_splitk_matmul/basic_matmul_preload_zN.cpp)模板
+    - 不需要使用Padding时，为了节约MIX算子编译启动的开销，建议使用[21_basic_matmul_preload_zN](../../examples/09_splitk_matmul/basic_matmul_preload_zN.cpp)模板
 
-⚠️ 全载特性的使用[25_matmul_full_loadA](../../../examples/09_splitk_matmul/25_matmul_full_loadA.cpp) 和 单核切K方案[34_single_core_splitk_matmul](../../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)的适用场景待完善
+⚠️ 全载特性的使用[25_matmul_full_loadA](../../examples/09_splitk_matmul/25_matmul_full_loadA.cpp) 和 单核切K方案[34_single_core_splitk_matmul](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)的适用场景待完善
 
 
 </details>
@@ -536,7 +536,7 @@ struct TileCopyOpt : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType,
 <details>
 <summary><strong><font size="4">Padding选择</font></strong></summary>
 
-当Stride非512B对齐时可以考虑使用Padding前处理，但需要考虑Padding带来的开销以及MIX算子编译启动的开销（小shape[31_small_matmul](../../../examples/31_small_matmul/small_matmul.cpp)方法不推荐额外适配Padding）
+当Stride非512B对齐时可以考虑使用Padding前处理，但需要考虑Padding带来的开销以及MIX算子编译启动的开销（小shape[31_small_matmul](../../examples/31_small_matmul/small_matmul.cpp)方法不推荐额外适配Padding）
 
 `PaddingMatrixND`、`PaddingMatrixBlockND`和`PaddingMatrixNZ`各自的适用场景待完善，泛化上`PaddingMatrixNZ`更具有优势。
 

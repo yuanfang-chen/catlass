@@ -2,7 +2,7 @@
 
 
 ---
-> 本文以基础Matmul算子（矩阵乘）为基础（参考样例：[00_basic_matmul](../examples/00_basic_matmul/basic_matmul.cpp)），介绍基于CATLASS的算子开发与执行过程，助力快速上手模板库基础开发实践。
+> 本文以基础Matmul算子（矩阵乘）为基础（参考样例：[00_basic_matmul](../../examples/00_basic_matmul/basic_matmul.cpp)），介绍基于CATLASS的算子开发与执行过程，助力快速上手模板库基础开发实践。
 
 <div align="center">
 
@@ -32,14 +32,14 @@ graph LR
 
 ## 环境准备
 
-模板库依赖于[CANN](https://www.hiascend.com/zh/developer/download/community/result?module=cann)环境，您可查阅[环境准备](./prerequisites.md)一节以了解具体配置过程。
+模板库依赖于[CANN](https://www.hiascend.com/zh/developer/download/community/result?module=cann)环境，您可查阅[环境准备](./quickstart.md#环境准备)一节以了解具体配置过程。
 
 ## Matmul算子开发
 
-[CATLASS](https://gitcode.com/cann/catlass)模板库为GEMM类算子开发提供了基础组件，要实现基础的Matmul算子只需将各组件按分层结构组装即可。具体而言，CATLASS分层结构由上至下包括`Device`、`Kernel`、`Block`、`Tile`和`Basic`五层（分层示意图详见[Gemm API文档](./contents/advanced/api.md)），每一层对GEMM类算子的计算过程作不同级别的抽象封装，并利用下层基础组件实现该层级的计算逻辑。
+[CATLASS](https://gitcode.com/cann/catlass)模板库为GEMM类算子开发提供了基础组件，要实现基础的Matmul算子只需将各组件按分层结构组装即可。具体而言，CATLASS分层结构由上至下包括`Device`、`Kernel`、`Block`、`Tile`和`Basic`五层（分层示意图详见[Gemm API文档](../04_api_list/api_quick_start.md)），每一层对GEMM类算子的计算过程作不同级别的抽象封装，并利用下层基础组件实现该层级的计算逻辑。
 
 为快速上手使用，开发者不必关注各级的具体细节，只需在`Kernel`层、`Device`层以模板参数传递的方式“拼装”出Matmul算子，并调用即可。
- -  下述内容介绍了`BasicMatmul`中的核心组件与设计思路，请参考全量样例[00_basic_matmul](../examples/00_basic_matmul/basic_matmul.cpp)。
+ -  下述内容介绍了`BasicMatmul`中的核心组件与设计思路，请参考全量样例[00_basic_matmul](../../examples/00_basic_matmul/basic_matmul.cpp)。
 
 ### Kernel层算子定义
 
@@ -70,7 +70,7 @@ using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy,
 using BlockEpilogue = void;
 ```
 
-3. `BlockScheduler`描述了矩阵分块的数据走位方式，封装了数据搬运过程中的`Offset`（数据偏移）计算逻辑，这里可使用预定义的`GemmIdentityBlockSwizzle`（详情可参考[Swizzle策略说明](./contents/advanced/swizzle_explanation.md)）。
+3. `BlockScheduler`描述了矩阵分块的数据走位方式，封装了数据搬运过程中的`Offset`（数据偏移）计算逻辑，这里可使用预定义的`GemmIdentityBlockSwizzle`（详情可参考[Swizzle策略说明](../02_advanced_collections/swizzle_explanation.md)）。
 
 ```c++
 using BlockScheduler = typename Catlass::Gemm::Block::GemmIdentityBlockSwizzle<>;
@@ -129,7 +129,7 @@ BasicMatmul<<<BLOCK_NUM, nullptr, stream>>>(
 
 ## 算子编译
 
-CATLASS使用CMake进行项目管理，在样例同级目录下创建CMakeLists.txt如下（可参考[CMakeLists.txt](../examples/00_basic_matmul/CMakeLists.txt)）,以支撑算子编译：
+CATLASS使用CMake进行项目管理，在样例同级目录下创建CMakeLists.txt如下（可参考[CMakeLists.txt](../../examples/00_basic_matmul/CMakeLists.txt)）,以支撑算子编译：
 ```
 # CMakeLists.txt
 set_source_files_properties(basic_matmul.cpp PROPERTIES LANGUAGE ASCEND)

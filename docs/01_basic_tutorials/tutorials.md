@@ -2,13 +2,13 @@
 
 ---
 > 本文以三类Matmul算子`BasicMatmul`、`SplitKMatmul`、`GroupMatmul`为例，从基础使用到进阶调优，助力实现基于CATLASS的高性能开发。
-可参考下述样例进行开发体验：[`00_basic_matmul`](../examples/00_basic_matmul/basic_matmul.cpp), [`08_grouped_matmul`](../examples/08_grouped_matmul/grouped_matmul.cpp), [`09_grouped_matmul`](../examples/09_splitk_matmul/splitk_matmul.cpp)
+可参考下述样例进行开发体验：[`00_basic_matmul`](../../examples/00_basic_matmul/basic_matmul.cpp), [`08_grouped_matmul`](../../examples/08_grouped_matmul/grouped_matmul.cpp), [`09_grouped_matmul`](../../examples/09_splitk_matmul/splitk_matmul.cpp)
 
 [TOC]
 
 ## BasicMatmul体验
 
-以BasicMatmul为例，以下代码示例将展示如何基于Catlass算子模板库快速开发实现matmul，展示BasicMatmul的搭建，编译，运行过程，环境配置详情参考[环境准备](./quickstart.md#环境准备)。
+以BasicMatmul为例，以下代码示例将展示如何基于Catlass算子模板库快速开发实现matmul，展示BasicMatmul的搭建，编译，运行过程，环境配置详情参考[环境准备](../01_basic_tutorials/quickstart.md#环境准备)。
 
 ### 代码实现
 
@@ -309,7 +309,7 @@ using L0TileShape = GemmShape<128, 256, 64>;
 ### 原理说明
 
 <div style="display: flex; justify-content: center;">
-    <img src="./images/split_k_matmul.png" width="42%" height="auto">
+    <img src="../images/split_k_matmul.png" width="42%" height="auto">
 </div>
 
 
@@ -569,7 +569,7 @@ int main(int argc, const char **argv)
 
 </details>
 
- - 完整代码详情参考[09_splitk_matmul](../examples/09_splitk_matmul/splitk_matmul.cpp)
+ - 完整代码详情参考[09_splitk_matmul](../../examples/09_splitk_matmul/splitk_matmul.cpp)
 
 ### 编译运行
 
@@ -907,7 +907,7 @@ int main(int argc, const char **argv)
 
 </details>
 
- - 完整代码详情参考[grouped_matmul](../examples/08_grouped_matmul/grouped_matmul.cpp)
+ - 完整代码详情参考[grouped_matmul](../../examples/08_grouped_matmul/grouped_matmul.cpp)
 
 ### 编译运行
 

@@ -24,7 +24,7 @@ terminate called after throwing an instance of 'MSDEBUG_ERROR_CODE'
 
 ### 编译运行
 
-1. 基于[快速上手](../quickstart.md)，打开工具的编译开关`--debug --msdebug`，使能`debug`与`msdebug`编译算子样例。
+1. 基于[快速上手](../../01_basic_tutorials/quickstart.md)，打开工具的编译开关`--debug --msdebug`，使能`debug`与`msdebug`编译算子样例。
 
 ```bash
 bash scripts/build.sh --debug --msdebug 00_basic_matmul
@@ -56,7 +56,7 @@ Current executable set to '/home/catlass/output/bin/00_basic_matmul' (aarch64).
 
 #### 设置断点和程序执行
 
-通过命令`b basic_matmul.cpp:45`和`b basic_matmul.cpp:90`（在[`00_basic_matmul.cpp`](../../examples/00_basic_matmul/basic_matmul.cpp)中90~101行为类型别名定义，非运行时机器代码）设置两个断点，再用`breakpoint list`查看已有断点。
+通过命令`b basic_matmul.cpp:45`和`b basic_matmul.cpp:90`（在[`00_basic_matmul.cpp`](../../../examples/00_basic_matmul/basic_matmul.cpp)中90~101行为类型别名定义，非运行时机器代码）设置两个断点，再用`breakpoint list`查看已有断点。
 
 ```bash
 (msdebug) b basic_matmul.cpp:45

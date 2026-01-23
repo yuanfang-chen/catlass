@@ -53,7 +53,7 @@ void operator()<AscendC::AIC>(Params const &params) {
 
 ### 编译运行
 
-1. 基于[快速上手](../../README.md#快速上手)，打开工具的编译开关`--enable_ascendc_dump`， 使能AscendC算子调测API编译算子样例。
+1. 基于[快速上手](../../../README.md#快速上手)，打开工具的编译开关`--enable_ascendc_dump`， 使能AscendC算子调测API编译算子样例。
 
 ```bash
 bash scripts/build.sh --enable_ascendc_dump 00_basic_matmul

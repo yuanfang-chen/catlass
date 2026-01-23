@@ -30,15 +30,15 @@ CATLASS GMM_sliceM_perToken_Dequant样例算子是基于CATLASS Gemm Api实现�
 - [构造device侧输入](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L105)
 
 ### 组装`BlockMmad`
-- [定义各输入的layout](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L131)，[layout详见](../../docs/tla/01_layout.md)
-- [设置DispatchPolicy](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L152)为[MmadAtlasA2PreloadAsyncWithCallback](../../docs/dispatch_policies.md#L72)，即选取BlockMmad组件
-- 设置[L1TileShape和L0TileShape](../../docs/dispatch_policies.md#L154)，用于基本块分核和L1/L0切块。需要注意TileShape和DispatchPolicy的设置有约束关系，例如当前L1::M=128、L1::K=128时，l0AStages不能超过4，以免超出L0A大小、在样例编译时被BlockMmad侧静态校验拦截。TileShape计算可参考[TileShape约束](../../docs/catlass_optimize_guidance.md)
-- [设置blockMmad输入输出Type](../../docs/dispatch_policies.md#L157)
+- [定义各输入的layout](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L131)，[layout详见](../../02_advanced_collections/tla/01_layout.md)
+- [设置DispatchPolicy](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L152)为[MmadAtlasA2PreloadAsyncWithCallback](../../02_advanced_collections/swizzle_explanation.md#L72)，即选取BlockMmad组件
+- 设置[L1TileShape和L0TileShape](../../02_advanced_collections/dispatch_policies.md#L154)，用于基本块分核和L1/L0切块。需要注意TileShape和DispatchPolicy的设置有约束关系，例如当前L1::M=128、L1::K=128时，l0AStages不能超过4，以免超出L0A大小、在样例编译时被BlockMmad侧静态校验拦截。TileShape计算可参考[TileShape约束](../../02_advanced_collections/catlass_optimize_guidance.md)
+- [设置blockMmad输入输出Type](../../02_advanced_collections/dispatch_policies.md#L157)
 - 为了专门使用CopyGmToL1GMMPTD来做CopyGmToL1A的动作，重新[定义](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L49)并[组装](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L161)了新的TileCopyMmad，若不使能CopyGmToL1GMMPTD可以跳过此步骤，BlockMmad会使用默认TileCopyMmad。
 - 使用上述模板入参[组装BlockMmad](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L162)
 
 ### 组装blockEpilogue
-- [设置EpilogueDispatchPolicy](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L166)为[EpilogueAtlasA2PerTokenDequant](../../docs/dispatch_policies.md#L72)，即选取block_epilogue组件
+- [设置EpilogueDispatchPolicy](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L166)为[EpilogueAtlasA2PerTokenDequant](../../02_advanced_collections/dispatch_policies.md#L72)，即选取block_epilogue组件
 - 定义后处理[相关入参的Type](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L167)：ScaleType、PerTokenScaleType、DType
 - 定义后处理[各计算步骤的Type](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L171)：RowBroadcastMulType、BroadcastOneBlkType、OneBlkColumnBroadcastMulType
 - 定义后处理[单次计算的Tile大小](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L175)：<m0,n0>
@@ -50,7 +50,7 @@ CATLASS GMM_sliceM_perToken_Dequant样例算子是基于CATLASS Gemm Api实现�
 - 使用上述模板入参[组装BlockEpilogue](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L184)
 
 ### 组装和执行Kernel
-- 定义Kernel中[基本块的swizzle策略](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L188)，详见[swizzle_explanation](../../docs/swizzle_explanation.md)
+- 定义Kernel中[基本块的swizzle策略](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L188)，详见[swizzle_explanation](../../02_advanced_collections/swizzle_explanation.md)
 - [组装Kernel](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L192)-GroupedMatmulSliceMPerTokenDequantMultiStageWorkspace，需要引用对应[Kernel文件](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L29)
 - 将Kernel[组装](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L195)入适配器并[实例化](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L201)
 - [构造入参arguments](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L197)

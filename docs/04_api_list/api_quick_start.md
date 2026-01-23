@@ -1,7 +1,7 @@
 # CATLASS Gemm API
 
 CATLASS针对NPU上不同层级上执行的矩阵乘累加（MMAD）操作，提供了一个统一的编程模型。CATLASS的Gemm API对应于以下分层，由高到低分别是：
-![image](../../images/api_level.png)
+![image](../images/api_level.png)
 
 # CATLASS Gemm模型
 
@@ -57,7 +57,7 @@ CATLASS使用以下组件表达上述循环嵌套，这些组件针对数据类�
 2. 将Blocks组合在一起构建成Kernel。
 3. 用Device层适配器包装Kernel。
 
-这个顺序也反映在CATLASS的示例中[examples/00_basic_matmul](../examples/00_basic_matmul)，如下文摘录所示。
+这个顺序也反映在CATLASS的示例中[examples/00_basic_matmul](../../examples/00_basic_matmul)，如下文摘录所示。
 
 ```c++
 // 第一步: 创建所需的特化Block层mmad
@@ -109,7 +109,7 @@ Block中的不同硬件流水线（例如，MTE1、MTE2或FixPipe）提供不同
 `Catlass::Gemm::Block::BlockMmad`是矩阵乘（Block层级）累加（`MMAD`）主循环的主要接口。
 
 `BlockMmad`类定义在头文件中
-[include/catlass/gemm/block/block_mmad.hpp](../include/catlass/gemm/block/block_mmad.hpp).
+[include/catlass/gemm/block/block_mmad.hpp](../../include/catlass/gemm/block/block_mmad.hpp).
 
 ```c++
 namespace Catlass::Gemm::Block {
@@ -170,7 +170,7 @@ struct MmadAtlasA2Pingpong {
 
 ### Epilogue
 
-尾处理实现了涉及输出矩阵的逐元素操作。用户可以提供自定义的尾处理，或者使用标准尾处理之一。这些尾处理位于目录[`include/catlass/epilogue/block/`](../../../include/catlass/epilogue/block/block_epilogue.hpp)中，包括像`Catlass::Epilogue::Block::BlockEpilogue`这样的类。CATLASS提供的尾处理不在[`include/catlass/gemm`](../../../include/catlass/gemm/)目录下，也不在`Catlass::Gemm`命名空间中，因为它们可以用于除Gemm之外的其他计算。
+尾处理实现了涉及输出矩阵的逐元素操作。用户可以提供自定义的尾处理，或者使用标准尾处理之一。这些尾处理位于目录[`include/catlass/epilogue/block/`](../../include/catlass/epilogue/block/block_epilogue.hpp)中，包括像`Catlass::Epilogue::Block::BlockEpilogue`这样的类。CATLASS提供的尾处理不在[`include/catlass/gemm`](../../include/catlass/gemm/)目录下，也不在`Catlass::Gemm`命名空间中，因为它们可以用于除Gemm之外的其他计算。
 
 ## Kernel API
 
@@ -183,7 +183,7 @@ Kernel层API是设备侧调用的入口，也是融合连续矩阵乘、尾处�
 
 Kernel API 入口在
 `Catlass::Gemm::Kernel::BasicMatmul`, 位于头文件
-[include/catlass/gemm/kernel/basic_matmul.hpp](/include/catlass/gemm/kernel/basic_matmul.hpp).
+[include/catlass/gemm/kernel/basic_matmul.hpp](../../include/catlass/gemm/kernel/basic_matmul.hpp).
 `BasicMatmul` 是一个无状态的设备侧内核，实现的矩阵乘运算由两部分组成：
 
 * Block Mmad

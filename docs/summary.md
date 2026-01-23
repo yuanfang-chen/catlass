@@ -1,29 +1,64 @@
-## 项目介绍
+# CATLASS 算子模板库学习清单
 
-`Transformer`架构中矩阵乘法（GEMM, General Matrix Multiplication）计算占据重要比重，其性能优化对提升整体计算效率至关重要。针对GEMM类算子编程，不同场景不同优化点的实现变种众多，且在算法演进和创新过程中会诞生大量新的定制化开发诉求，难以事先预备枚举。直接基于硬件能力定制开发GEMM类算子面临着开发难度大，开发周期长的问题。为此，昇腾CANN推出CATLASS算子模板库，采用分层模块化设计，将GEMM计算解耦为可灵活组合的数据分块策略和计算单元配置等组件，实现快速搭建拼装的开发范式。
+---
+> 本文整理了当前CATLASS算子相关的学习资料（包括仓内文档以及昇腾社区相关材料），按照基础指引、进阶学习、调测实践、api清单四个层面进行梳理归档，并提供了Ascend C算子开发方相关材料指路，方便开发者根据自身学习阶段和实际需求快速获取需要的知识总结。
 
-CATLASS算子模板库面向昇腾硬件亲和性优化，通过提供可复用的模板、基础组件和典型算子实践案例，使开发者能够基于模块化组装快速完成计算流水线编排。开发者可以根据具体硬件特性和计算需求灵活定制计算内核，在确保高性能的同时，显著提升开发效率。
+[TOC]
 
-CATLASS算子模板库采用分层抽象的设计理念，通过分析硬件架构特性和GEMM计算需求，将整体实现划分为多个层次。该设计通过模板化方式提取各层共性逻辑，同时保留必要的差异化扩展能力，使得不同层级的软件抽象能够精准对应到特定硬件结构和计算流水阶段。算法框架中的特定步骤会延迟到子类实现，使得子类能够在不改变算法整体结构的情况下，灵活重定义其中的某些关键步骤。
+## 00 AscendC算子开发
+>使用和深度开发CATLASS算子需要具备Ascend C算子开发基础，推荐在初步了解Ascend C后再开始学习CATLASS。
 
-## 算子实现分层模块化设计
+- [昇腾社区在线课程](https://www.hiascend.com/edu/courses)：通过体系化的课程视频学习昇腾。相关课程推荐：
+    - [Ascend C算子开发（入门）](https://www.hiascend.com/developer/courses/detail/1691696509765107713)
+    - [Ascend C算子开发（进阶）](https://www.hiascend.com/developer/courses/detail/1696414606799486977)
+    - [Ascend C算子开发（高级）](https://www.hiascend.com/developer/courses/detail/1696690858236694530)
 
-![](./images/api_level.png)
+- [Ascend C算子开发文档](https://www.hiascend.com/document/detail/zh/canncommercial/850/opdevg/Ascendcopdevg/atlas_ascendc_map_10_0002.html)
 
-## 算子流水自定义灵活配置
+## 01 基础指引
 
-模板库提供了灵活的开发方式，开发者可以复用预置的范式来快速实现基础功能，也能够针对特定需求修改模块进行定制开发，还可以通过更换组件来实现自定义的流水组合。这种设计在保证计算性能的同时，为开发者提供了充分的灵活性和拓展空间。
+>在这一节，我们关注CATLASS整体情况的介绍，以及基于模板拼装实现example层次算子开发体验。
 
-![](./images/api_custom.png)
+- [一站式掌握CATLASS模板库基本概念（视频）](https://www.bilibili.com/video/BV1f1BDBMES2/?spm_id_from=333.1387.collection.video_card.click&vd_source=ae7f2ef56954c6e4a7397c8386a66b47)：`昇腾CANN`推出的【码力全开特辑】CATLASS学习系列课程第一讲。完整介绍CATLASS整体情况、算子快速上手、发展全景、生态共建。
 
-## 算子开发实践
+- [快速上手](./01_basic_tutorials/quickstart.md)：介绍环境准备、和模板库提供的算子样例的编译执行。
 
-算子模板库针对不同算子应用场景，提供了高性能的算子基础组件和算子模板实现样例。样例中包含了在昇腾硬件上可参考的实现，如高效数据搬运模式，异步流水编排技巧，高性能接口使用示例。基于这些示例开发者可以充分学习理解昇腾硬件的性能优化技术，从而针对各种优化实现场景高效完成自定义算子开发。相关样例已完全开源可供参考。
+- [项目目录](./01_basic_tutorials/dir_structure.md)：介绍CATLASS仓目录结构。
 
-您可以参考下述文档逐步开启CATLASS开发之旅：
- - [快速上手](./quickstart.md)：介绍模板库提供的算子样例的编译执行。
- - [基础实践](./dev_guide.md)：以基础Matmul算子为例，介绍基于模板库的开发过程。
- - [样例设计](./example_design_collections.md)：汇总当前一些样例的设计思路并做代码拆解。
- - [调优实践](./tutorials.md)：介绍几类常见的调优实现，提供从新手到进阶的实践示例。
- - [性能调测](./evaluation_collections.md)：总结工程开发中所常用的性能调测办法。
- - [进阶实践](./advanced_collections.md)：介绍模板库的进阶知识，助力实现更高性能。
+- [matmul基础实践](./01_basic_tutorials/dev_guide.md)：以基础Matmul算子为例，介绍基于模板拼装的算子开发过程，助力开发者实现模板库使用从0到1的实践。
+
+- [matmul调优实践](./01_basic_tutorials/tutorials.md)：以三类Matmul算子`BasicMatmul`、`SplitKMatmul`、`GroupMatmul`为例，介绍模板拼装、编译执行、性能测试、tiling调优等更进阶体验，助力开发者实现模板库使用从1到N的实践。
+
+## 02 进阶学习
+>在这一节，我们将从理论和代码两个方面深入介绍CATLASS，从理论建模、代码实现两个方案学习CATLASS算子开发。
+
+- [CATLASS算子开发初体验（视频）](https://www.bilibili.com/video/BV1DmBhBNEu8/?spm_id_from=333.1387.collection.video_card.click&vd_source=ae7f2ef56954c6e4a7397c8386a66b47)：`昇腾CANN`推出的【码力全开特辑】CATLASS学习系列课程第二讲。以基础Matmul算子为例，完整介绍基于NPU的矩阵乘理论建模、代码实现（host/kernel/block三个层面）。
+
+- TLA（Tensor Layout Abstraction）介绍：
+    - [Layout数据结构](./02_advanced_collections/tla/01_layout.md)：提供了多维坐标与内存的映射关系。
+    - [Tensor](./02_advanced_collections/tla/02_tensor.md)：抽象了数组元素在内存中的组织方式与存储方式的细节，包含4个模板参数: `BuiltinTensor`、 `Layout`、 `Coord`、 `Position`。
+    - TLA使用背景与开发指南（待完善）
+
+- [Swizzle](./02_advanced_collections/swizzle_explanation.md) - 介绍模板库的`Swizzle`策略，即AI Core对基本任务块的分配关系和计算顺序。
+
+- [dispatch_policies](./02_advanced_collections/dispatch_policies.md) - 对模板库在`Block`层面上`BlockMmad`中的一个重要模板参数`DispatchPolicy`的介绍。
+
+- [catlass_optimize_guidance](./02_advanced_collections/catlass_optimize_guidance.md)：矩阵乘快速调优指引，包括如何通过应用不同的Dispatch策略、Tiling调参、Swizzle调参方式，快速获得性能提升。
+
+- [matmul_template_summary](./02_advanced_collections/matmul_template_summary.md)：对模板库的`examples`目录内已有的`matmul`模板设计进行介绍，包含样例模板清单、理论模板清单、工程优化清单、模板应用浅述，可用于matmul性能调优时参考。
+
+- [样例设计文档](./02_advanced_collections/example_design_collections.md)：汇总当前一些样例的设计思路并做代码拆解。
+
+- 样例开发上库流程指引（待完善）：包含算子原型设计、交付件编写、pr提出、pr运行CI、检视合入。
+
+## 03 调测实践
+
+- [调测工具清单](./03_evaluation/evaluation_collections.md)：使用[CANN](https://www.hiascend.com/cann)已有的工具进行调测、调优的开发实践。包含[msDebug](./tools/msdebug.md)、[printf](./tools/print.md)、[ascendc_dump](./tools/ascendc_dump.md)、[msProf&Profiling](./tools/performance_tools.md)、[msTuner_CATLASS](../../tools/tuner/README.md)。
+
+- 调测案例（待完善）
+    
+## 04 api清单
+
+- [api_quick_start](./04_api_list/api_quick_start.md)：介绍CATLASS的分层特征与通用矩阵乘法GEMM API。
+
+- 

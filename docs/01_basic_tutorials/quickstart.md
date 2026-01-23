@@ -2,7 +2,7 @@
 
 ## 环境准备
 
-> **说明**：请先行确认[基础依赖](../README.md#-软硬件配套说明)、[NPU驱动](https://www.hiascend.com/hardware/firmware-drivers/community)和固件已安装。
+> **说明**：请先行确认[基础依赖](../../README.md#-软硬件配套说明)、[NPU驱动](https://www.hiascend.com/hardware/firmware-drivers/community)和固件已安装。
 
 1. **安装社区版CANN toolkit包**
 
@@ -43,7 +43,7 @@ git clone https://gitcode.com/cann/catlass.git
 
 ## 编译执行
 
-> 模板库提供了一套可复用的模板、基础组件，赋能矩阵乘法算子开发，算子样例可见[样例目录](../examples/)。
+> 模板库提供了一套可复用的模板、基础组件，赋能矩阵乘法算子开发，算子样例可见[样例目录](../../examples/)。
 
 1. **样例编译**
 
@@ -55,21 +55,21 @@ bash scripts/build.sh [options] <target>
  - `options`: 可选编译选项，当前支持的选项包括：
    - `--clean`: 清理此前编译及输出目录（默认路径分别为`/build`，`/output`）。
    - `--debug`: 以Debug模式进行编译。
-   - `--msdebug`：使能[msDebug](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/devaids/optool/atlasopdev_16_0062.html)工具，详见[在CATLASS样例工程使用msDebug](./tools/msdebug.md)。
-   - `--simulator`：启用仿真器模式，该选项启用后将不在实际NPU上执行，详见[CATLASS样例仿真](./tools/performance_tools.md#msprof-op-simulator使用示例)。
-   - `--enable_profiling`：使能Profiling工具，详见[CATLASS样例性能调优](./tools/performance_tools.md#profiling简介)。
-   - `--enable_print`：启用编译器的打印功能，详见[基于`cce::printf`进行设备侧打印](./tools/print.md)。
-   - `--enable_ascendc_dump`：启用`AscendC`相关算子调测API，详见[CATLASS样例使用AscendC算子调测API](./tools/ascendc_dump.md)。
+   - `--msdebug`：使能[msDebug](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/devaids/optool/atlasopdev_16_0062.html)工具，详见[在CATLASS样例工程使用msDebug](../03_evaluation/tools/msdebug.md)。
+   - `--simulator`：启用仿真器模式，该选项启用后将不在实际NPU上执行，详见[CATLASS样例仿真](../03_evaluation/tools/performance_tools.md#msprof-op-simulator使用示例)。
+   - `--enable_profiling`：使能Profiling工具，详见[CATLASS样例性能调优](../03_evaluation/tools/performance_tools.md#profiling简介)。
+   - `--enable_print`：启用编译器的打印功能，详见[基于`cce::printf`进行设备侧打印](../03_evaluation/tools/print.md)。
+   - `--enable_ascendc_dump`：启用`AscendC`相关算子调测API，详见[CATLASS样例使用AscendC算子调测API](../03_evaluation/tools/ascendc_dump.md)。
    - `-DCATLASS_BISHENG_ARCH`：指明NPU架构，当前支持`a2`或`a3`。
    - `-D<option>`：给CMake传递其他的编译选项。
 
  - `target`： 要编译的算子样例，可指定为特定的样例名，也可指定为：
    - `catlass_examples`：对当前仓样例进行全量编译。
-   - `python_extension`：编译pybind扩展，详见基于[Python调用CATLASS样例](../examples/python_extension/README.md)。
-   - `torch_library`：编译torch扩展，详见[Python调用CATLASS样例](../examples/python_extension/README.md)。
-   - `mstuner_catlass`：编译msTuner_CATLASS工具，详见[`mstuner_catlass`使用说明](../tools/tuner/README.md)。
+   - `python_extension`：编译pybind扩展，详见基于[Python调用CATLASS样例](../../examples/python_extension/README.md)。
+   - `torch_library`：编译torch扩展，详见[Python调用CATLASS样例](../../examples/python_extension/README.md)。
+   - `mstuner_catlass`：编译msTuner_CATLASS工具，详见[`mstuner_catlass`使用说明](../../tools/tuner/README.md)。
 
-以[basic_matmul](../examples/00_basic_matmul/README.md)样例编译过程为例，执行下述指令：
+以[basic_matmul](../../examples/00_basic_matmul/README.md)样例编译过程为例，执行下述指令：
 ```bash
 # 编译算子组件
 bash scripts/build.sh 00_basic_matmul
@@ -98,4 +98,4 @@ cd output/bin
 Compare success.
 ```
 
-请进一步参考[基础开发指南](./dev_guide.md#matmul算子开发)以开始第一个算子开发。
+请进一步参考[基础开发指南](../01_basic_tutorials/dev_guide.md#matmul算子开发)以开始第一个算子开发。
