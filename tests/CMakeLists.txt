@@ -9,3 +9,4 @@
 # -----------------------------------------------------------------------------------------------------------
 
 add_subdirectory(self_contained_includes)
+add_subdirectory(unittest)
