@@ -27,7 +27,6 @@ namespace Catlass::Gemm::Block {
 template <
     class ArchTag_,
     bool ENABLE_UNIT_FLAG_,
-#if defined(CATLASS_ARCH_A5_ENABLED)
     bool USE_HF32_MODE_,
     uint32_t L0C_STAGES_,
     bool ENABLE_L1_RESIDENT_,
@@ -35,7 +34,6 @@ template <
     uint32_t L1B_STAGES_,
     uint32_t L0A_STAGES_,
     uint32_t L0B_STAGES_,
-#endif
     class L1TileShape_,
     class L0TileShape_,
     class ElementA_,
@@ -190,6 +188,7 @@ public:
     CATLASS_DEVICE
     BlockMmadTla(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
     {
+#if defined(CATLASS_ARCH_A5_ENABLED)
         if ASCEND_IS_AIC {
             // use HF32 when USE_HF32_MODE is true
             if constexpr (USE_HF32_MODE) {
@@ -200,6 +199,7 @@ public:
             if constexpr (ENABLE_UNIT_FLAG && tla::detail::isRowMajor<LayoutC>::value) {
                 AscendC::SetMMLayoutTransform(true);
             }
+#endif
         uint32_t l1AOffset = l1BufAddrStart;
         uint32_t l1BOffset = l1BufAddrStart + L1A_TILE_SIZE * L1A_STAGES;
             // Init buffers
