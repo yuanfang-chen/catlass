@@ -23,15 +23,11 @@ CATLASS(**CA**NN **T**emplates for **L**inear **A**lgebra **S**ubroutine**s**)�
 
 <img src="./docs/images/homepage_perf_mm.png" alt="Matmul性能对比" style="width: 70%; max-width: 700px;">
 
-<small>定制场景CATLASS模板库与算子标杆性能对比(Matmul)</small>
-
 </div>
 
 <div align="center">
 
 <img src="./docs/images/homepage_perf_gmm.png" alt="GroupedMatmul性能对比" style="width: 90%; max-width: 900px;">
-
-<small>定制场景CATLASS模板库与算子标杆性能对比(GroupedMatmul)</small>
 
 </div>
 
