@@ -98,4 +98,4 @@ cd output/bin
 Compare success.
 ```
 
-请进一步参考[基础开发指南](../01_basic_tutorials/dev_guide.md#matmul算子开发)以开始第一个算子开发。
+请进一步参考[基础开发指南](../01_basic/dev_guide.md#matmul算子开发)以开始第一个算子开发。

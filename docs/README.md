@@ -21,12 +21,12 @@ CATLASS算子模板库采用分层抽象的设计理念，通过分析硬件架�
 算子模板库针对不同算子应用场景，提供了高性能的算子基础组件和算子模板实现样例。样例中包含了在昇腾硬件上可参考的实现，如高效数据搬运模式，异步流水编排技巧，高性能接口使用示例。基于这些示例开发者可以充分学习理解昇腾硬件的性能优化技术，从而针对各种优化实现场景高效完成自定义算子开发。相关样例已完全开源可供参考。
 
 您可以参考下述文档逐步开启CATLASS开发之旅：
- - [快速上手](./01_basic_tutorials/quickstart.md)：介绍模板库提供的算子样例的编译执行。
- - [基础实践](./01_basic_tutorials/dev_guide.md)：以基础Matmul算子为例，介绍基于模板库的开发过程。
- - [样例设计](./02_advanced_collections/example_design_collections.md)：汇总当前一些样例的设计思路并做代码拆解。
- - [调优实践](./01_basic_tutorials/tutorials.md)：介绍几类常见的调优实现，提供从新手到进阶的实践示例。
+ - [快速上手](./01_basic/quickstart.md)：介绍模板库提供的算子样例的编译执行。
+ - [基础实践](./01_basic/dev_guide.md)：以基础Matmul算子为例，介绍基于模板库的开发过程。
+ - [样例设计](./02_advanced/example_design_collections.md)：汇总当前一些样例的设计思路并做代码拆解。
+ - [调优实践](./01_basic/tutorials.md)：介绍几类常见的调优实现，提供从新手到进阶的实践示例。
  - [性能调测](./03_evaluation/evaluation_collections.md)：总结工程开发中所常用的性能调测办法。
- - [进阶实践](./02_advanced_collections/advanced_collections.md)：介绍模板库的进阶知识，助力实现更高性能。
+ - [进阶实践](./02_advanced/advanced_collections.md)：介绍模板库的进阶知识，助力实现更高性能。
 
 完整开发学习清单请参考：
  - [CATLASS学习清单](./summary.md)

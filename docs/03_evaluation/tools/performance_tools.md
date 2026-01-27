@@ -30,7 +30,7 @@ CANN对算子开发的两个场景——单算子与整网开发，分别提供�
 
 #### `msprof op`使用示例
 
-1. 参考[快速上手](../../01_basic_tutorials/quickstart.md)，编译算子样例。
+1. 参考[快速上手](../../01_basic/quickstart.md)，编译算子样例。
 2. 使用`msprof op *可选参数* app [arguments]`格式调用msProf工具。
 
 ```bash
@@ -168,7 +168,7 @@ msProf工具采集到的数据，可导入可视化工具[MindStudio Insight](ht
 
 ### `msProf`使用示例
 
-1. 基于[快速上手](../01_basic_tutorials/quickstart.md)，打开工具的编译开关`--enable_profiling`， 使能`Profiling API`编译算子样例。
+1. 基于[快速上手](../01_basic/quickstart.md)，打开工具的编译开关`--enable_profiling`， 使能`Profiling API`编译算子样例。
 
 ```bash
 bash scripts/build.sh --enable_profiling 00_basic_matmul

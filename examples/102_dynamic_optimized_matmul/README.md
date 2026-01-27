@@ -32,7 +32,7 @@ DynamicOptimizedMatmul根据shape动态确定Tiling参数，并尝试选择最�
 2. A、B、C矩阵的数据格式支持ND（RowMajor和ColumnMajor）。
 
 ## 3 使用示例
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/01_basic_tutorials/quickstart.md#算子编译)
+- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/01_basic/quickstart.md#算子编译)
 - 执行算子
 ```
 # 编译指定用例

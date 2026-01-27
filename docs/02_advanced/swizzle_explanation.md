@@ -37,3 +37,6 @@ SwizzleOffset=3、SwizzleDirection=1
 ## Swizzle策略选择
 
 如果C矩阵的大小为M x N，那么当M >= N时，采用SwizzleOffset=3、SwizzleDirection=0，通常情况下能够达到较好的性能；当M < N时，采用SwizzleOffset=3、SwizzleDirection=1，通常情况下可以达到较好的性能。开发者也可以探索其他参数设置以达到更高的缓存命中率，从而进一步提高矩阵计算性能。
+
+## Swizzle使用示例
+详见[api清单 block_swizzle](../../docs/04_api/include/catlass/gemm/block/block_swizzle/block_swizzle.md)

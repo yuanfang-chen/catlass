@@ -23,21 +23,21 @@ CATLASS(**CA**NN **T**emplates for **L**inear **A**lgebra **S**ubroutine**s**)�
 
 为快速体验CATLASS的算子开发与使用，请参考下述内容。
 
-- [快速入门](./docs/01_basic_tutorials/quickstart.md)：快速上手模板库使用，编译执行已有的算子样例。
-- [基础开发指南](./docs/01_basic_tutorials/dev_guide.md)：以基础Matmul算子为例，介绍基于CATLASS的算子开发实践；
-- [开发者实践](./docs/01_basic_tutorials/tutorials.md): 从算子编写至编译测试，再到Tiling调优与算子优化，从新手到进阶的实践示例。
+- [快速入门](./docs/01_basic/quickstart.md)：快速上手模板库使用，编译执行已有的算子样例。
+- [基础开发指南](./docs/01_basic/dev_guide.md)：以基础Matmul算子为例，介绍基于CATLASS的算子开发实践；
+- [开发者实践](./docs/01_basic/tutorials.md): 从算子编写至编译测试，再到Tiling调优与算子优化，从新手到进阶的实践示例。
 
 ## 📚 进阶参考
 
 下述资料可助力您深入开展CATLASS算子的开发与调优，实现更优性能的GEMM类算子。
 
-- [CATLASS API](./docs/04_api_list/api_quick_start.md): 介绍CATLASS的分层特征与通用矩阵乘法GEMM API。
+- [CATLASS API](./docs/04_api/gemm_api.md): 介绍CATLASS的分层特征与通用矩阵乘法GEMM API。
 - [CATLASS性能调测](./docs/03_evaluation/evaluation_collections.md): 汇总CATLASS工程开发中的调测办法，有助于消除漏洞，分析性能的瓶颈点。
-- [CATLASS进阶实践](./docs/02_advanced_collections/advanced_collections.md): 汇总CATLASS的进阶知识，如Tiling调参方法、Dispatch策略等，实现更高性能。
+- [CATLASS进阶实践](./docs/02_advanced/advanced_collections.md): 汇总CATLASS的进阶知识，如Tiling调参方法、Dispatch策略等，实现更高性能。
 
 ## 📁 目录结构说明
 
-关键目录如下，详细目录参见[项目目录](./docs/01_basic_tutorials/dir_structure.md)。
+关键目录如下，详细目录参见[项目目录](./docs/01_basic/dir_structure.md)。
 
 ```bash
 catlass
