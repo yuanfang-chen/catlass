@@ -40,6 +40,7 @@ namespace Catlass {
 template <class Operator>
 CATLASS_GLOBAL void KernelAdapter(typename Operator::Params params)
 {
+    AscendC::InitSocState();
     Operator op;
     op(params);
 }
@@ -47,6 +48,7 @@ CATLASS_GLOBAL void KernelAdapter(typename Operator::Params params)
 template <class Operator>
 CATLASS_GLOBAL void KernelAdapter(typename Operator::Params params, uint64_t fftsAddr)
 {
+    AscendC::InitSocState();
     AscendC::SetSyncBaseAddr(fftsAddr);
     Operator op;
     op(params);
