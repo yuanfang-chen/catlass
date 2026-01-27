@@ -411,7 +411,6 @@ struct QuantTileCopy : public TileCopy<ArchTag, AType, BType, CType, BiasType> {
         Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::C2PIPE2GM>
     >;
 };
-#endif
 
 // sparse Tile
 template <
@@ -479,6 +478,8 @@ struct SparseTileCopyTla {
     template <class TensorC>
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGmSparseTla<ArchTag, TensorL0C, TensorC>;
 };
+
+#endif
 
 template <
     /// Tag indicating architecture
