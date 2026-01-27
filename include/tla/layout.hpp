@@ -505,22 +505,29 @@ auto crop_origin_shape(OriginBase const& originBase, ShapeTile const& shapeTile,
 
 /// 创建 tile layout：使用指定的 tile 尺寸用于内存布局计算，同时携带实际逻辑尺寸（origin_shape）。
 /// coord 是元素坐标，用于计算实际的 origin_shape（处理边界情况）。
+/// Supports layouts of any rank (rank >= 1) for depth==1 layouts.
+/// For depth>1 (fractal) layouts, currently only rank-2 is supported.
 template <class Layout, class ShapeTile, class Coord>
 CATLASS_HOST_DEVICE constexpr
 auto GetTileLayout(Layout const& layout, ShapeTile const& shapeTile, Coord const& coord)
 {
-    static_assert(is_tuple<ShapeTile>::value && depth_v<ShapeTile> == 1 && (rank_v<ShapeTile> == 1 || rank_v<ShapeTile> == 2));
-    static_assert(is_tuple<Coord>::value && depth_v<Coord> == 1 && rank_v<Coord> == rank_v<ShapeTile>);
+    static_assert(is_tuple<ShapeTile>::value && depth_v<ShapeTile> == 1 && rank_v<ShapeTile> >= 1,
+                  "GetTileLayout: ShapeTile must be a flat tuple with rank >= 1.");
+    static_assert(is_tuple<Coord>::value && depth_v<Coord> == 1 && rank_v<Coord> == rank_v<ShapeTile>,
+                  "GetTileLayout: Coord must have the same rank as ShapeTile.");
 
     // 统一计算 tail tile 的逻辑尺寸（origin_shape 裁剪）
     auto originActual = detail::crop_origin_shape(layout.origin_shape(), shapeTile, coord, tuple_seq<ShapeTile>{});
 
-    // depth==1 的布局（vector/matrix），tile shape 直接作为 memory-layout shape
+    // depth==1 的布局（vector/matrix/tensor），tile shape 直接作为 memory-layout shape
+    // 支持任意 rank >= 1
     if constexpr (Layout::depth == 1 && Layout::rank == rank_v<ShapeTile>) {
         return MakeLayout(shapeTile, layout.stride(), originActual);
     } else {
-        // 目前只有 rank=2 的 fractal 布局需要把 (rows, cols) 转为同结构嵌套 shape
-        static_assert(rank_v<ShapeTile> == 2, "Nested/fractal GetTileLayout currently only supports rank-2 layouts.");
+        // depth>1 的布局（fractal layout）：目前只支持 rank=2
+        // 因为 fractal layout 通常用于矩阵（rank-2），需要把 (rows, cols) 转为同结构嵌套 shape
+        static_assert(rank_v<ShapeTile> == 2, 
+                      "Nested/fractal GetTileLayout currently only supports rank-2 layouts.");
 
         if constexpr (is_static<decltype(shape<0, 0>(layout))>::value &&
                       is_static<decltype(shape<1, 0>(layout))>::value) {

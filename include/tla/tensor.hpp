@@ -194,27 +194,33 @@ auto MakeTensor(BuiltinTensor const& builtinTensor, Layout const& layout, Coord 
 }
 
 /// Get a tile from tensor, automatically handling boundary cases (tail tile).
-/// coord is element coordinate; shape is tile size for memory layout (rank-2).
+/// coord is element coordinate; shape is tile size for memory layout.
 /// The returned Tensor's layout.shape() is used for memory layout calculation,
 /// and layout.origin_shape() is the actual logical size (may be smaller than shape).
+/// Supports tensors of any rank (rank >= 1).
 template <class Tensor, class Coord, class Shape>
 CATLASS_DEVICE constexpr
 auto GetTile(Tensor const& tensor, Coord const& coord, Shape const& shape)
 {
-    static_assert(Tensor::rank == 1 || Tensor::rank == 2, "GetTile only supports rank-1 or rank-2 tensors.");
+    static_assert(Tensor::rank >= 1, "GetTile requires tensor rank >= 1.");
+    static_assert(Tensor::rank == rank_v<Coord> && Tensor::rank == rank_v<Shape>, 
+                  "GetTile: coord and shape must have the same rank as the tensor.");
     return detail::GetTileImpl(tensor, coord, shape, Int<Tensor::rank>{});
 }
 
 
 /// 从 tensor 中获取一个 tile，自动处理边界情况（tail tile）。
-/// tileCoord 是 tile 单位坐标；tileShape 是用于内存布局的 tile 尺寸（rank-2）。
+/// tileCoord 是 tile 单位坐标；tileShape 是用于内存布局的 tile 尺寸。
 /// 返回的 Tensor 的 layout.shape() 用于内存布局计算，layout.origin_shape() 是实际逻辑尺寸（可能小于 tileShape）。
 /// LocalTile(tensor, tileCoord, tileShape) ≈ GetTile(tensor, tileCoord ⊙ tileShape, tileShape)
+/// Supports tensors of any rank (rank >= 1).
 template <class TensorT, class TileCoord, class TileShape>
 CATLASS_DEVICE constexpr
 auto LocalTile(TensorT const& tensor, TileCoord const& tileCoord, TileShape const& tileShape)
 {
-    static_assert(TensorT::rank == 1 || TensorT::rank == 2, "tla::LocalTile only supports rank-1 or rank-2 tensors.");
+    static_assert(TensorT::rank >= 1, "LocalTile requires tensor rank >= 1.");
+    static_assert(TensorT::rank == rank_v<TileCoord> && TensorT::rank == rank_v<TileShape>, 
+                  "LocalTile: tileCoord and tileShape must have the same rank as the tensor.");
     return detail::LocalTileImpl(tensor, tileCoord, tileShape, Int<TensorT::rank>{});
 }
 
