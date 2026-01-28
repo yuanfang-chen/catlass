@@ -301,12 +301,7 @@ public:
     CATLASS_HOST_DEVICE
     static size_t GetWorkspaceSize(const Arguments &args)
     {
-        size_t workSpaceSize = 0;
-        // Calculate extra workspace size for mmad
-        workSpaceSize += 0; // workspace size for mmad is zero
-        // Calculate extra workspace size for block scheduler
-        workSpaceSize += 0; // workspace size for scheduler is zero
-        return workSpaceSize;
+        return 0;
     }
 
     /**
