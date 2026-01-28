@@ -38,15 +38,16 @@ using Options = GemmOptions;
 
 struct MatmulShape {
     uint32_t m;
-uint32_t n;
-uint32_t k;
-uint32_t b;
+    uint32_t n;
+    uint32_t k;
+    uint32_t b;
 };
 
+template <class L1Shape_>
 static int64_t DoGetBlockNum(int atomic, const MatmulShape &shape)
 {
-    const int l1M = 128;
-    const int l1N = 256;
+    const int l1M = tla::get<0>(L1Shape_{});
+    const int l1N = tla::get<1>(L1Shape_{});
     int maxCoreNum = atomic;
     int64_t mTotalCnt = CeilDiv(shape.m, l1M);
     int64_t nTotalCnt = CeilDiv(shape.n, l1N);
@@ -99,14 +100,14 @@ static void Run(const Options &options)
 
     uint8_t *hostA;
     ACL_CHECK(aclrtMallocHost((void **)(&hostA), sizeA));
-ReadFile("./input/x1_gm.bin", hostA, sizeA);
+    ReadFile("./input/x1_gm.bin", hostA, sizeA);
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceA, sizeA, hostA, sizeA, ACL_MEMCPY_HOST_TO_DEVICE));
 
     uint8_t *hostB;
     ACL_CHECK(aclrtMallocHost((void **)(&hostB), sizeB));
-ReadFile("./input/x2_gm.bin", hostB, sizeB);
+    ReadFile("./input/x2_gm.bin", hostB, sizeB);
     uint8_t *deviceB{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceB), sizeB, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceB, sizeB, hostB, sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
@@ -118,7 +119,7 @@ ReadFile("./input/x2_gm.bin", hostB, sizeB);
 
     uint8_t *hostIdx;
     ACL_CHECK(aclrtMallocHost((void **)(&hostIdx), sizeIdx));
-ReadFile("./input/index_gm.bin", hostIdx, sizeIdx);
+    ReadFile("./input/index_gm.bin", hostIdx, sizeIdx);
     uint8_t *deviceIdx{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceIdx), sizeIdx, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceIdx, sizeIdx, hostIdx, sizeIdx, ACL_MEMCPY_HOST_TO_DEVICE));
@@ -168,7 +169,7 @@ ReadFile("./input/index_gm.bin", hostIdx, sizeIdx);
         ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceWorkspace), sizeWorkspace, ACL_MEM_MALLOC_HUGE_FIRST));
     }
     matmulOp.Initialize(args, deviceWorkspace);
-    int blockNum = DoGetBlockNum(aicCoreNum, shape);
+    int blockNum = DoGetBlockNum<L1TileShape>(aicCoreNum, shape);
     matmulOp(stream, blockNum);
     
     ACL_CHECK(aclrtSynchronizeStream(stream));
