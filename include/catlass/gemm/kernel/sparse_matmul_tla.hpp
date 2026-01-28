@@ -45,8 +45,6 @@ public:
     using L1Shape = typename BlockMmad::L1Shape;
     using L0Shape = typename BlockMmad::L0Shape;
 
-    static constexpr bool TRANS_A = BlockMmad::TRANS_A;
-    static constexpr bool TRANS_B = BlockMmad::TRANS_B;
     static constexpr uint32_t L1_M = tla::get<0>(L1Shape{});
     static constexpr uint32_t L1_N = tla::get<1>(L1Shape{});
     static constexpr uint32_t L1_K = tla::get<2>(L1Shape{});
@@ -117,13 +115,13 @@ public:
                                 AscendC::TPosition::GM>;
 
     // NZ layout for index (B transpose)
-    using NZLayout = tla::Layout<
+    using BIndexLayout = tla::Layout<
         tla::Shape<tla::Shape<tla::Int<8>, int64_t>, tla::Shape<tla::Int<16>, int64_t> >, // 8 = 32 / (sizeof(uint8) * 4)
         tla::Stride<tla::Stride<tla::Int<1>, int64_t>, tla::Stride<tla::Int<8>, tla::_128>>   // 128 = 16 * 8
     >;
 
     using IndexGlobalTensorType = AscendC::GlobalTensor<IndexType>;
-    using IndexTensor = tla::Tensor<IndexGlobalTensorType, NZLayout, tla::Coord<tla::_0, tla::_0>,
+    using IndexTensor = tla::Tensor<IndexGlobalTensorType, BIndexLayout, tla::Coord<tla::_0, tla::_0>,
                                     AscendC::TPosition::GM>;
 
     // attribute
@@ -196,11 +194,14 @@ public:
         cGlobal_.SetGlobalBuffer(reinterpret_cast<__gm__ CType*>(blockMmadParams_.cGmAddr), m * n);
         cTlaTensor_ = tla::MakeTensor(cGlobal_, blockMmadParams_.layoutC, Arch::PositionGM{});
 
-        NZLayout indexLayout = tla::MakeLayout(
-            tla::MakeShape(tla::MakeShape(tla::Int<8>{}, CeilDiv<int64_t>(k / 8, 8)), // 8: 32/(4 * sizeof(uint8))
-                tla::MakeShape(tla::Int<16>{}, CeilDiv<int64_t>(n, 16))),     // 16: fractal size
-            tla::MakeStride(tla::MakeStride(tla::Int<1>{}, RoundUp<int64_t>(n, 16) * 8),
-                            tla::MakeStride(tla::Int<8>{}, tla::Int<128>{})));
+        
+        BIndexLayout indexLayout = tla::MakeLayout(
+            tla::MakeShape(tla::MakeShape(tla::Int<INDEX_MATRIX_OFFSET>{},
+                                          CeilDiv<int64_t>(k / INDEX_MATRIX_OFFSET, INDEX_MATRIX_OFFSET)),
+                           tla::MakeShape(tla::Int<C0_NUM_PER_FRACTAL>{},
+                                          CeilDiv<int64_t>(n, C0_NUM_PER_FRACTAL))),
+            tla::MakeStride(tla::MakeStride(tla::Int<1>{}, RoundUp<int64_t>(n, C0_NUM_PER_FRACTAL) * INDEX_MATRIX_OFFSET),
+                            tla::MakeStride(tla::Int<INDEX_MATRIX_OFFSET>{}, tla::Int<INDEX_MATRIX_OFFSET * C0_NUM_PER_FRACTAL>{})));
         indexGlobal_.SetGlobalBuffer(reinterpret_cast<__gm__ IndexType*>(blockMmadParams_.indexGmAddr),
                                     n * k / INDEX_MATRIX_OFFSET);
         indexTlaTensor_ = tla::MakeTensor(indexGlobal_, indexLayout, Arch::PositionGM{});
@@ -252,18 +253,18 @@ public:
             return Status::kInvalid;
         }
         // Check matrix size exceeds limit
-        if (!TRANS_A && k > MATRIX_INNER_DIM_LIMIT_SIZE) { // mk matrix k limit
+        if (!tla::detail::isColumnMajor<LayoutA>::value && k > MATRIX_INNER_DIM_LIMIT_SIZE) { // mk matrix k limit
             return Status::kInvalid;
         }
 
-        if (TRANS_A && m > MATRIX_INNER_DIM_LIMIT_SIZE) { // km matrix m limit
+        if (tla::detail::isColumnMajor<LayoutA>::value && m > MATRIX_INNER_DIM_LIMIT_SIZE) { // km matrix m limit
             return Status::kInvalid;
         }
-        if (!TRANS_B && n > MATRIX_INNER_DIM_LIMIT_SIZE) { // kn matrix n limit
+        if (!tla::detail::isColumnMajor<LayoutB>::value && n > MATRIX_INNER_DIM_LIMIT_SIZE) { // kn matrix n limit
             return Status::kInvalid;
         }
 
-        if (TRANS_B && k > MATRIX_INNER_DIM_LIMIT_SIZE) { // nk matrix k limit
+        if (tla::detail::isColumnMajor<LayoutB>::value && k > MATRIX_INNER_DIM_LIMIT_SIZE) { // nk matrix k limit
             return Status::kInvalid;
         }
         return Status::kSuccess;
