@@ -44,7 +44,7 @@ struct MatmulShape {
 };
 
 template <class L1Shape_>
-static int64_t DoGetBlockNum(int atomic, const MatmulShape &shape)
+static int64_t GetTotalBlockNum(int atomic, const MatmulShape &shape)
 {
     const int l1M = tla::get<0>(L1Shape_{});
     const int l1N = tla::get<1>(L1Shape_{});
@@ -169,7 +169,7 @@ static void Run(const Options &options)
         ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceWorkspace), sizeWorkspace, ACL_MEM_MALLOC_HUGE_FIRST));
     }
     matmulOp.Initialize(args, deviceWorkspace);
-    int blockNum = DoGetBlockNum<L1TileShape>(aicCoreNum, shape);
+    int blockNum = GetTotalBlockNum<L1TileShape>(aicCoreNum, shape);
     matmulOp(stream, blockNum);
     
     ACL_CHECK(aclrtSynchronizeStream(stream));
