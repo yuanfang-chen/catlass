@@ -148,6 +148,11 @@ endforeach()
 
 if(CATLASS_BISHENG_ARCH STREQUAL "a5")
     add_subdirectory(41_a5_basic_matmul)
+    add_subdirectory(42_a5_batched_matmul)
+    add_subdirectory(43_a5_multi_core_splitk_matmul)
+    add_subdirectory(44_a5_tail_multi_core_splitk_matmul)
+    add_subdirectory(45_a5_streamk_matmul)
+    add_subdirectory(55_a5_flash_attention_infer_opt)
 endif()
 
 # advanded examples
