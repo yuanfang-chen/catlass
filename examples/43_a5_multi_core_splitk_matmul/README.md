@@ -1,7 +1,7 @@
 # MultiCoreSplitkMatmul Example Readme
 ## 代码组织
 ```
-├── 36_a5_multi_core_splitk_matmul
+├── 43_a5_multi_core_splitk_matmul
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
 │   └── multi_core_splitk_matmul.cpp # 主文件
@@ -10,11 +10,11 @@
 该模板为多核切K模板，通过切分`K`，划分出更多的任务块，从而利用更多的计算核心。
 ```sh
 # 编译指定用例
-bash scripts/build.sh 36_a5_multi_core_splitk_matmul -DCATLASS_BISHENG_ARCH=a5
+bash scripts/build.sh 43_a5_multi_core_splitk_matmul -DCATLASS_BISHENG_ARCH=a5
 cd output/bin
 # 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
 # Device ID可选，默认为0
-./36_a5_multi_core_splitk_matmul 256 512 1024 0
+./43_a5_multi_core_splitk_matmul 256 512 1024 0
 ```
 执行结果如下，说明精度比对成功。
 ```

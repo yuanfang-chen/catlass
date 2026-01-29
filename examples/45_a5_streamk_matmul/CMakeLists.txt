@@ -7,5 +7,5 @@
 # ----------------------------------------------------------------------------
 
 set_source_files_properties(streamk_matmul.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(38_a5_streamk_matmul mix streamk_matmul.cpp)
-target_compile_definitions(38_a5_streamk_matmul PRIVATE L2_CACHE_HINT)
+catlass_example_add_executable(45_a5_streamk_matmul mix streamk_matmul.cpp)
+target_compile_definitions(45_a5_streamk_matmul PRIVATE L2_CACHE_HINT)

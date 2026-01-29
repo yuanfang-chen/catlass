@@ -92,7 +92,7 @@ static void Run(const Options &options)
 
     using ArchTag = Arch::AtlasA5;
     constexpr bool enableUnitFlag = true;
-    constexpr bool useHF32 = true;
+    constexpr bool useHF32 = false;
     constexpr uint32_t l0CStages = 2;
     
     using DispatchPolicy = Gemm::MmadPingpong<ArchTag, enableUnitFlag, useHF32>;

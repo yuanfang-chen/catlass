@@ -9,4 +9,4 @@
 # ----------------------------------------------------------------------------
 
 set_source_files_properties(batched_matmul_tla.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(35_a5_batched_matmul cube batched_matmul_tla.cpp)
+catlass_example_add_executable(42_a5_batched_matmul cube batched_matmul_tla.cpp)

@@ -103,7 +103,7 @@ static void Run(const Options &options)
 
     using ArchTag = Arch::AtlasA5;
     constexpr bool enableUnitFlag = true;
-    constexpr bool useHF32 = true;
+    constexpr bool useHF32 = false;
     using DispatchPolicy = Gemm::MmadPingpong<ArchTag, enableUnitFlag, useHF32>;
     using L1TileShape = Shape<Int<256>, Int<256>, Int<128>>;
     using L0TileShape = Shape<Int<256>, Int<256>, Int<32>>;

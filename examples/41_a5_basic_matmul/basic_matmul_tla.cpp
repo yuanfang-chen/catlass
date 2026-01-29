@@ -107,7 +107,7 @@ static void Run(const Options &options)
 
     using ArchTag = Arch::AtlasA5;
     constexpr bool enableUnitFlag = true;
-    constexpr bool useHF32 = true;
+    constexpr bool useHF32 = false;
     constexpr bool enableL1Resident = false;
     constexpr uint32_t l0CStages = 1;
     constexpr uint32_t l1AStages = 2;

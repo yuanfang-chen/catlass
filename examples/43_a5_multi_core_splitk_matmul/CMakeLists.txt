@@ -7,5 +7,5 @@
 # ----------------------------------------------------------------------------
 
 set_source_files_properties(multi_core_splitk_matmul.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(36_a5_multi_core_splitk_matmul mix multi_core_splitk_matmul.cpp)
-target_compile_definitions(36_a5_multi_core_splitk_matmul PRIVATE L2_CACHE_HINT)
+catlass_example_add_executable(43_a5_multi_core_splitk_matmul mix multi_core_splitk_matmul.cpp)
+target_compile_definitions(43_a5_multi_core_splitk_matmul PRIVATE L2_CACHE_HINT)

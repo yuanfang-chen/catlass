@@ -1,7 +1,7 @@
 # StreamkMatmul Example Readme
 ## 代码组织
 ```
-├── 38_a5_streamk_matmul
+├── 45_a5_streamk_matmul
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
 │   └── streamk_matmul.cpp # 主文件
@@ -12,11 +12,11 @@
 
 ```sh
 # 编译指定用例
-bash scripts/build.sh 38_a5_streamk_matmul -DCATLASS_BISHENG_ARCH=a5
+bash scripts/build.sh 45_a5_streamk_matmul -DCATLASS_BISHENG_ARCH=a5
 cd output/bin
 # 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
 # Device ID可选，默认为0
-./38_a5_streamk_matmul 256 512 1024 0
+./45_a5_streamk_matmul 256 512 1024 0
 ```
 执行结果如下，说明精度比对成功。
 ```

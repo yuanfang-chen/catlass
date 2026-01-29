@@ -1,7 +1,7 @@
 # BatchedMatmul Example Readme
 ## 代码组织
 ```
-├── 35_a5_batched_matmul
+├── 42_a5_batched_matmul
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
 │   └── batched_matmul_tla.cpp # 主文件
@@ -11,12 +11,12 @@
 - 执行算子
 ```
 # 编译指定用例
-bash scripts/build.sh 35_a5_batched_matmul -DCATLASS_BISHENG_ARCH=a5
+bash scripts/build.sh 42_a5_batched_matmul -DCATLASS_BISHENG_ARCH=a5
 cd output/bin
 # 可执行文件名 batch轴|m轴|n轴|k轴|Device ID
 # Device ID可选，默认为0
 # 注意！这里相比basicMatmul多一个batch轴的输入参数
-./35_a5_batched_matmul 5 256 512 1024 0
+./42_a5_batched_matmul 5 256 512 1024 0
 ```
 执行结果如下，说明精度比对成功。
 ```
