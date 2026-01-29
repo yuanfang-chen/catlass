@@ -104,14 +104,14 @@ struct EpilogueAtlasA2Gemv {
 ///////////////////////////
 
 // ///////////////////////////
-// // For AtlasA5, FA
-// struct EpilogueOnlineSoftmaxCasualMask{
-//     using ArchTag = Arch::AtlasA5;
-// };
+// For AtlasA5, fai_opt
+struct EpilogueOnlineSoftmaxCasualMask{
+    using ArchTag = Arch::AtlasA5;
+};
 
-// struct EpilogueRescaleOSplitRow{
-//     using ArchTag = Arch::AtlasA5;
-// };
+struct EpilogueRescaleOSplitRow{
+    using ArchTag = Arch::AtlasA5;
+};
 
 // ///////////////////////////
 

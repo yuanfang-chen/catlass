@@ -152,6 +152,7 @@ if(CATLASS_BISHENG_ARCH STREQUAL "a5")
     add_subdirectory(43_a5_multi_core_splitk_matmul)
     add_subdirectory(44_a5_tail_multi_core_splitk_matmul)
     add_subdirectory(45_a5_streamk_matmul)
+    add_subdirectory(51_a5_grouped_matmul_slice_m)
     add_subdirectory(55_a5_flash_attention_infer_opt)
 endif()
 

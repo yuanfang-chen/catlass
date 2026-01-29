@@ -1,7 +1,7 @@
 # GroupedMatmulSliceM Example Readme
 ## 代码组织
 ```
-├── 44_a5_grouped_matmul_slice_m
+├── 51_a5_grouped_matmul_slice_m
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
 │   └── grouped_matmul_slice_m.cpp # 主文件
@@ -18,11 +18,11 @@ example使用
 - 执行算子
 ```
 # 编译指定用例
-bash scripts/build.sh -DCATLASS_BISHENG_ARCH=a5 44_a5_grouped_matmul_slice_m
+bash scripts/build.sh -DCATLASS_BISHENG_ARCH=a5 51_a5_grouped_matmul_slice_m
 # cd [代码仓路径]/output/bin
 # 可执行文件名|group数量|矩阵m轴|n轴|k轴|Device ID
 # Device ID可选，默认为0
-./44_a5_grouped_matmul_slice_m 128 512 1024 2048 0
+./51_a5_grouped_matmul_slice_m 128 512 1024 2048 0
 ```
 执行结果如下，说明精度比对成功。
 ```

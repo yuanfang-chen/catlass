@@ -248,7 +248,7 @@ public:
     CATLASS_DEVICE
     void operator()<AscendC::AIV>(Params const &params)
     {
-        Catlass::Arch::CrossCoreWaitFlag<0x2, PIPE_MTE2>(flagAicFinishStore);
+        Catlass::Arch::CrossCoreWaitFlag(flagAicFinishStore);
         Catlass::Arch::CrossCoreBarrier<0x0, PIPE_MTE2>();
 
         AscendC::GlobalTensor<ElementC> gmC;
