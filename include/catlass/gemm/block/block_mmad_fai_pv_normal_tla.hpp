@@ -162,19 +162,26 @@ public:
         actualShape[2] = nSplitSize;
     }
 
+    // 生成 GM tile 的 element 坐标（避免在 computePV 热路径做 /strideKV）
     CATLASS_DEVICE
-    void getKVOffset(AscendC::GlobalTensor<int32_t> &gBlockTable, uint32_t &kOffset, uint32_t &nowNIdx, uint32_t &kIdx,
-                     uint32_t &nLoop, uint32_t &kLoop, uint32_t &strideKV, uint32_t &blockSize, uint32_t maskTailS = 0)
+    void getKVCoord(AscendC::GlobalTensor<int32_t> &gBlockTable,
+                    uint32_t &kElem, uint32_t &sElem,
+                    uint32_t nowNIdx, uint32_t kIdx,
+                    uint32_t nLoop, uint32_t kLoop, uint32_t blockSize,
+                    uint32_t maskTailS = 0)
     {
         if (nowNIdx >= nLoop || kIdx >= kLoop) {
-            kOffset = 0;
+            kElem = 0;
+            sElem = 0;
+            return;
         }
         if constexpr (PAGED_CACHE_FLAG_) {
             uint32_t blockTableId = gBlockTable.GetValue(nowNIdx);
-            kOffset = blockTableId * blockSize * strideKV + maskTailS * strideKV + kIdx * EMBED_SPLIT_SIZE;
+            sElem = blockTableId * blockSize + maskTailS;
         } else {
-            kOffset = nowNIdx * KV_SPLIT_SIZE * strideKV + kIdx * EMBED_SPLIT_SIZE;
+            sElem = nowNIdx * KV_SPLIT_SIZE + maskTailS;
         }
+        kElem = kIdx * EMBED_SPLIT_SIZE;
     }
 
     template <class TensorA, class TensorB, class TensorC>
@@ -183,6 +190,7 @@ public:
                     AscendC::GlobalTensor<int32_t> gBlockTable, GemmCoord actualOriShape, 
                     uint32_t &nIdx, uint32_t &nLoop, uint32_t &blockSize, uint32_t kvSeqlen, uint32_t strideKV, Arch::CrossCoreFlag softmaxFlag)
     {
+        (void)strideKV;
         // Arch::CrossCoreWaitFlag(softmaxFlag);
         uint32_t embed = actualOriShape[1];
         uint32_t kLoop = CeilDiv<L1_TILE_K>(embed);
@@ -192,8 +200,8 @@ public:
         GemmCoord actualNextShape{rowNum, 0, 0};
         uint32_t nkBlockLoop = (nLoop + LOAB_BLOCK - 1) / LOAB_BLOCK * kLoop; // gap
         uint32_t nkBlockNextIdx = (nIdx + LOAB_BLOCK - 1) / LOAB_BLOCK * kLoop + 1; // gap
-        uint32_t gBOffset = 0;
-        uint32_t gBNextOffset = 0;
+        uint32_t kElem = 0, sElem = 0;
+        uint32_t kElemNext = 0, sElemNext = 0;
         for (uint32_t kIdx = 0; kIdx < kLoop; kIdx++) {
             for (uint32_t blockStackIdx = 0; (blockStackIdx < UNIT_BLOCK_STACK_NUM) && ((nIdx + blockStackIdx) < nLoop);
                  blockStackIdx += LOAB_BLOCK) {
@@ -202,14 +210,15 @@ public:
                 uint32_t nLoopNextIdx = (nkBlockNextIdx % (kLoop * UNIT_BLOCK_STACK_NUM)) % (UNIT_BLOCK_STACK_NUM / LOAB_BLOCK) + nkBlockNextIdx / (kLoop * UNIT_BLOCK_STACK_NUM) * UNIT_BLOCK_STACK_NUM;
                 getBlockShape(actualShape, nowNIdx, kIdx, nLoop, kLoop, kvSeqlen, embed, nowNIdx == nIdx);
                 getBlockShape(actualNextShape, nLoopNextIdx, kLoopNextIdx, nLoop, kLoop, kvSeqlen, embed, nowNIdx == nIdx);
-                getKVOffset(gBlockTable, gBOffset, nowNIdx, kIdx, nLoop, kLoop, strideKV, blockSize);
-                getKVOffset(gBlockTable, gBNextOffset, nLoopNextIdx, kLoopNextIdx, nLoop, kLoop, strideKV, blockSize);
+                getKVCoord(gBlockTable, kElem, sElem, nowNIdx, kIdx, nLoop, kLoop, blockSize);
+                getKVCoord(gBlockTable, kElemNext, sElemNext, nLoopNextIdx, kLoopNextIdx, nLoop, kLoop, blockSize);
                 bool firstItr = blockStackIdx == 0;
                 bool endItr = (blockStackIdx + LOAB_BLOCK > UNIT_BLOCK_STACK_NUM - 1) || (nowNIdx + LOAB_BLOCK > nLoop - 1);
                 bool initMmad = blockStackIdx == 0;
                 bool pvCVItr = firstItr && kIdx == 0;
-                computePV(tensorA, tensorB, tensorC, gBOffset, gBNextOffset, 
-                          actualShape, actualNextShape, blockStackIdx, nkBlockNextIdx, nkBlockLoop, strideKV, firstItr, endItr, initMmad, pvCVItr, softmaxFlag);
+                computePV(tensorA, tensorB, tensorC, kElem, sElem, kElemNext, sElemNext,
+                          actualShape, actualNextShape, blockStackIdx, nkBlockNextIdx, nkBlockLoop,
+                          firstItr, endItr, initMmad, pvCVItr, softmaxFlag);
                 ++nkBlockNextIdx;
             }
         }
@@ -218,9 +227,11 @@ public:
     template <class TensorA, class TensorB, class TensorC>
     CATLASS_DEVICE
     void computePV(
-        TensorA &tensorA, TensorB &tensorB, TensorC &tensorC, uint32_t gBOffset, uint32_t gBNextOffset, 
+        TensorA &tensorA, TensorB &tensorB, TensorC &tensorC,
+        uint32_t kElem, uint32_t sElem, uint32_t kElemNext, uint32_t sElemNext,
         GemmCoord actualShape, GemmCoord actualNextShape, uint32_t nowIdx, uint32_t &nkblockIdx,
-        uint32_t &nkblockLoop, uint32_t strideKV, bool firstItr, bool endItr, bool initMmad, bool pvCVItr, Arch::CrossCoreFlag softmaxFlag, bool preloadFlag = false)
+        uint32_t &nkblockLoop, bool firstItr, bool endItr, bool initMmad, bool pvCVItr,
+        Arch::CrossCoreFlag softmaxFlag, bool preloadFlag = false)
     {
         using CopyGmToL1A = typename TileCopy_::template CopyGmToL1A<TensorA>;
         using CopyGmToL1B = typename TileCopy_::template CopyGmToL1B<TensorB>;
@@ -241,12 +252,25 @@ public:
         auto layoutBInL0 = tla::MakeLayout<ElementB, LayoutTagL0B>(kActual, nActual);
         uint32_t l1KvPingPongFlag = nkblockIdx % 2;
         uint32_t l0ABPingPongFlag = nkblockIdx % 2;
-        auto tensorTileA = GetTile(tensorA, tla::MakeCoord(0, 0), tla::MakeShape(MActual, (uint32_t)512));
+        // P 的 K 维度代表当前窗口的 token 数（<=512），避免无效列被搬运到 L1 导致数值污染
+        uint32_t kvWindow = static_cast<uint32_t>(tla::get<1>(tensorA.shape()));
+        auto tensorTileA = GetTile(tensorA, tla::MakeCoord((uint32_t)0, (uint32_t)0), tla::MakeShape(MActual, kvWindow));
         auto tensorL1A = tla::MakeTensor(l1ATensor, layoutAInL1, Arch::PositionL1{});
-        auto tensorL0A = tla::MakeTensor(l0ATensor[l0ABPingPongFlag], layoutAInL0, Arch::PositionL0A{});
-        auto tensorTileB = GetTile(tensorB, tla::MakeCoord(gBOffset / strideKV, gBOffset % strideKV), tla::MakeShape(kActual, nActual));
-        auto tensorL1B = tla::MakeTensor(l1BTensor[l1KvPingPongFlag], layoutBInL1, Arch::PositionL1{});
-        auto tensorL0B = tla::MakeTensor(l0BTensor[l0ABPingPongFlag], layoutBInL0, Arch::PositionL0B{});
+        // L0A 采用固定 layoutBase（round/stride），并继承 L1A 的 origin_shape（实际 k）
+        auto tensorL0A = tla::MakeTensorLike<LayoutTagL0A, ElementA>(
+            l0ATensor[l0ABPingPongFlag], tensorL1A, Arch::PositionL0A{}, layoutAInL0);
+        auto tensorTileB =
+            ((kActual == KV_SPLIT_SIZE) && (nActual == EMBED_SPLIT_SIZE) &&
+             ((kElem % EMBED_SPLIT_SIZE) == 0) && ((sElem % KV_SPLIT_SIZE) == 0))
+                ? tla::LocalTile(
+                      tensorB,
+                      tla::MakeCoord(sElem / KV_SPLIT_SIZE, kElem / EMBED_SPLIT_SIZE),
+                      tla::MakeShape((uint32_t)KV_SPLIT_SIZE, (uint32_t)EMBED_SPLIT_SIZE))
+                : GetTile(tensorB, tla::MakeCoord(sElem, kElem), tla::MakeShape(kActual, nActual));
+        auto tensorL1B = tla::MakeTensorLike<LayoutTagL1B, ElementB>(
+            l1BTensor[l1KvPingPongFlag], tensorTileB, Arch::PositionL1{}, layoutBInL1);
+        auto tensorL0B = tla::MakeTensorLike<LayoutTagL0B, ElementB>(
+            l0BTensor[l0ABPingPongFlag], tensorTileB, Arch::PositionL0B{}, layoutBInL0);
         if (nkblockIdx == 1 || preloadFlag) {
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1KvPingPongFlag + 2);
             copyGmToL1B(tensorL1B, tensorTileB);
@@ -270,16 +294,26 @@ public:
         if (nkblockIdx != nkblockLoop) {
             uint32_t nNextActual = actualNextShape.n();
             uint32_t kNextActual = actualNextShape.k();
-            auto tensorTileBNext = GetTile(tensorB, tla::MakeCoord(gBNextOffset / strideKV, gBNextOffset % strideKV), tla::MakeShape(kNextActual, nNextActual));
+            auto tensorTileBNext =
+                ((kNextActual == KV_SPLIT_SIZE) && (nNextActual == EMBED_SPLIT_SIZE) &&
+                 ((kElemNext % EMBED_SPLIT_SIZE) == 0) && ((sElemNext % KV_SPLIT_SIZE) == 0))
+                    ? tla::LocalTile(
+                          tensorB,
+                          tla::MakeCoord(sElemNext / KV_SPLIT_SIZE, kElemNext / EMBED_SPLIT_SIZE),
+                          tla::MakeShape((uint32_t)KV_SPLIT_SIZE, (uint32_t)EMBED_SPLIT_SIZE))
+                    : GetTile(tensorB, tla::MakeCoord(sElemNext, kElemNext), tla::MakeShape(kNextActual, nNextActual));
             auto layoutBNextInL1 = tla::MakeLayout<ElementB, LayoutTagL1B>(kNextActual, nNextActual);
-            auto tensorL1BNext = tla::MakeTensor(l1BTensor[1 - l1KvPingPongFlag], layoutBNextInL1, Arch::PositionL1{});
+            auto tensorL1BNext = tla::MakeTensorLike<LayoutTagL1B, ElementB>(
+                l1BTensor[1 - l1KvPingPongFlag], tensorTileBNext, Arch::PositionL1{}, layoutBNextInL1);
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(1 - l1KvPingPongFlag + 2);
             copyGmToL1B(tensorL1BNext, tensorTileBNext);
             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(1 - l1KvPingPongFlag + 2);
         }
 
         AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0ABPingPongFlag);
-        auto tensorL1AOffset = tla::MakeTensor(l1ATensor[mRound * 128 * nowIdx], layoutAInL1, Arch::PositionL1{});
+        // L1A 的分块视图：用 layoutBase 固定 stride/shape，offset 由 builtinTensor 起始指针决定
+        auto tensorL1AOffset = tla::MakeTensorLike<LayoutTagL1A, ElementA>(
+            l1ATensor[mRound * 128 * nowIdx], tensorL1A, Arch::PositionL1{}, layoutAInL1);
         copyL1ToL0A(tensorL0A, tensorL1AOffset);
 
         AscendC::SetFlag<AscendC::HardEvent::MTE1_M>(l0ABPingPongFlag);

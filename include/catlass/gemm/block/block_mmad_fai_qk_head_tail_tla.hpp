@@ -160,19 +160,26 @@ public:
         actualShape[2] = embedSplitSize;
     }
 
+    // 生成 GM tile 的 element 坐标（避免在 computeQK 热路径做 /strideKV）
     CATLASS_DEVICE
-    void getKVOffset(AscendC::GlobalTensor<int32_t> &gBlockTable, uint32_t &kOffset, uint32_t &nowNIdx, uint32_t &kIdx,
-                     uint32_t &nLoop, uint32_t &kLoop, uint32_t &strideKV, uint32_t &blockSize, uint32_t maskTailS = 0)
+    void getKVCoord(AscendC::GlobalTensor<int32_t> &gBlockTable,
+                    uint32_t &kElem, uint32_t &nElem,
+                    uint32_t nowNIdx, uint32_t kIdx,
+                    uint32_t nLoop, uint32_t kLoop, uint32_t blockSize,
+                    uint32_t maskTailS = 0)
     {
         if (nowNIdx >= nLoop || kIdx >= kLoop) {
-            kOffset = 0;
+            kElem = 0;
+            nElem = 0;
+            return;
         }
         if constexpr (PAGED_CACHE_FLAG_) {
             uint32_t blockTableId = gBlockTable.GetValue(nowNIdx);
-            kOffset = blockTableId * blockSize * strideKV + maskTailS * strideKV + kIdx * EMBED_SPLIT_SIZE;
+            nElem = blockTableId * blockSize + maskTailS;
         } else {
-            kOffset = nowNIdx * KV_SPLIT_SIZE * strideKV + kIdx * EMBED_SPLIT_SIZE;
+            nElem = nowNIdx * KV_SPLIT_SIZE + maskTailS;
         }
+        kElem = kIdx * EMBED_SPLIT_SIZE;
     }
     
     template <class TensorA, class TensorB>
@@ -181,6 +188,7 @@ public:
                     AscendC::GlobalTensor<int32_t> gBlockTable, GemmCoord actualOriShape,
                     uint32_t &nIdx, uint32_t &nLoop, uint32_t &blockSize, uint32_t kvSeqlen, uint32_t strideKV, uint32_t maskTailS, bool preloadFlag)
     {
+        (void)strideKV;
         uint32_t rowNum = actualOriShape[0];
         uint32_t embed = actualOriShape[2];
         uint32_t kLoop = CeilDiv<L1_TILE_K>(embed);
@@ -188,8 +196,8 @@ public:
         GemmCoord actualShape{rowNum, 0, 0};
         GemmCoord actualNextShape{rowNum, 0, 0};
         uint32_t nkBlockNextIdx = nIdx * kLoop + 1;
-        uint32_t gBOffset = 0;
-        uint32_t gBNextOffset = 0;
+        uint32_t kElem = 0, nElem = 0;
+        uint32_t kElemNext = 0, nElemNext = 0;
         uint32_t stackTile = 0;
         uint32_t preStackTile = 0;
         for (uint32_t blockStackIdx = 0; (blockStackIdx < UNIT_BLOCK_STACK_NUM) && ((nIdx + blockStackIdx) < nLoop);
@@ -203,8 +211,8 @@ public:
                 uint32_t startSeqNxtOffset = nLoopNextIdx == nIdx ? maskTailS : 0;
                 getBlockShape(actualShape, nowNIdx, kIdx, nLoop, kLoop, kvSeqlen, embed, nowNIdx == nIdx, maskTailS);
                 getBlockShape(actualNextShape, nLoopNextIdx, kLoopNextIdx, nLoop, kLoop, kvSeqlen, embed, nLoopNextIdx == nIdx, maskTailS);
-                getKVOffset(gBlockTable, gBOffset, nowNIdx, kIdx, nLoop, kLoop, strideKV, blockSize, startSeqOffset);
-                getKVOffset(gBlockTable, gBNextOffset, nLoopNextIdx, kLoopNextIdx, nLoop, kLoop, strideKV, blockSize, startSeqNxtOffset);
+                getKVCoord(gBlockTable, kElem, nElem, nowNIdx, kIdx, nLoop, kLoop, blockSize, startSeqOffset);
+                getKVCoord(gBlockTable, kElemNext, nElemNext, nLoopNextIdx, kLoopNextIdx, nLoop, kLoop, blockSize, startSeqNxtOffset);
                 bool firstItr = kIdx == 0;
                 bool endItr = kIdx == kLoop - 1;
                 bool firstQtr = blockStackIdx == 0;
@@ -214,8 +222,8 @@ public:
                 stackTile += actualShape[1];
                 auto layoutS = tla::MakeLayout(MakeShape(rowNum, stackTile), MakeStride(Int<512>{}, Int<1>{}));
                 auto tensorCOffset = tla::MakeTensor(gC[gCOffset], layoutS, Arch::PositionGM{});
-                computeQK(tensorA, tensorB, tensorCOffset, gBOffset, gBNextOffset, 
-                          actualShape, actualNextShape, blockStackIdx, nkBlockNextIdx, nkBlockLoop, strideKV, firstItr, endItr, initMmad, firstQtr, endQItr, preloadFlag);
+                computeQK(tensorA, tensorB, tensorCOffset, kElem, nElem, kElemNext, nElemNext,
+                          actualShape, actualNextShape, blockStackIdx, nkBlockNextIdx, nkBlockLoop, firstItr, endItr, initMmad, firstQtr, endQItr, preloadFlag);
                 ++nkBlockNextIdx;
                 preloadFlag = false;
             }
@@ -225,9 +233,10 @@ public:
 
     template <class TensorA, class TensorB, class TensorC>
     CATLASS_DEVICE void computeQK(
-        TensorA &tensorA, TensorB &tensorB, TensorC &tensorC, uint32_t gBOffset, uint32_t gBNextOffset, 
+        TensorA &tensorA, TensorB &tensorB, TensorC &tensorC,
+        uint32_t kElem, uint32_t nElem, uint32_t kElemNext, uint32_t nElemNext,
         GemmCoord actualShape, GemmCoord actualNextShape, uint32_t nowIdx, uint32_t &nkblockIdx,
-        uint32_t &nkblockLoop, uint32_t strideKV, bool firstItr, bool endItr, bool initMmad, bool firstQItr, bool endQItr, bool preloadFlag)
+        uint32_t &nkblockLoop, bool firstItr, bool endItr, bool initMmad, bool firstQItr, bool endQItr, bool preloadFlag)
     {
         using CopyGmToL1B = typename TileCopy_::template CopyGmToL1B<TensorB>;
         using CopyL0CToGm = typename TileCopy_::template CopyL0CToGm<TensorC>;
@@ -248,10 +257,20 @@ public:
         uint32_t l1KvPingPongFlag = nkblockIdx % 2;
         uint32_t l0ABPingPongFlag = nkblockIdx % 2;
         auto tensorL1A = tla::MakeTensor(l1ATensor, layoutAInL1, Arch::PositionL1{});
-        auto tensorL0A = tla::MakeTensor(l0ATensor[l0ABPingPongFlag], layoutAInL0, Arch::PositionL0A{});
-        auto tensorTileB = GetTile(tensorB, tla::MakeCoord(gBOffset % strideKV, gBOffset / strideKV), tla::MakeShape(kActual, nActual));
-        auto tensorL1B = tla::MakeTensor(l1BTensor[l1KvPingPongFlag], layoutBInL1, Arch::PositionL1{});
-        auto tensorL0B = tla::MakeTensor(l0BTensor[l0ABPingPongFlag], layoutBInL0, Arch::PositionL0B{});
+        auto tensorL0A = tla::MakeTensorLike<LayoutTagL0A, ElementA>(
+            l0ATensor[l0ABPingPongFlag], tensorL1A, Arch::PositionL0A{}, layoutAInL0);
+        auto tensorTileB =
+            ((kActual == EMBED_SPLIT_SIZE) && (nActual == KV_SPLIT_SIZE) &&
+             ((kElem % EMBED_SPLIT_SIZE) == 0) && ((nElem % KV_SPLIT_SIZE) == 0))
+                ? tla::LocalTile(
+                      tensorB,
+                      tla::MakeCoord(kElem / EMBED_SPLIT_SIZE, nElem / KV_SPLIT_SIZE),
+                      tla::MakeShape((uint32_t)EMBED_SPLIT_SIZE, (uint32_t)KV_SPLIT_SIZE))
+                : GetTile(tensorB, tla::MakeCoord(kElem, nElem), tla::MakeShape(kActual, nActual));
+        auto tensorL1B = tla::MakeTensorLike<LayoutTagL1B, ElementB>(
+            l1BTensor[l1KvPingPongFlag], tensorTileB, Arch::PositionL1{}, layoutBInL1);
+        auto tensorL0B = tla::MakeTensorLike<LayoutTagL0B, ElementB>(
+            l0BTensor[l0ABPingPongFlag], tensorTileB, Arch::PositionL0B{}, layoutBInL0);
         if (preloadFlag) {
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1KvPingPongFlag);
             copyGmToL1B(tensorL1B, tensorTileB);
@@ -260,9 +279,17 @@ public:
         if (nkblockIdx != nkblockLoop) {
             uint32_t nNextActual = actualNextShape.n();
             uint32_t kNextActual = actualNextShape.k();
-            auto tensorTileBNext = GetTile(tensorB, tla::MakeCoord(gBNextOffset % strideKV, gBNextOffset / strideKV), tla::MakeShape(kNextActual, nNextActual));
+            auto tensorTileBNext =
+                ((kNextActual == EMBED_SPLIT_SIZE) && (nNextActual == KV_SPLIT_SIZE) &&
+                 ((kElemNext % EMBED_SPLIT_SIZE) == 0) && ((nElemNext % KV_SPLIT_SIZE) == 0))
+                    ? tla::LocalTile(
+                          tensorB,
+                          tla::MakeCoord(kElemNext / EMBED_SPLIT_SIZE, nElemNext / KV_SPLIT_SIZE),
+                          tla::MakeShape((uint32_t)EMBED_SPLIT_SIZE, (uint32_t)KV_SPLIT_SIZE))
+                    : GetTile(tensorB, tla::MakeCoord(kElemNext, nElemNext), tla::MakeShape(kNextActual, nNextActual));
             auto layoutBNextInL1 = tla::MakeLayout<ElementB, LayoutTagL1B>(kNextActual, nNextActual);
-            auto tensorL1BNext = tla::MakeTensor(l1BTensor[1 - l1KvPingPongFlag], layoutBNextInL1, Arch::PositionL1{});
+            auto tensorL1BNext = tla::MakeTensorLike<LayoutTagL1B, ElementB>(
+                l1BTensor[1 - l1KvPingPongFlag], tensorTileBNext, Arch::PositionL1{}, layoutBNextInL1);
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(1 - l1KvPingPongFlag);
             copyGmToL1B(tensorL1BNext, tensorTileBNext);
             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(1 - l1KvPingPongFlag);
