@@ -134,9 +134,7 @@ public:
         if constexpr (isPaddingB) {
             workspace += GetPaddingSizeB(args);
         }
-        if constexpr (std::is_void_v<RemovePaddingNDAndCastC>) {
-            sizeWC = args.problemShape.m() * args.problemShape.n() * sizeof(ElementC);
-        }else{
+        if constexpr (!std::is_void_v<RemovePaddingNDAndCastC>) {
             if constexpr ((RemovePaddingNDAndCastC::paddingTag == PaddingTag::NO_PADDING) && 
                 !std::is_same_v<ElementAccumulator, ElementC>) {
                 sizeWC = RemovePaddingNDAndCastC::GetWorkspaceSize(args.problemShape.m(), args.problemShape.n());
