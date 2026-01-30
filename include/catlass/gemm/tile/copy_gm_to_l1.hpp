@@ -811,6 +811,40 @@ struct CopyGmToL1<ArchTag, Gemm::GemmType<Element, layout::VectorLayout>, Gemm::
     }
 };
 
+
+template <class ArchTag, class Element> 
+struct CopyGmToL1<ArchTag, Gemm::GemmType<Element, layout::VectorLayout, AscendC::TPosition::GM>, 
+    Gemm::GemmType<Element, layout::VectorLayout, AscendC::TPosition::A1>> { 
+    using LayoutDst = layout::VectorLayout; 
+    using LayoutSrc = layout::VectorLayout; 
+
+
+    static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<Element>::value; 
+
+
+    // Mehtods 
+
+
+    CATLASS_DEVICE 
+    CopyGmToL1() {}; 
+
+
+    CATLASS_DEVICE 
+    void operator()( 
+        AscendC::LocalTensor<Element> const &dstTensor, 
+        AscendC::GlobalTensor<Element> const &srcTensor, 
+        LayoutDst const &layoutDst, LayoutSrc const &layoutSrc) 
+    { 
+        AscendC::DataCopyParams intriParams; 
+        intriParams.blockCount = 1; 
+        intriParams.blockLen = layoutDst.shape(0) / ELE_NUM_PER_C0; 
+        intriParams.srcStride = 0; 
+        intriParams.dstStride = 0; 
+        AscendC::DataCopy(dstTensor, srcTensor, intriParams); 
+    } 
+};
+
+
 template <class ArchTag, class Element>
 struct CopyGmToL1<ArchTag, Gemm::GemmType<Element, layout::NDC1HWC0, AscendC::TPosition::GM>> {
     using LayoutDst = layout::NDC1HWC0;
