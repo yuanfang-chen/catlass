@@ -139,8 +139,5 @@ struct BlockMmadTla {
 #include "catlass/gemm/block/block_mmad_pingpong_tla.hpp"
 #include "catlass/gemm/block/block_mmad_preload_tla.hpp"
 #include "catlass/gemm/block/block_mmad_preload_async_with_callback_tla.hpp"
-#include "catlass/gemm/block/block_mmad_multi_batch_tla.hpp"
-#include "catlass/gemm/block/block_mmad_fai_pv_split_row_tla.hpp"
-#include "catlass/gemm/block/block_mmad_fai_qk_split_row_tla.hpp"
 
 #endif // CATLASS_GEMM_BLOCK_BLOCK_MMAD_HPP
