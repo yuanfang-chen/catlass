@@ -62,7 +62,7 @@ CATLASS使用以下组件表达上述循环嵌套，这些组件针对数据类�
 ```c++
 // 第一步: 创建所需的特化Block层mmad
 // 参数
-using DispatchPolicy = Gemm::MmadAtlasA2Pingpong<true>;
+using DispatchPolicy = Gemm::Mmad910BPingpong<true>;
 using L1TileShape = GemmShape<128, 256, 256>;
 using L0TileShape = GemmShape<128, 256, 64>;
 using AType = Gemm::GemmType<ElementA, LayoutA>;
@@ -150,8 +150,8 @@ CATLASS采用基于标签的调度策略类型来特例化Block层Mmad实现，�
 ```c++
 // 2-Buffer in L1 Buffer ,
 // unitflag enable
-struct MmadAtlasA2Pingpong {
-    using ArchTag = Arch::AtlasA2;
+struct Mmad910BPingpong {
+    using ArchTag = Arch::Ascend910B;
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = true;
 };

@@ -35,8 +35,8 @@ void BasicMatmulImpl(const uint32_t blockNum, aclrtStream stream, const KernelIn
     uint8_t *deviceB = kernelInfo.inputAddr.at(1);
     uint8_t *deviceC = kernelInfo.outputAddr.at(0);
 
-    using ArchTag = Arch::AtlasA2;
-    using DispatchPolicy = Gemm::MmadAtlasA2Pingpong<true>;
+    using ArchTag = Arch::Ascend910B;
+    using DispatchPolicy = Gemm::Mmad910BPingpong<true>;
 
     using L1TileShape = GemmShape<128, 256, 256>;
     using L0TileShape = GemmShape<128, 256, 64>;

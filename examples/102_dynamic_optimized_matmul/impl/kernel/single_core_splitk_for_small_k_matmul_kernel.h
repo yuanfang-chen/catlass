@@ -117,7 +117,7 @@ CATLASS_GLOBAL __attribute__((aic)) void SingleCoreSplitkForSmallKMatmulKernel(_
         // when swizzleDirection=1 swizzleOffset=1 equals to swizzleDirection=0, swizzleOffset=CeilDiv(m, m1)
         constexpr uint32_t l1AStages = 2;
         constexpr uint32_t l1BStages = 1;
-        using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicSingleCoreSplitk<
+        using DispatchPolicy = Catlass::Gemm::Mmad910BDynamicSingleCoreSplitk<
             l1AStages, l1BStages, l0CStages, enableUnitFlag>;
         using BlockMmad = Catlass::Gemm::Block::BlockMmad<
             DispatchPolicy, void, void, AType, BType, CType, void, TileCopy>;
@@ -136,7 +136,7 @@ CATLASS_GLOBAL __attribute__((aic)) void SingleCoreSplitkForSmallKMatmulKernel(_
         // when swizzleDirection=0 swizzleOffset=1 equals to swizzleDirection=1, swizzleOffset=CeilDiv(n, n1)
         constexpr uint32_t l1AStages = 1;
         constexpr uint32_t l1BStages = 2;
-        using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicSingleCoreSplitk<
+        using DispatchPolicy = Catlass::Gemm::Mmad910BDynamicSingleCoreSplitk<
             l1AStages, l1BStages, l0CStages, enableUnitFlag>;
         using BlockMmad = Catlass::Gemm::Block::BlockMmad<
             DispatchPolicy, void, void, AType, BType, CType, void, TileCopy>;

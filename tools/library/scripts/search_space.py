@@ -107,7 +107,7 @@ def tile_shape_constraint_for_pingpong(
     element_sizes_tuple,
     stages_tuple
 ):
-    # constraint function for "Gemm::MmadAtlasA2Pingpong"
+    # constraint function for "Gemm::Mmad910BPingpong"
     l1_m, l1_n, l1_k = l1_tile_shape
     l0_m, l0_n, l0_k = l0_tile_shape
     element_a_size, element_b_size, element_accumulator_size = element_sizes_tuple
@@ -148,7 +148,7 @@ def tile_shape_constraint_for_preload_async(
     element_sizes_tuple,
     stages_tuple
 ):
-    # constraint function for "Gemm::MmadAtlasA2PreloadAsync"
+    # constraint function for "Gemm::Mmad910BPreloadAsync"
     l1_m, l1_n, l1_k = l1_tile_shape
     l0_m, l0_n, l0_k = l0_tile_shape
     element_a_size, element_b_size, element_accumulator_size = element_sizes_tuple

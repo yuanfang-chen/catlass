@@ -27,7 +27,7 @@ template <
     class TileCopy_
 >
 class BlockEpilogue <
-    EpilogueAtlasA2ElemWiseNoSource,
+    Epilogue910BElemWiseNoSource,
     CType_,
     DType_,
     TileElemWiseEpilogue_,
@@ -35,7 +35,7 @@ class BlockEpilogue <
 > {
 public:
     // Type aliases
-    using DispatchPolicy = EpilogueAtlasA2ElemWiseNoSource;
+    using DispatchPolicy = Epilogue910BElemWiseNoSource;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using ElementC = typename CType_::Element;
     using LayoutC = typename CType_::Layout;

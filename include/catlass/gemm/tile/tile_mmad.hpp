@@ -46,7 +46,7 @@ struct TileMmad {
          uint32_t m, uint32_t n, uint32_t k,
          bool initC = true, uint8_t unitFlag = 0)
     {
-#if defined(CATLASS_ARCH_A2_ENABLED)        
+#if defined(CATLASS_ARCH_910B_ENABLED)        
         AscendC::MmadParams mmadParams;
         mmadParams.m = m;
         mmadParams.n = n;
@@ -79,7 +79,7 @@ struct TileMmad {
          uint32_t m, uint32_t n, uint32_t k,
          bool initC = true, uint8_t unitFlag = 0)
     {
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if defined(CATLASS_ARCH_910B_ENABLED)
         AscendC::MmadParams mmadParams;
         mmadParams.m = m;
         mmadParams.n = n;
@@ -136,12 +136,12 @@ struct TileMmadTla {
         mmadParams.k = k;
         mmadParams.unitFlag = unitFlag;
         mmadParams.cmatrixInitVal = initC;
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if defined(CATLASS_ARCH_910B_ENABLED)
         if constexpr (std::is_same_v<ElementA, float> && std::is_same_v<LayoutTagL1A, layout::nZ>) {
             mmadParams.kDirectionAlign = true;
         }
 #endif
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
         if constexpr(std::is_same_v<LayoutTagL1A, layout::VectorLayout>) {
             mmadParams.disableGemv = false;
         } else {
@@ -175,12 +175,12 @@ struct TileMmadTla {
         mmadParams.k = k;
         mmadParams.unitFlag = unitFlag;
         mmadParams.cmatrixInitVal = false;
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if defined(CATLASS_ARCH_910B_ENABLED)
         if constexpr (std::is_same_v<ElementA, float> && std::is_same_v<LayoutTagL1A, layout::nZ>) {
             mmadParams.kDirectionAlign = true;
         }
 #endif
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
         mmadParams.disableGemv = true;
 #endif
 
@@ -217,7 +217,7 @@ struct TileMmadTla {
         mmadParams.k = k;
         mmadParams.unitFlag = 0;
         mmadParams.cmatrixInitVal = true;
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
         mmadParams.disableGemv = true;
 #endif
 

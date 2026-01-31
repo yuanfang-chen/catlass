@@ -103,7 +103,7 @@ static void Run(const Options &options) {
     uint64_t fftsAddr{0};
     RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
 
-    using ArchTag = Arch::AtlasA2;
+    using ArchTag = Arch::Ascend910B;
     constexpr bool ENABLE_UNIT_FLAG = true;
 
     using PrologueSrcType = Gemm::GemmType<ElementPrologueB, LayoutPrologueB>;
@@ -111,7 +111,7 @@ static void Run(const Options &options) {
     using AType = Gemm::GemmType<half, LayoutA>;
     using BType = PrologueDstType;
     using CType = Gemm::GemmType<half, LayoutC>;
-    using DispatchPolicy = Gemm::MmadAtlasA2PingPongWithPrologue<ENABLE_UNIT_FLAG>;
+    using DispatchPolicy = Gemm::Mmad910BPingPongWithPrologue<ENABLE_UNIT_FLAG>;
 
     using PrologueA = void;
     constexpr uint32_t computeLen = 32 * 1024;

@@ -111,7 +111,7 @@ static void Run(const Options &options) {
     uint32_t fftsLen{0};
     RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
 
-    using ArchTag = Arch::AtlasA2;
+    using ArchTag = Arch::Ascend910B;
     constexpr uint32_t preloadStages = 1;
     constexpr uint32_t l1Stages = 2;
     constexpr uint32_t l0AStages = 2;
@@ -119,7 +119,7 @@ static void Run(const Options &options) {
     constexpr uint32_t l0CStages = 1;
     constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
+    using DispatchPolicy = Gemm::Mmad910BPreloadAsyncWithCallback<
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
     using L0TileShape = GemmShape<128, 256, 128>;
 
@@ -130,7 +130,7 @@ static void Run(const Options &options) {
     using BlockMmad = Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType>;
 
     constexpr uint32_t ubStages = 2;
-    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
+    using EpilogueDispatchPolicy = Epilogue::Epilogue910BPerTokenDequant<ubStages>;
     using ScaleType = Gemm::GemmType<half, layout::VectorLayout>;
     using PerTokenScaleType = Gemm::GemmType<half, layout::VectorLayout>;
     using DType = Gemm::GemmType<half, layout::RowMajor>;

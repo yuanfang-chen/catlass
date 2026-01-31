@@ -1,16 +1,15 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
- * the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_TILE_COPY_L0C_TO_GM_A5_HPP
-#define CATLASS_GEMM_TILE_COPY_L0C_TO_GM_A5_HPP
+#ifndef CATLASS_GEMM_TILE_COPY_L0C_TO_GM_950_HPP
+#define CATLASS_GEMM_TILE_COPY_L0C_TO_GM_950_HPP
 
 #include "catlass/arch/arch.hpp"
 #include "catlass/catlass.hpp"
@@ -21,13 +20,13 @@ namespace Catlass::Gemm::Tile {
 
 template <class TensorSrc_, class ElementDst_, class LayoutDst_, class CoordDst_, bool ReluEnable_>
 struct CopyL0CToGmTla<
-    Catlass::Arch::AtlasA5,
+    Catlass::Arch::Ascend950,
     TensorSrc_,
     tla::Tensor<AscendC::GlobalTensor<ElementDst_>, LayoutDst_, CoordDst_, AscendC::TPosition::GM>,
     ScaleGranularity::NO_QUANT,
     ReluEnable_,
     std::enable_if_t<tla::detail::isRowMajor<LayoutDst_>::value>> {
-    using ArchTag = Catlass::Arch::AtlasA5;
+    using ArchTag = Catlass::Arch::Ascend950;
     using ElementDst = ElementDst_;
     using ElementSrc = typename TensorSrc_::Element;
     static constexpr auto quantPre =
@@ -133,13 +132,13 @@ struct CopyL0CToGmTla<
 
 template <class TensorSrc_, class ElementDst_, class LayoutDst_, class CoordDst_, bool ReluEnable_>
 struct CopyL0CToGmTla<
-    Catlass::Arch::AtlasA5,
+    Catlass::Arch::Ascend950,
     TensorSrc_,
     tla::Tensor<AscendC::GlobalTensor<ElementDst_>, LayoutDst_, CoordDst_, AscendC::TPosition::GM>,
     ScaleGranularity::NO_QUANT,
     ReluEnable_,
     std::enable_if_t<tla::detail::iszN<ElementDst_, LayoutDst_>::value>> {
-    using ArchTag = Catlass::Arch::AtlasA5;
+    using ArchTag = Catlass::Arch::Ascend950;
     using ElementDst = ElementDst_;
     using ElementSrc = typename TensorSrc_::Element;
     static constexpr auto quantPre =
@@ -181,4 +180,4 @@ struct CopyL0CToGmTla<
 
 } // namespace Catlass::Gemm::Tile
 
-#endif // CATLASS_GEMM_TILE_COPY_L0C_TO_GM_A5_HPP
+#endif // CATLASS_GEMM_TILE_COPY_L0C_TO_GM_950_HPP

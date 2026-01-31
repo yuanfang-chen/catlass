@@ -34,7 +34,7 @@ template <
     class TileVmuls_
 >
 struct BlockGemv <
-    Gemm::GemvAtlasA2,
+    Gemm::Gemv910B,
     UBTileShape_,
     AType_,
     XType_,
@@ -46,7 +46,7 @@ struct BlockGemv <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = Gemm::GemvAtlasA2;
+    using DispatchPolicy = Gemm::Gemv910B;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using UBTileShape = UBTileShape_;
     using ElementA = typename AType_::Element;

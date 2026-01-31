@@ -49,7 +49,7 @@ graph LR
 通过模板参数，`BlockMmad_`接收矩阵计算中的`Shape`（特征尺寸）、`Layout`（数据排布，如行优先、列优先排布）与`DType`（数据类型）方面的信息，具体如下：
 
 ```c++
-using DispatchPolicy = Catlass::Gemm::MmadAtlasA2Pingpong<true>; //流水排布使用
+using DispatchPolicy = Catlass::Gemm::Mmad910BPingpong<true>; //流水排布使用
 using L1TileShape = Catlass::GemmShape<128, 256, 256>; // L1基本块
 using L0TileShape = Catlass::GemmShape<128, 256, 64>; // L0基本块
 using AType = Catlass::Gemm::GemmType<ElementA, LayoutA>;     //封装了A矩阵的数据类型和排布信息

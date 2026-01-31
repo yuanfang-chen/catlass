@@ -1,21 +1,21 @@
 # BasicMatmulTla Example Readme
 ## 代码组织
 ```
-├── 41_a5_basic_matmul
+├── 41_950_basic_matmul
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
 │   └── basic_matmul_tla.cpp # 主文件
 ```
 ## 使用示例
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)，本用例为A5算子，编译时需加-DCATLASS_BISHENG_ARCH=a5
+- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)，本用例为950算子，编译时需加-DCATLASS_BISHENG_ARCH=950
 - 执行算子
 ```
 # 编译指定用例
-bash scripts/build.sh 41_a5_basic_matmul -DCATLASS_BISHENG_ARCH=a5
+bash scripts/build.sh 41_950_basic_matmul -DCATLASS_BISHENG_ARCH=950
 cd output/bin
 # 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
 # Device ID可选，默认为0
-./41_a5_basic_matmul 256 512 1024 0
+./41_950_basic_matmul 256 512 1024 0
 ```
 执行结果如下，说明精度比对成功。
 ```
@@ -61,6 +61,6 @@ BasicMatmul还支持DispatchPolicy MmadPreloadAsyncWithCallback，支持以下�
 
 相比`MmadPingpong`，`MmadPreloadAsyncWithCallback`多两个模板参数，一个是`preloadStages`，此参数一般设置为1即可，指定预加载次数，当该参数设置为1时，第一个循环之进行数据加载，不进行matmul计算，第二轮循环先加载第二轮循环的数据，然后完成上一轮循环的Matmul计算，依此类推，最后循环结束后，会补一次Matmul计算。这样做的好处是，当前计算Matmul需要的数据，在上一轮就搬运好了，做到了指令的提前发射，缓解了指令发射延迟造成的性能损失。
 
-第二个参数是`enableShuffleK`，该参数主要为了规避同地址访问冲突造成带宽损失，主要原理是错开各个核心的数据读取地址。A5上不需要启用该参数。
+第二个参数是`enableShuffleK`，该参数主要为了规避同地址访问冲突造成带宽损失，主要原理是错开各个核心的数据读取地址。950上不需要启用该参数。
 
 相比`MmadPingpong`，`MmadPreloadAsyncWithCallback`的优化点更多，但是逻辑也更复杂，Scalar开销更大，需要根据场景酌情使用，尤其是小Shape场景。

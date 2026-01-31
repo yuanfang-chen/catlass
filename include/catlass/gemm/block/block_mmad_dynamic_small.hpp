@@ -24,11 +24,11 @@ namespace Catlass::Gemm::Block {
 
 template <uint32_t STAGES_, bool ENABLE_UNIT_FLAG_, class L1TileShape_, class L0TileShape_,
     class AType_, class BType_, class CType_, class BiasType_, class TileCopy_, class TileMmad_>
-struct BlockMmad<MmadAtlasA2DynamicSmall<STAGES_, ENABLE_UNIT_FLAG_>, L1TileShape_, L0TileShape_,
+struct BlockMmad<Mmad910BDynamicSmall<STAGES_, ENABLE_UNIT_FLAG_>, L1TileShape_, L0TileShape_,
     AType_, BType_, CType_, BiasType_, TileCopy_, TileMmad_> {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA2DynamicSmall<STAGES_, ENABLE_UNIT_FLAG_>;
+    using DispatchPolicy = Mmad910BDynamicSmall<STAGES_, ENABLE_UNIT_FLAG_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
 
     using ElementA = typename AType_::Element;

@@ -79,22 +79,22 @@ L0C实际占用 = L0::M * L0::N * 4(Byte)
 
 当前库上基础Matmul算子如下，更详细介绍请见[矩阵乘模板清单](./matmul_template_summary.md)：
 
-- [00_basic_matmul](../examples/00_basic_matmul/basic_matmul.cpp)，采用`MmadAtlasA2Pingpong`的dispatchPolicy，启用pingpong策略
+- [00_basic_matmul](../examples/00_basic_matmul/basic_matmul.cpp)，采用`Mmad910BPingpong`的dispatchPolicy，启用pingpong策略
 
 ```
 template <bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2Pingpong : public MmadAtlasA2  {
+struct Mmad910BPingpong : public Mmad910B  {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
 ```
 
 - [04_padding_matmul](../examples/04_padding_matmul/padding_matmul.cpp)，基于00_basic_matmul增加了输入矩阵的padding动作，实验发现RowMajor矩阵的shape[1]为512B对齐时，矩阵搬运效率更高，所以增加padding动作可以提高**非对齐场景**性能。
-- [06_optimized_matmul](../examples/06_optimized_matmul/optimized_matmul.cpp)，采用`MmadAtlasA2Preload`的`dispatchPolicy`，使能预加载和`shuffleK`动作。预加载动作减少搬运流水的中断情况，`shuffleK`打乱了不同核搬运`L1Tile`的顺序，减少了Bank冲突，使得基本块同行或同列的核在访问AB矩阵时的地址错开。同时也增加了输入矩阵向`L1TileShape`对齐的`padding`动作。相比[`basic_matmul`](../../../examples/00_basic_matmul/README.md)引入了更多优化动作，但也引入了Vector核使能和一些scalar计算的开销。
+- [06_optimized_matmul](../examples/06_optimized_matmul/optimized_matmul.cpp)，采用`Mmad910BPreload`的`dispatchPolicy`，使能预加载和`shuffleK`动作。预加载动作减少搬运流水的中断情况，`shuffleK`打乱了不同核搬运`L1Tile`的顺序，减少了Bank冲突，使得基本块同行或同列的核在访问AB矩阵时的地址错开。同时也增加了输入矩阵向`L1TileShape`对齐的`padding`动作。相比[`basic_matmul`](../../../examples/00_basic_matmul/README.md)引入了更多优化动作，但也引入了Vector核使能和一些scalar计算的开销。
 
 ```
 template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false>
-struct MmadAtlasA2Preload : public MmadAtlasA2 {
+struct Mmad910BPreload : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
     static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
@@ -158,5 +158,5 @@ struct MmadAtlasA2Preload : public MmadAtlasA2 {
 
 ### 浅述定制调优
 
-- 当前仓上Matmul样例各有特性和优势场景，用户可以通过深层的代码重新组装进行定制开发。例如，[21_basic_matmul_preload_zN](../examples/21_basic_matmul_preload_zN/basic_matmul_preload_zN.cpp)便是基于00_basic_matmul组装了`MmadAtlasA2Preload`的dispatchPolicy，而[22_padding_splitk_matmul](../examples/22_padding_splitk_matmul/padding_splitk_matmul.cpp)是组装了04_padding_matmul和09_splitk_matmul的特性。用户在熟悉了仓上不同样例代码后，可以根据业务场景深度开发达到更好的性能。模板库也会持续增加使用了新的算法、适合更多场景的Matmul样例。
+- 当前仓上Matmul样例各有特性和优势场景，用户可以通过深层的代码重新组装进行定制开发。例如，[21_basic_matmul_preload_zN](../examples/21_basic_matmul_preload_zN/basic_matmul_preload_zN.cpp)便是基于00_basic_matmul组装了`Mmad910BPreload`的dispatchPolicy，而[22_padding_splitk_matmul](../examples/22_padding_splitk_matmul/padding_splitk_matmul.cpp)是组装了04_padding_matmul和09_splitk_matmul的特性。用户在熟悉了仓上不同样例代码后，可以根据业务场景深度开发达到更好的性能。模板库也会持续增加使用了新的算法、适合更多场景的Matmul样例。
 - 除了基础的Matmul定制调优，仓上一些衍生样例（如[03_matmul_add](../examples/03_matmul_add/matmul_add.cpp)、[20_matmul_bias](../examples/20_matmul_bias/matmul_bias.cpp)等）往往是基于00_basic_matmul等样例增加新的功能，这些样例同样可以定制化地使用不同的基础Matmul样例、并进行tiling调参达到更好性能。

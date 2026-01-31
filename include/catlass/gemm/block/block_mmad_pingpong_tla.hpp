@@ -117,7 +117,7 @@ public:
     static constexpr uint32_t L0B_TILE_SIZE = L0_TILE_K * L0_TILE_N * sizeof(ElementB);
     static constexpr uint32_t L0C_TILE_SIZE = L1_TILE_M * L1_TILE_N * sizeof(ElementAccumulator);
 
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
     // Check HF32_MODE
     static_assert(
         !USE_HF32_MODE || (USE_HF32_MODE && std::is_same_v<ElementA, float> && std::is_same_v<ElementB, float>),
@@ -147,7 +147,7 @@ public:
     static_assert(L1_TILE_M == L0_TILE_M && L1_TILE_N == L0_TILE_N,
         "The situation where the basic blocks of L1 and L0 differ on the m and n axes is not supported yet");
     static_assert(L0_TILE_K <= L1_TILE_K, "L0TileShape::K cannot exceed L1TileShape::K");
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if defined(CATLASS_ARCH_910B_ENABLED)
     static_assert(L1_TILE_M * SizeOfBits<ElementA>::value % _32B == 0, "L1TileShape::M must be 32B aligned.");
     static_assert(L1_TILE_K * SizeOfBits<ElementA>::value % _32B == 0, "L1TileShape::K must be 32B aligned.");
     static_assert(L1_TILE_K * SizeOfBits<ElementB>::value % _32B == 0, "L1TileShape::K must be 32B aligned.");
@@ -189,7 +189,7 @@ public:
     BlockMmadTla(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
     {
         if ASCEND_IS_AIC {
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
             // use HF32 when USE_HF32_MODE is true
             if constexpr (USE_HF32_MODE) {
                 AscendC::SetHF32Mode(true);
@@ -263,7 +263,7 @@ public:
     ~BlockMmadTla()
     {
         if ASCEND_IS_AIC {
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
             if constexpr (USE_HF32_MODE) {
                 AscendC::SetHF32Mode(false);
             }
@@ -314,11 +314,11 @@ public:
         using CopyGmToL1B = typename TileCopy_::template CopyGmToL1B<TensorB>;
         CopyGmToL1A copyGmToL1A;
         CopyGmToL1B copyGmToL1B;
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if defined(CATLASS_ARCH_910B_ENABLED)
         using CopyL0CToGm = typename TileCopy_::template CopyL0CToGm<TensorC>;
         CopyL0CToGm copyL0CToDst;
 #endif        
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
         using CopyL0CToDst = typename TileCopy_::template CopyL0CToDst<TensorC>;
         CopyL0CToDst copyL0CToDst;
 #endif        
@@ -328,7 +328,7 @@ public:
         uint32_t nBlockActual = actualShape.n();
 
         uint32_t mL1Actual = mBlockActual;
-        if constexpr (std::is_same_v<ArchTag, Arch::AtlasA2>) {
+        if constexpr (std::is_same_v<ArchTag, Arch::Ascend910B>) {
             // Avoid using the gemv mode in mmad
             if (mL1Actual == 1) {
                 mL1Actual = 16;

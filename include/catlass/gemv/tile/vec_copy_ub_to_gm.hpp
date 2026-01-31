@@ -29,7 +29,7 @@ struct VecCopyUBToGm
 };
 
 template <class Element>
-struct VecCopyUBToGm<Arch::AtlasA2, Gemm::GemmType<Element, layout::VectorLayout>>
+struct VecCopyUBToGm<Arch::Ascend910B, Gemm::GemmType<Element, layout::VectorLayout>>
 {
     using LayoutSrc = layout::VectorLayout;
     using LayoutDst = layout::VectorLayout;
@@ -63,7 +63,7 @@ struct VecCopyUBToGm<Arch::AtlasA2, Gemm::GemmType<Element, layout::VectorLayout
 };
 
 template <class Element>
-struct VecCopyUBToGm<Arch::AtlasA2, Gemm::GemmType<Element, layout::VectorLayout>,true>
+struct VecCopyUBToGm<Arch::Ascend910B, Gemm::GemmType<Element, layout::VectorLayout>,true>
 {
     using LayoutSrc = layout::VectorLayout;
     using LayoutDst = layout::VectorLayout;

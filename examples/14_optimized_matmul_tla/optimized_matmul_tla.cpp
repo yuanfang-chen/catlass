@@ -152,11 +152,11 @@ static void Run(const Options &options) {
     using ElementA = half;
     using ElementB = half;
     using ElementC = half;
-    using ArchTag = Arch::AtlasA2;
+    using ArchTag = Arch::Ascend910B;
 
     constexpr bool enableUnitFlag = true;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2Preload<enableUnitFlag, enableShuffleK>;
+    using DispatchPolicy = Gemm::Mmad910BPreload<enableUnitFlag, enableShuffleK>;
 
     auto layoutA = MakeLayoutFromTag(tagA);
     auto layoutB = MakeLayoutFromTag(tagB);

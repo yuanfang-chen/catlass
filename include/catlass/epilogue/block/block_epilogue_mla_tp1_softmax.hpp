@@ -26,14 +26,14 @@ template <
     class InputType_,
     class MaskType_>
 class BlockEpilogue<
-    EpilogueAtlasA2MLATP1Softmax,
+    Epilogue910BMLATP1Softmax,
     OutputType_,
     InputType_,
     MaskType_>
 {
 public:
     // Type aliases
-    using DispatchPolicy = EpilogueAtlasA2MLATP1Softmax;
+    using DispatchPolicy = Epilogue910BMLATP1Softmax;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using ElementOutput = typename OutputType_::Element;
     using ElementInput = typename InputType_::Element;
