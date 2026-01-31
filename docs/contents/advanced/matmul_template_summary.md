@@ -14,7 +14,7 @@
     - host：[00_basic_matmul](../../../examples/00_basic_matmul/basic_matmul.cpp)
     - kernel：[basic_matmul.hpp](../../../include/catlass/gemm/kernel/basic_matmul.hpp)
     - blockMmad：[block_mmad_pingpong.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
-- dispatchPolicy：`MmadAtlasA2Pingpong`
+- dispatchPolicy：`Mmad910BPingpong`
 </details>
 
 <details>
@@ -28,7 +28,7 @@
     - host：[04_padding_matmul](../../../examples/04_padding_matmul/padding_matmul.cpp)
     - kernel：[padding_matmul.hpp](../../../include/catlass/gemm/kernel/padding_matmul.hpp)
     - blockMmad：[block_mmad_pingpong.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
-- dispatchPolicy：`MmadAtlasA2Pingpong`
+- dispatchPolicy：`Mmad910BPingpong`
 </details>
 
 <details>
@@ -46,7 +46,7 @@
     - kernel：[optimized_matmul.hpp](../../../include/catlass/gemm/kernel/optimized_matmul.hpp)
     - Padding前处理组件：[padding_matmul.hpp](../../../include/catlass/gemm/kernel/padding_matmul.hpp)
     - blockMmad：[block_mmad_preload.hpp](../../../include/catlass/gemm/block/block_mmad_preload.hpp)
-- dispatchPolicy：`MmadAtlasA2Preload`
+- dispatchPolicy：`Mmad910BPreload`
 - ⚠️ 注意：即使没有使用`PaddingMatrixNZ`前处理，依然会产生MIX算子编译和CV1:0启动的开销（比仅AIC启动的开销大）
 </details>
 
@@ -59,7 +59,7 @@
     - host：[09_splitk_matmul](../../../examples/09_splitk_matmul/optimized_matmul.cpp)
     - kernel：[splitk_matmul.hpp](../../../include/catlass/gemm/kernel/splitk_matmul.hpp)
     - blockMmad：[block_mmad_pingpong.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
-- dispatchPolicy：`MmadAtlasA2Pingpong`
+- dispatchPolicy：`Mmad910BPingpong`
 </details>
 
 <details>
@@ -75,7 +75,7 @@
     - host：[21_basic_matmul_preload_zN](../../../examples/09_splitk_matmul/basic_matmul_preload_zN.cpp)
     - kernel：[basic_matmul_preload.hpp](../../../include/catlass/gemm/kernel/basic_matmul_preload.hpp)
     - blockMmad：[block_mmad_preload.hpp](../../../include/catlass/gemm/block/block_mmad_preload.hpp)
-- dispatchPolicy：`MmadAtlasA2Preload`
+- dispatchPolicy：`Mmad910BPreload`
 </details>
 
 <details>
@@ -91,7 +91,7 @@
     - Padding前处理组件：[padding_matmul.hpp](../../../include/catlass/gemm/kernel/padding_matmul.hpp)
     - SplitkReduceAdd后处理组件：[splitk_matmul.hpp](../../../include/catlass/gemm/kernel/splitk_matmul.hpp)
     - blockMmad：[block_mmad_pingpong.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong.hpp)
-- dispatchPolicy：`MmadAtlasA2Pingpong`
+- dispatchPolicy：`Mmad910BPingpong`
 </details>
 
 <details>
@@ -106,7 +106,7 @@
     - host：[25_matmul_full_loadA](../../../examples/09_splitk_matmul/25_matmul_full_loadA.cpp)
     - kernel：[matmul_full_loadA.hpp](../../../include/catlass/gemm/kernel/matmul_full_loadA.hpp)
     - blockMmad：[block_mmad_pingpong_full_loadA.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong_full_loadA.hpp)
-- dispatchPolicy：`MmadAtlasA2FullLoadA`
+- dispatchPolicy：`Mmad910BFullLoadA`
 - BlockScheduler：`GemmIdentityBlockSwizzleL1FullLoad`
 </details>
 
@@ -121,7 +121,7 @@
     - host：[31_small_matmul](../../../examples/31_small_matmul/small_matmul.cpp)
     - kernel：[small_matmul.hpp](../../../include/catlass/gemm/kernel/small_matmul.hpp)
     - blockMmad：[block_mmad_small.hpp](../../../include/catlass/gemm/block/block_mmad_small.hpp)
-- dispatchPolicy：`MmadAtlasA2Small`
+- dispatchPolicy：`Mmad910BSmall`
 - BlockScheduler：kernel内实际不使用
 </details>
 
@@ -138,7 +138,7 @@
     - kernel：[single_core_slicek_matmul.hpp](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp)
     - Padding前处理组件和RemovePaddingNDAndCast后处理组件：[padding_matmul.hpp](../../../include/catlass/gemm/kernel/padding_matmul.hpp)
     - blockMmad：[block_mmad_single_core_splitk.hpp](../../../include/catlass/gemm/block/block_mmad_single_core_splitk.hpp)
-- dispatchPolicy：`MmadAtlasA2SingleCoreSplitk`
+- dispatchPolicy：`Mmad910BSingleCoreSplitk`
 - BlockScheduler：`SingleCoreSplitkGemmIdentityBlockSwizzle`
 </details>
 
@@ -310,10 +310,10 @@ for ... {
 }
 ```
 
-如下图构造一个`Common`模板下的简单场景，对于单个AIC处理两个基本任务块C1和C2，需要的A/B矩阵Tile块放入L1需要切分2次，且A/B矩阵L1Tile块从L1搬入L0时需要切分4次（可以先学习前文`流水优化（Multi Buffer）`来增强理解）。以下给出`MmadAtlasA2Pingpong`和`MmadAtlasA2Preload`、`MmadAtlasA2PreloadAsync`的指令对比：
-- `MmadAtlasA2Pingpong`中，调用两次blockMmad分别完成C1和C2的计算
-- `MmadAtlasA2Preload`中，两次blockMmad也是分别完成C1和C2的计算，但A3/B3的GmToL1搬运提前到了第一次blockMmad中执行
-- `MmadAtlasA2PreloadAsync`中，调用两次blockMmad和一次收尾的SynchronizeBlock。A2/B2的L1ToL0搬运、tileMmad以及C1的搬出从第一次blockMmad中推迟到第二次blockMmad中；A4/B4的L1ToL0搬运、tileMmad以及C2的搬出从第二次blockMmad中推迟到SynchronizeBlock中
+如下图构造一个`Common`模板下的简单场景，对于单个AIC处理两个基本任务块C1和C2，需要的A/B矩阵Tile块放入L1需要切分2次，且A/B矩阵L1Tile块从L1搬入L0时需要切分4次（可以先学习前文`流水优化（Multi Buffer）`来增强理解）。以下给出`Mmad910BPingpong`和`Mmad910BPreload`、`Mmad910BPreloadAsync`的指令对比：
+- `Mmad910BPingpong`中，调用两次blockMmad分别完成C1和C2的计算
+- `Mmad910BPreload`中，两次blockMmad也是分别完成C1和C2的计算，但A3/B3的GmToL1搬运提前到了第一次blockMmad中执行
+- `Mmad910BPreloadAsync`中，调用两次blockMmad和一次收尾的SynchronizeBlock。A2/B2的L1ToL0搬运、tileMmad以及C1的搬出从第一次blockMmad中推迟到第二次blockMmad中；A4/B4的L1ToL0搬运、tileMmad以及C2的搬出从第二次blockMmad中推迟到SynchronizeBlock中
 
 <img src="https://raw.gitcode.com/user-images/assets/7801479/eca1e06a-7c9a-40d6-934b-6843f9229d7c/9preload0.png" width="100%">
 
@@ -322,9 +322,9 @@ for ... {
 <img src="https://raw.gitcode.com/user-images/assets/7801479/1edf8fb8-c8e2-4b84-b742-0e6c507efb64/9preload1.png" width="100%">
 
 ### 特性承载代码
-- [block_mmad_preload.hpp](../../../include/catlass/gemm/block/block_mmad_preload.hpp)，对应dispatchPolicy：`MmadAtlasA2Preload`，需要在kernel内手动计算传入下一块预载数据的信息。
-- [block_mmad_preload_async.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async.hpp)，对应dispatchPolicy：`MmadAtlasA2PreloadAsync`，通过异步控制，无需手动计算下一块预载数据信息，并支持mmad计算完成后的`Callback`传入。
-- [block_mmad_preload_async_with_callback.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async_with_callback.hpp)，对应dispatchPolicy：`MmadAtlasA2PreloadAsyncWithCallback`，通过异步控制，无需手动计算下一块预载数据信息，并支持blockMmad计算前后的`Callback`传入。
+- [block_mmad_preload.hpp](../../../include/catlass/gemm/block/block_mmad_preload.hpp)，对应dispatchPolicy：`Mmad910BPreload`，需要在kernel内手动计算传入下一块预载数据的信息。
+- [block_mmad_preload_async.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async.hpp)，对应dispatchPolicy：`Mmad910BPreloadAsync`，通过异步控制，无需手动计算下一块预载数据信息，并支持mmad计算完成后的`Callback`传入。
+- [block_mmad_preload_async_with_callback.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async_with_callback.hpp)，对应dispatchPolicy：`Mmad910BPreloadAsyncWithCallback`，通过异步控制，无需手动计算下一块预载数据信息，并支持blockMmad计算前后的`Callback`传入。
 </details>
 
 <details>
@@ -401,7 +401,7 @@ firstTileIdx = startTileIdx % kTileCount;
 ### 优化方案
 通过`for`循环每次搬运一行，并在每一行调用`DataCopy`进行多次搬运（采用普通间隔搬运）。
 ### 特性承载代码
-- [CopyGmToL1IntervalDataCopy](../../../include/catlass/gemm/tile/copy_gm_to_l1.hpp)
+- [CopyGmToL1IntervalDataCopy](../../../include/catlass/gemm/tile/copy_gm_to_l1_910b.hpp)
 - 实际适配可参考[06_optimized_matmul](../../../examples/06_optimized_matmul/optimized_matmul.cpp)，在`struct TileCopyOpt`中手动替换`using CopyGmToL1A = Gemm::Tile::CopyGmToL1IntervalDataCopy<ArchTag, AType>;`，而不是默认的`using CopyGmToL1A = typename Base::CopyGmToL1A;`
 
 ```diff
@@ -428,12 +428,12 @@ struct TileCopyOpt : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType,
 - `Common`模板可参考[25_matmul_full_loadA](../../../examples/09_splitk_matmul/25_matmul_full_loadA.cpp)及相关交付件，该样例通过$M$轴上的单核全载或多核全载来在特定场景下优化性能，并配合专门的swizzle策略来提高L1上全载的A矩阵块的复用频率。
     - kernel：[matmul_full_loadA.hpp](../../../include/catlass/gemm/kernel/matmul_full_loadA.hpp)
     - blockMmad：[block_mmad_pingpong_full_loadA.hpp](../../../include/catlass/gemm/block/block_mmad_pingpong_full_loadA.hpp)
-    - dispatchPolicy：`MmadAtlasA2FullLoadA`
+    - dispatchPolicy：`Mmad910BFullLoadA`
     - BlockScheduler：`GemmIdentityBlockSwizzleL1FullLoad`
 - `单核切K模板`[34_single_core_splitk_matmul](../../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)在理论设计上就考虑了L1Tile块常驻的优化点。
     - kernel：[single_core_slicek_matmul.hpp](../../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp)
     - blockMmad：[block_mmad_single_core_splitk.hpp](../../../include/catlass/gemm/block/block_mmad_single_core_splitk.hpp)
-    - dispatchPolicy：`MmadAtlasA2SingleCoreSplitk`
+    - dispatchPolicy：`Mmad910BSingleCoreSplitk`
     - BlockScheduler：`SingleCoreSplitkGemmIdentityBlockSwizzle`
 
 </details>

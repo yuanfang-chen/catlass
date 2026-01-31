@@ -202,7 +202,7 @@ class BasicMatmulKernelInstance:
         Gemm::Device::DeviceGemm<
             Gemm::Kernel::BasicMatmul<
                 Gemm::Block::BlockMmad<
-                    Gemm::MmadAtlasA2Pingpong<true>,
+                    Gemm::Mmad910BPingpong<true>,
                     GemmShape<{l1_m}, {l1_n}, {l1_k}>,
                     GemmShape<{l0_m}, {l0_n}, {l0_k}>,
                     Gemm::GemmType<{element_a}, {layout_a}>,
@@ -302,7 +302,7 @@ class OptimizedMatmulPaddingAPaddingBKernelInstance:
                     48 * 1024 / sizeof({element_b})
                 >::Padding,
                 Gemm::Block::BlockMmad<
-                    Gemm::MmadAtlasA2Preload<true, true>,
+                    Gemm::Mmad910BPreload<true, true>,
                     GemmShape<{l1_m}, {l1_n}, {l1_k}>,
                     GemmShape<{l0_m}, {l0_n}, {l0_k}>,
                     Gemm::GemmType<
@@ -402,7 +402,7 @@ class OptimizedMatmulPaddingAOnlyKernelInstance:
                 >::Padding,
                 void,
                 Gemm::Block::BlockMmad<
-                    Gemm::MmadAtlasA2Preload<true, true>,
+                    Gemm::Mmad910BPreload<true, true>,
                     GemmShape<{l1_m}, {l1_n}, {l1_k}>,
                     GemmShape<{l0_m}, {l0_n}, {l0_k}>,
                     Gemm::GemmType<
@@ -480,7 +480,7 @@ class OptimizedMatmulPaddingBOnlyKernelInstance:
                     48 * 1024 / sizeof({element_b})
                 >::Padding,
                 Gemm::Block::BlockMmad<
-                    Gemm::MmadAtlasA2Preload<true, true>,
+                    Gemm::Mmad910BPreload<true, true>,
                     GemmShape<{l1_m}, {l1_n}, {l1_k}>,
                     GemmShape<{l0_m}, {l0_n}, {l0_k}>,
                     Gemm::GemmType<{element_a}, {layout_a}>,
@@ -552,7 +552,7 @@ class OptimizedMatmulWithoutPaddingKernelInstance:
                 void,
                 void,
                 Gemm::Block::BlockMmad<
-                    Gemm::MmadAtlasA2Preload<true, true>,
+                    Gemm::Mmad910BPreload<true, true>,
                     GemmShape<{l1_m}, {l1_n}, {l1_k}>,
                     GemmShape<{l0_m}, {l0_n}, {l0_k}>,
                     Gemm::GemmType<{element_a}, {layout_a}>,
@@ -600,7 +600,7 @@ class GroupedMatmulKernelInstance:
         Gemm::Device::DeviceGemm<
             Gemm::Kernel::GroupedMatmul<
                 Gemm::Block::BlockMmad<
-                    Gemm::MmadAtlasA2PreloadAsync<1,2,4,2,1,true,true>,
+                    Gemm::Mmad910BPreloadAsync<1,2,4,2,1,true,true>,
                     GemmShape<{l1_m}, {l1_n}, {l1_k}>,
                     GemmShape<{l0_m}, {l0_n}, {l0_k}>,
                     Gemm::GemmType<{element_a}, {layout_a}>,
@@ -654,7 +654,7 @@ class QuantMatmulKernelInstance:
         Gemm::Device::DeviceGemm<
             Gemm::Kernel::QuantMatmulMultiStageWorkspace<
                 Gemm::Block::BlockMmad<
-                    Gemm::MmadAtlasA2PreloadAsyncWithCallback<1,2,2,2,1,false,true>,
+                    Gemm::Mmad910BPreloadAsyncWithCallback<1,2,2,2,1,false,true>,
                     GemmShape<{l1_m}, {l1_n}, {l1_k}>,
                     GemmShape<{l0_m}, {l0_n}, {l0_k}>,
                     Gemm::GemmType<{element_a},  {layout_a}>,
@@ -662,7 +662,7 @@ class QuantMatmulKernelInstance:
                     Gemm::GemmType<int32_t, layout::RowMajor>
                 >,
                 Epilogue::Block::BlockEpilogue<
-                        Epilogue::EpilogueAtlasA2PerTokenDequant<2>,
+                        Epilogue::Epilogue910BPerTokenDequant<2>,
                         Gemm::GemmType<int32_t, layout::RowMajor>,
                         Gemm::GemmType<half, layout::VectorLayout>,
                         Gemm::GemmType<half, layout::VectorLayout>, 
@@ -721,7 +721,7 @@ class GroupedMatmulSliceMKernelInstance:
         Gemm::Device::DeviceGemm<
             Gemm::Kernel::GroupedMatmulSliceM<
                 Gemm::Block::BlockMmad<
-                    Gemm::MmadAtlasA2PreloadAsync<1,2,4,2,1,true,true>,
+                    Gemm::Mmad910BPreloadAsync<1,2,4,2,1,true,true>,
                     GemmShape<{l1_m}, {l1_n}, {l1_k}>,
                     GemmShape<{l0_m}, {l0_n}, {l0_k}>,
                     Gemm::GemmType<{element_a}, {layout_a}>,

@@ -195,7 +195,7 @@ public:
     CATLASS_DEVICE
     BlockMmadTla(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
     {
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
         // use HF32 when USE_HF32_MODE is true
         if constexpr (USE_HF32_MODE) {
             AscendC::SetHF32Mode(true);
@@ -222,7 +222,7 @@ public:
     CATLASS_DEVICE
     ~BlockMmadTla()
     {
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
         if constexpr (USE_HF32_MODE) {
             AscendC::SetHF32Mode(false);
         }
@@ -287,7 +287,7 @@ public:
         uint32_t kL1Loop = CeilDiv<L1_TILE_K>(kBlockActual);
 
         uint32_t mL1Actual = mBlockActual;
-        if constexpr (std::is_same_v<ArchTag, Arch::AtlasA2>) {
+        if constexpr (std::is_same_v<ArchTag, Arch::Ascend910B>) {
             // Avoid using the gemv mode in mmad
             if (mL1Actual == 1) {
                 mL1Actual = 16;

@@ -92,7 +92,7 @@ CATLASS_GLOBAL __attribute__((aic)) void SmallMatmulKernel(__gm__ uint8_t *__res
 
     constexpr bool enableUnitFlag = false;
     static constexpr uint32_t stages = 1;
-    using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicSmall<stages, enableUnitFlag>;
+    using DispatchPolicy = Catlass::Gemm::Mmad910BDynamicSmall<stages, enableUnitFlag>;
 
     using AType = Catlass::Gemm::GemmType<ElementA, LayoutA>;
     using BType = Catlass::Gemm::GemmType<ElementB, LayoutB>;

@@ -414,9 +414,9 @@ struct CopyL1ToL0A<ArchTag, Gemm::GemmType<float, layout::nZ, AscendC::TPosition
 
 ///////////////////////////////////////////TileCopyTla//////////////////////////////////////////////////////
 
-/// Partial specialization for CopyL1ToL0A, AtlasA2, zN in and zZ out.
+/// Partial specialization for CopyL1ToL0A, 910B, zN in and zZ out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::AtlasA2,
+struct TileCopyTla<Arch::Ascend910B,
     tla::Tensor<AscendC::LocalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A2>,
     std::enable_if_t<tla::detail::iszN<ElementSrc, LayoutSrc>::value &&
@@ -466,9 +466,9 @@ struct TileCopyTla<Arch::AtlasA2,
     }
 };
 
-/// Partial specialization for CopyL1ToL0A, AtlasA2, float, zN in and zZ out.
+/// Partial specialization for CopyL1ToL0A, 910B, float, zN in and zZ out.
 template <class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::AtlasA2,
+struct TileCopyTla<Arch::Ascend910B,
     tla::Tensor<AscendC::LocalTensor<float>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<float>, LayoutDst, CoordDst, AscendC::TPosition::A2>,
     std::enable_if_t<tla::detail::iszN<float, LayoutSrc>::value && tla::detail::iszZ<float, LayoutDst>::value>> {
@@ -513,9 +513,9 @@ struct TileCopyTla<Arch::AtlasA2,
     }
 };
 
-/// Partial specialization for CopyL1ToL0A, AtlasA2, nZ in and zZ out. (Transpose A)
+/// Partial specialization for CopyL1ToL0A, 910B, nZ in and zZ out. (Transpose A)
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::AtlasA2,
+struct TileCopyTla<Arch::Ascend910B,
     tla::Tensor<AscendC::LocalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A2>,
     std::enable_if_t<tla::detail::isnZ<ElementSrc, LayoutSrc>::value &&
@@ -564,9 +564,9 @@ struct TileCopyTla<Arch::AtlasA2,
     }
 };
 
-/// Partial specialization for CopyL1ToL0A, AtlasA2, int8_t, nZ in and zZ out. (Transpose A)
+/// Partial specialization for CopyL1ToL0A, 910B, int8_t, nZ in and zZ out. (Transpose A)
 template <class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::AtlasA2,
+struct TileCopyTla<Arch::Ascend910B,
     tla::Tensor<AscendC::LocalTensor<int8_t>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<int8_t>, LayoutDst, CoordDst, AscendC::TPosition::A2>,
     std::enable_if_t<tla::detail::isnZ<int8_t, LayoutSrc>::value && tla::detail::iszZ<int8_t, LayoutDst>::value>> {
@@ -616,9 +616,9 @@ struct TileCopyTla<Arch::AtlasA2,
     }
 };
 
-/// Partial specialization for CopyL1ToL0A, AtlasA2, float, nZ in and zZ out. (Transpose A)
+/// Partial specialization for CopyL1ToL0A, 910B, float, nZ in and zZ out. (Transpose A)
 template <class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::AtlasA2,
+struct TileCopyTla<Arch::Ascend910B,
     tla::Tensor<AscendC::LocalTensor<float>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<float>, LayoutDst, CoordDst, AscendC::TPosition::A2>,
     std::enable_if_t<tla::detail::isnZ<float, LayoutSrc>::value && tla::detail::iszZ<float, LayoutDst>::value>> {
@@ -669,9 +669,9 @@ struct TileCopyTla<Arch::AtlasA2,
     }
 };
 
-/// Partial specialization for CopyL1ToL0A, AtlasA2, zN in and zZ out.
+/// Partial specialization for CopyL1ToL0A, 910B, zN in and zZ out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopySparseTla<Arch::AtlasA2,
+struct TileCopySparseTla<Arch::Ascend910B,
     tla::Tensor<AscendC::LocalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A2>,
     std::enable_if_t<tla::detail::iszN<ElementSrc, LayoutSrc>::value &&

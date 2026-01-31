@@ -86,9 +86,9 @@ static void Run(const Options &options) {
 
     std::vector<int8_t> hostA(lenA);
     std::vector<int8_t> hostB(lenB);
-    std::string inFileAName = "./examples/29_a2_fp8_e4m3_matmul/input/a_8.bin";
+    std::string inFileAName = "./examples/29_910b_fp8_e4m3_matmul/input/a_8.bin";
     ReadFile(inFileAName, hostA.data(), sizeA);
-    std::string inFileBName = "./examples/29_a2_fp8_e4m3_matmul/input/b_8.bin";
+    std::string inFileBName = "./examples/29_910b_fp8_e4m3_matmul/input/b_8.bin";
     ReadFile(inFileBName, hostB.data(), sizeB);
 
     uint8_t *deviceA{nullptr};
@@ -108,8 +108,8 @@ static void Run(const Options &options) {
     uint32_t fftsLen{0};
     RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
 
-    using ArchTag = Arch::AtlasA2;
-    using DispatchPolicy = Gemm::MmadAtlasA2PingpongSliceKWithPrologue<true>;
+    using ArchTag = Arch::Ascend910B;
+    using DispatchPolicy = Gemm::Mmad910BPingpongSliceKWithPrologue<true>;
 
     using PrologueSrcTypeA = Gemm::GemmType<ElementPrologueA, LayoutPrologueA>;
     using PrologueDstTypeA = Gemm::GemmType<ElementA, LayoutA>;
@@ -158,7 +158,7 @@ static void Run(const Options &options) {
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(m * n);
-    std::string outputFileName = "./examples/29_a2_fp8_e4m3_matmul/output/expected_data.bin";
+    std::string outputFileName = "./examples/29_910b_fp8_e4m3_matmul/output/expected_data.bin";
     ReadFile(outputFileName, hostGolden.data(), sizeof(float) * hostGolden.size());
 
     std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k);

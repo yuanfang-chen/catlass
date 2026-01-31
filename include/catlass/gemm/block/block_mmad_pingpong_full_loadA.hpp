@@ -34,7 +34,7 @@ template <
     class TileMmad_
 >
 struct BlockMmad <
-    MmadAtlasA2FullLoadA<ENABLE_UNIT_FLAG_>,
+    Mmad910BFullLoadA<ENABLE_UNIT_FLAG_>,
     L1TileShape_,
     L0TileShape_,
     AType_,
@@ -46,7 +46,7 @@ struct BlockMmad <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA2FullLoadA<ENABLE_UNIT_FLAG_>;
+    using DispatchPolicy = Mmad910BFullLoadA<ENABLE_UNIT_FLAG_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using L1TileShape = L1TileShape_;
     using L0TileShape = L0TileShape_;

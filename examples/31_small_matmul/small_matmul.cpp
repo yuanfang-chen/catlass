@@ -31,11 +31,11 @@
 
 using namespace Catlass;
 
-using ArchTag = Arch::AtlasA2;
+using ArchTag = Arch::Ascend910B;
 static constexpr uint32_t STAGES = 2;
 constexpr bool ENABLE_UNIT_FLAG = true;
 constexpr bool ENABLE_SHUFFLE_K = false;
-using DispatchPolicy = Gemm::MmadAtlasA2Small<STAGES, ENABLE_UNIT_FLAG, ENABLE_SHUFFLE_K>;
+using DispatchPolicy = Gemm::Mmad910BSmall<STAGES, ENABLE_UNIT_FLAG, ENABLE_SHUFFLE_K>;
 using L1TileShape = GemmShape<128, 256, 256>;
 using L0TileShape = GemmShape<128, 256, 64>;
 

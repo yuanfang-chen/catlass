@@ -35,7 +35,7 @@ template <
     class TileMmad_
 >
 struct BlockMmad <
-    MmadAtlasA2Streamk<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>,
+    Mmad910BStreamk<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>,
     L1TileShape_,
     L0TileShape_,
     AType_,
@@ -47,7 +47,7 @@ struct BlockMmad <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA2Streamk<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>;
+    using DispatchPolicy = Mmad910BStreamk<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using L1TileShape = L1TileShape_;
     using L0TileShape = L0TileShape_;

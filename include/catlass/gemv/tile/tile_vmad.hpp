@@ -37,7 +37,7 @@ template <
     class ElementX,
     class ElementY
 >
-struct TileVmad<Arch::AtlasA2,
+struct TileVmad<Arch::Ascend910B,
                 Gemm::GemmType<ElementA, layout::RowMajor>,
                 Gemm::GemmType<ElementX, layout::VectorLayout>,
                 Gemm::GemmType<ElementY, layout::VectorLayout>,
@@ -167,7 +167,7 @@ struct TileVmad<Arch::AtlasA2,
 };
 
 template <>
-struct TileVmad<Arch::AtlasA2,
+struct TileVmad<Arch::Ascend910B,
                 Gemm::GemmType<float, layout::RowMajor>,
                 Gemm::GemmType<float, layout::VectorLayout>,
                 Gemm::GemmType<float, layout::VectorLayout>,
@@ -306,7 +306,7 @@ template <
     class ElementX,
     class ElementY
 >
-struct TileVmad<Arch::AtlasA2,
+struct TileVmad<Arch::Ascend910B,
                 Gemm::GemmType<ElementA, layout::ColumnMajor>,
                 Gemm::GemmType<ElementX, layout::VectorLayout>,
                 Gemm::GemmType<ElementY, layout::VectorLayout>,
@@ -403,7 +403,7 @@ struct TileVmad<Arch::AtlasA2,
 };
 
 template <>
-struct TileVmad<Arch::AtlasA2,
+struct TileVmad<Arch::Ascend910B,
                 Gemm::GemmType<float, layout::ColumnMajor>,
                 Gemm::GemmType<float, layout::VectorLayout>,
                 Gemm::GemmType<float, layout::VectorLayout>,

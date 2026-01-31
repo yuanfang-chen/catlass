@@ -29,8 +29,8 @@ if(NOT DEFINED CMAKE_BUILD_TYPE OR NOT CMAKE_BUILD_TYPE)
 endif()
 
 if(NOT DEFINED CATLASS_BISHENG_ARCH OR NOT CATLASS_BISHENG_ARCH)
-    message(WARNING "CATLASS_BISHENG_ARCH is not defined, use default value \"a2\"")
-    set(CATLASS_BISHENG_ARCH a2)
+    message(WARNING "CATLASS_BISHENG_ARCH is not defined, use default value \"910B\"")
+    set(CATLASS_BISHENG_ARCH 910B)
 endif()
 
 # Compile options for secure compile

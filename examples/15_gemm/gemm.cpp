@@ -153,12 +153,12 @@ static void Run(Options options) {
 
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    using ArchTag = Arch::AtlasA2;
+    using ArchTag = Arch::Ascend910B;
     constexpr bool enableUnitFlag = true;
     constexpr bool enableShuffleK = true;
     constexpr bool enableABBA = true;
-    using GemmBlockDispatchPolicy = Gemm::GemmAtlasA2<enableUnitFlag, enableShuffleK, enableABBA>;
-    using EpilogueBlockDispatchPolicy = Epilogue::EpilogueAtlasA2Gemm;
+    using GemmBlockDispatchPolicy = Gemm::Gemm910B<enableUnitFlag, enableShuffleK, enableABBA>;
+    using EpilogueBlockDispatchPolicy = Epilogue::Epilogue910BGemm;
     using AType = Gemm::GemmType<float, LayoutA>;
     using BType = Gemm::GemmType<float, LayoutB>;
     using CType = Gemm::GemmType<float, LayoutX>;

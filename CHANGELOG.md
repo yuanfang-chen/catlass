@@ -68,7 +68,7 @@
     + 优化原有的`Splitk ReduceAdd`，UB空间利用更充分
     + 新增`CMakeLists.txt`中对python环境的判断
   - 修复[OptimizedMatmul算子](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/06_optimized_matmul/README.md)在kernel里没有支持PADDING_NZ的问题
-  - 优化重构[FP8类型反量化Matmul算子](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/29_a2_fp8_e4m3_matmul/README.md)，使其更符合Prologue范式
+  - 优化重构[FP8类型反量化Matmul算子](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/29_910b_fp8_e4m3_matmul/README.md)，使其更符合Prologue范式
   - 修复[MatmulBias算子](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/20_matmul_bias/README.md)精度问题并增加对bf16的校验拦截
   - 优化仿真的编译逻辑以及在A3环境下的编译问题，现在编译`simulator`模式时逻辑与上板模式相同
   - [msTuner_CATLASS工具](https://gitcode.com/cann/catlass/tree/v1.3.0/tools/tuner/README.md)更新
@@ -92,7 +92,7 @@
     - [MatmulRelu算子](https://gitcode.com/cann/catlass/tree/v1.2.0/examples/26_matmul_relu/README.md)
     - [MatmulGelu算子](https://gitcode.com/cann/catlass/tree/v1.2.0/examples/27_matmul_gelu/README.md)
     - [MatmulSilu算子](https://gitcode.com/cann/catlass/tree/v1.2.0/examples/28_matmul_silu/README.md)
-    - [FP8类型反量化Matmul算子](https://gitcode.com/cann/catlass/tree/v1.2.0/examples/29_a2_fp8_e4m3_matmul/README.md)
+    - [FP8类型反量化Matmul算子](https://gitcode.com/cann/catlass/tree/v1.2.0/examples/29_910b_fp8_e4m3_matmul/README.md)
     - [INT8类型反量化Matmul算子](https://gitcode.com/cann/catlass/tree/v1.2.0/examples/30_w8a16_matmul/README.md)
 
  - 工具支持

@@ -40,7 +40,7 @@ MLATiling::GetMLATilingParam(mlaInfo, blockDim, (uint32_t *)tilingHost);
 这一过程也体现在Kernel入口的代码中（以[mla_kernel.cpp](./mla_kernel.cpp)为例）：
 ```c++
 // GEMM Block模块，实现Flash MLA的Q * K^T
-using DispatchPolicyQK = Gemm::MmadAtlasA2MLAQK;
+using DispatchPolicyQK = Gemm::Mmad910BMLAQK;
 using QType = Gemm::GemmType<ElementQ, LayoutQ>;
 using KType = Gemm::GemmType<ElementK, LayoutK>;
 using SType = Gemm::GemmType<ElementS, LayoutS>;
@@ -50,10 +50,10 @@ using BlockMmadQK = Gemm::Block::BlockMmad<DispatchPolicyQK, L1TileShape, L0Tile
 using PType = Gemm::GemmType<ElementP, LayoutP>;
 using MaskType = Gemm::GemmType<ElementMask, LayoutMask>;
 using EpilogueMLASoftmax =
-    Epilogue::Block::BlockEpilogue<Epilogue::EpilogueAtlasA2MLASoftmax, PType, SType, MaskType>;
+    Epilogue::Block::BlockEpilogue<Epilogue::Epilogue910BMLASoftmax, PType, SType, MaskType>;
 
 // GEMM Block模块，实现Flash MLA的P * V
-using DispatchPolicyPV = Gemm::MmadAtlasA2MLAPV;
+using DispatchPolicyPV = Gemm::Mmad910BMLAPV;
 using VType = Gemm::GemmType<ElementV, LayoutV>;
 using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
 using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>;
@@ -62,13 +62,13 @@ using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0Tile
 using OType = Gemm::GemmType<ElementO, LayoutO>;
 using OUpdateType = Gemm::GemmType<ElementUpdate, LayoutUpdate>;
 using EpilogueMLARescaleO =
-        Epilogue::Block::BlockEpilogue<Epilogue::EpilogueAtlasA2MLARescaleO, OType, OUpdateType, OTmpType>;
+        Epilogue::Block::BlockEpilogue<Epilogue::Epilogue910BMLARescaleO, OType, OUpdateType, OTmpType>;
 
 // Epilogue Block模块, 实现Flash MLA中flash decoding
 using lType = Gemm::GemmType<ElementUpdate, LayoutUpdate>;
 constexpr uint32_t ComputeEleNum = 6144;
 using EpilogueMLAFDRescaleO =
-    Epilogue::Block::BlockEpilogue<Epilogue::EpilogueAtlasA2MLAFDRescaleO<ComputeEleNum>, OType, lType>;
+    Epilogue::Block::BlockEpilogue<Epilogue::Epilogue910BMLAFDRescaleO<ComputeEleNum>, OType, lType>;
 
 // Kernel level
 using MLAKernel = MLAKernel<BlockMmadQK, BlockMmadPV, EpilogueMLASoftmax,
