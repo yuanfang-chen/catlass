@@ -32,7 +32,7 @@ template <
     class TileVmuls_
 >
 struct BlockMmadAiv <
-    MmadAtlasA2DynamicAiv<SCALAR_BUFFER_ELE_NUM_, STAGES_>,
+    Mmad910BDynamicAiv<SCALAR_BUFFER_ELE_NUM_, STAGES_>,
     AType_,
     BType_,
     CType_,
@@ -42,7 +42,7 @@ struct BlockMmadAiv <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA2DynamicAiv<SCALAR_BUFFER_ELE_NUM_, STAGES_>;
+    using DispatchPolicy = Mmad910BDynamicAiv<SCALAR_BUFFER_ELE_NUM_, STAGES_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using ElementA = typename AType_::Element;
     using LayoutA = typename AType_::Layout;
@@ -190,7 +190,7 @@ template <
     class TileVmuls_
 >
 struct BlockMmadAiv <
-    MmadAtlasA2DynamicAivSimple<SCALAR_BUFFER_ELE_NUM_, IS_TILE_M_>,
+    Mmad910BDynamicAivSimple<SCALAR_BUFFER_ELE_NUM_, IS_TILE_M_>,
     AType_,
     BType_,
     CType_,
@@ -200,7 +200,7 @@ struct BlockMmadAiv <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA2DynamicAivSimple<SCALAR_BUFFER_ELE_NUM_, IS_TILE_M_>;
+    using DispatchPolicy = Mmad910BDynamicAivSimple<SCALAR_BUFFER_ELE_NUM_, IS_TILE_M_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using ElementA = typename AType_::Element;
     using LayoutA = typename AType_::Layout;
@@ -341,7 +341,7 @@ template <
     class TileVmuls_
 >
 struct BlockMmadAiv <
-    MmadAtlasA2DynamicAivTrans<SCALAR_BUFFER_ELE_NUM_>,
+    Mmad910BDynamicAivTrans<SCALAR_BUFFER_ELE_NUM_>,
     AType_,
     BType_,
     CType_,
@@ -351,7 +351,7 @@ struct BlockMmadAiv <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA2DynamicAivTrans<SCALAR_BUFFER_ELE_NUM_>;
+    using DispatchPolicy = Mmad910BDynamicAivTrans<SCALAR_BUFFER_ELE_NUM_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using ElementA = typename AType_::Element;
     using LayoutA = typename AType_::Layout;

@@ -15,7 +15,7 @@
 #include "catlass/catlass.hpp"
 #include "catlass/detail/tag_to_layout.hpp"
 #include "tla/tensor.hpp"
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if defined(CATLASS_ARCH_910B_ENABLED)
 #include "catlass/gemm/tile/copy_gm_to_l1.hpp"
 #include "catlass/gemm/tile/copy_l1_to_fp.hpp"
 #include "catlass/gemm/tile/copy_l0c_to_gm.hpp"
@@ -28,20 +28,20 @@
 #include "catlass/gemm/tile/cast_int8_to_fp16.hpp"
 #include "catlass/gemm/tile/cast_fp8_to_fp16.hpp"
 #endif
-#if defined(CATLASS_ARCH_A5_ENABLED)
-#include "catlass/gemm/tile/copy_gm_to_l1_a5.hpp"
-#include "catlass/gemm/tile/copy_l0c_to_gm_a5.hpp"
-#include "catlass/gemm/tile/copy_l0c_to_ub_a5.hpp"
-#include "catlass/gemm/tile/copy_l1_to_l0a_a5.hpp"
-#include "catlass/gemm/tile/copy_l1_to_l0b_a5.hpp"
-#include "catlass/gemm/tile/copy_l1_to_bt_a5.hpp"
+#if defined(CATLASS_ARCH_950_ENABLED)
+#include "catlass/gemm/tile/copy_gm_to_l1_950.hpp"
+#include "catlass/gemm/tile/copy_l0c_to_gm_950.hpp"
+#include "catlass/gemm/tile/copy_l0c_to_ub_950.hpp"
+#include "catlass/gemm/tile/copy_l1_to_l0a_950.hpp"
+#include "catlass/gemm/tile/copy_l1_to_l0b_950.hpp"
+#include "catlass/gemm/tile/copy_l1_to_bt_950.hpp"
 #endif
 #include "catlass/gemm/helper.hpp"
 
 
 namespace Catlass::Gemm::Tile {
 
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if defined(CATLASS_ARCH_910B_ENABLED)
     template <
     /// Tag indicating architecture
     class ArchTag,
@@ -440,10 +440,10 @@ struct PackedTileCopyTla {
         EmptyClass>;
 
     template <class TensorC>
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
 #endif
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if defined(CATLASS_ARCH_910B_ENABLED)
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
 #endif
 };
@@ -515,15 +515,15 @@ struct PaddingPackedTileCopyTla {
 
     using CopyL1ToL0A = Gemm::Tile::TileCopyTla<ArchTag, TensorL1A, TensorL0A>;
     using CopyL1ToL0B = Gemm::Tile::TileCopyTla<ArchTag, TensorL1B, TensorL0B>;
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
 #endif
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if defined(CATLASS_ARCH_910B_ENABLED)
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
 #endif
 };
 
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
 template <
     /// Tag indicating architecture
     class ArchTag,

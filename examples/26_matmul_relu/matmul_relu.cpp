@@ -33,7 +33,7 @@ using namespace Catlass;
 constexpr uint32_t alignByByte = 512;
 constexpr uint32_t alignByElement = alignByByte / sizeof(fp16_t);
 
-using ArchTag = Arch::AtlasA2;
+using ArchTag = Arch::Ascend910B;
 constexpr bool ENABLE_UNIT_FLAG = true;
 constexpr bool ENABLE_SHUFFLE_K = true;
 using ElementA = half;
@@ -46,7 +46,7 @@ using LayoutC = layout::RowMajor;
 using AType = Gemm::GemmType<ElementA, LayoutA>;
 using BType = Gemm::GemmType<ElementB, LayoutB>;
 using CType = Gemm::GemmType<ElementC, LayoutC>;
-using DispatchPolicy = Gemm::MmadAtlasA2Preload<ENABLE_UNIT_FLAG, ENABLE_SHUFFLE_K>;
+using DispatchPolicy = Gemm::Mmad910BPreload<ENABLE_UNIT_FLAG, ENABLE_SHUFFLE_K>;
 
 // if LayoutA and LayoutB is both ColumnMajor,
 // L1TileShape using GemmShape<256, 128, 256> can achieve better performance.

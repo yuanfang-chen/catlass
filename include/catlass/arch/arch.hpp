@@ -15,7 +15,7 @@
 
 namespace Catlass::Arch {
 
-struct AtlasA2 {
+struct Ascend910B {
     static constexpr uint32_t BIAS_SIZE = 1024;
     static constexpr uint32_t FIXBUF_SIZE = 7 * 1024;
     static constexpr uint32_t UB_SIZE = 192 * 1024;
@@ -24,8 +24,8 @@ struct AtlasA2 {
     static constexpr uint32_t L0B_SIZE = 64 * 1024;
     static constexpr uint32_t L0C_SIZE = 128 * 1024;
 };
-
-struct AtlasA5 {
+//Ascend950
+struct Ascend950 {
     static constexpr uint32_t BIAS_SIZE = 4 * 1024;
     static constexpr uint32_t FIXBUF_SIZE = 16 * 1024;
     static constexpr uint32_t UB_SIZE = 256 * 1024;

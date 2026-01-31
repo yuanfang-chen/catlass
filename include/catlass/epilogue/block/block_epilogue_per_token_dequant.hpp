@@ -35,7 +35,7 @@ template <
     class EpilogueTileSwizzle_
 >
 class BlockEpilogue <
-    EpilogueAtlasA2PerTokenDequant<UB_STAGES_>,
+    Epilogue910BPerTokenDequant<UB_STAGES_>,
     CType_,
     ScaleType_,
     PerTokenScaleType_,
@@ -47,7 +47,7 @@ class BlockEpilogue <
     EpilogueTileSwizzle_
 > {
 public:
-    using DispatchPolicy = EpilogueAtlasA2PerTokenDequant<UB_STAGES_>;
+    using DispatchPolicy = Epilogue910BPerTokenDequant<UB_STAGES_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     static constexpr uint32_t UB_STAGES = UB_STAGES_;
 
@@ -349,7 +349,7 @@ template <
     class EpilogueTileSwizzle_
 >
 class BlockEpilogue <
-    EpilogueAtlasA2PerTokenDequant<UB_STAGES_>,
+    Epilogue910BPerTokenDequant<UB_STAGES_>,
     CType_,
     Gemm::GemmType<float, LayoutScale_>,
     Gemm::GemmType<float, LayoutPerTokenScale_>,
@@ -361,7 +361,7 @@ class BlockEpilogue <
     EpilogueTileSwizzle_
 > {
 public:
-    using DispatchPolicy = EpilogueAtlasA2PerTokenDequant<UB_STAGES_>;
+    using DispatchPolicy = Epilogue910BPerTokenDequant<UB_STAGES_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     static constexpr uint32_t UB_STAGES = UB_STAGES_;
 

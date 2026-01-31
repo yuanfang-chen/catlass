@@ -51,8 +51,8 @@ void GroupedMatmulImpl(const uint32_t blockNum, aclrtStream stream, const Kernel
     constexpr bool enableUnitFlag = true;
     constexpr bool enableShuffleK = true;
 
-    using ArchTag = Arch::AtlasA2;
-    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsync<preloadStages, l1Stages, l0AStages, l0BStages, l0CStages,
+    using ArchTag = Arch::Ascend910B;
+    using DispatchPolicy = Gemm::Mmad910BPreloadAsync<preloadStages, l1Stages, l0AStages, l0BStages, l0CStages,
                                                          enableUnitFlag, enableShuffleK>;
     using L1TileShape = std::conditional_t<SPLITK_OR_SPLITM_K_GT_N, GemmShape<128, 256, 256>, GemmShape<256, 128, 256>>;
     using L0TileShape = std::conditional_t<SPLITK_OR_SPLITM_K_GT_N, GemmShape<128, 256, 64>, GemmShape<256, 128, 64>>;

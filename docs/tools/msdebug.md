@@ -233,7 +233,7 @@ Process 814339 stopped
 
 ```bash
 (msdebug) var
-(Catlass::Gemm::Kernel::ReduceAdd<Catlass::Arch::AtlasA2, float, __fp16, 8192> *__stack__) this = 0x00000000001cf838
+(Catlass::Gemm::Kernel::ReduceAdd<Catlass::Arch::Ascend910B, float, __fp16, 8192> *__stack__) this = 0x00000000001cf838
 (const AscendC::GlobalTensor<__fp16> &__stack__) dst = 0x00000000001cf930: {
   AscendC::BaseGlobalTensor<__fp16> = {
     address_ = 0x000012c0c0094000

@@ -122,7 +122,7 @@ template <
 
     constexpr bool enableUnitFlag = true;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicStreamk<enableUnitFlag, enableShuffleK>;
+    using DispatchPolicy = Catlass::Gemm::Mmad910BDynamicStreamk<enableUnitFlag, enableShuffleK>;
 
     using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
     using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;

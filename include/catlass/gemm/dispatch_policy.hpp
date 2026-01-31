@@ -24,24 +24,24 @@ struct MmadBase {
     static constexpr uint32_t ASYNC = ASYNC_;
 };
 
-using MmadAtlasA2 = MmadBase<Arch::AtlasA2, false>;
-using MmadAtlasA2Async = MmadBase<Arch::AtlasA2, true>;
+using Mmad910B = MmadBase<Arch::Ascend910B, false>;
+using Mmad910BAsync = MmadBase<Arch::Ascend910B, true>;
 
 // Now ENABLE_UNIT_FLAG_ must be false when intput element is int8
 template <bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2Pingpong : public MmadAtlasA2  {
+struct Mmad910BPingpong : public Mmad910B  {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
 
 template <bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2PingPongWithPrologue : public MmadAtlasA2 {
+struct Mmad910BPingPongWithPrologue : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
 
 template <uint32_t L1A_STAGES_, uint32_t L1B_STAGES_, uint32_t L0C_STAGES_, bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2SingleCoreSplitk : public MmadAtlasA2 {
+struct Mmad910BSingleCoreSplitk : public Mmad910B {
     static constexpr uint32_t L1A_STAGES = L1A_STAGES_;
     static constexpr uint32_t L1B_STAGES = L1B_STAGES_;
     static constexpr uint32_t L0AB_STAGES = 2;
@@ -51,45 +51,45 @@ struct MmadAtlasA2SingleCoreSplitk : public MmadAtlasA2 {
 };
 
 template <bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2PingpongSliceKWithPrologue : public MmadAtlasA2 {
+struct Mmad910BPingpongSliceKWithPrologue : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
 
 template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false>
-struct MmadAtlasA2Preload : public MmadAtlasA2 {
+struct Mmad910BPreload : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
     static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
 };
 
-struct MmadAtlasA2FAQK : public MmadAtlasA2 {
+struct Mmad910BFAQK : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
 };
 
-struct MmadAtlasA2FAPV : public MmadAtlasA2 {
+struct Mmad910BFAPV : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
 };
 
-struct MmadAtlasA2MLAQK : public MmadAtlasA2 {
+struct Mmad910BMLAQK : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
 };
 
-struct MmadAtlasA2MLAPV : public MmadAtlasA2 {
+struct Mmad910BMLAPV : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
 };
 
-struct MmadAtlasA2MLAQKTp1Spec : public MmadAtlasA2 {
+struct Mmad910BMLAQKTp1Spec : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
 };
 
-struct MmadAtlasA2MLAPVTp1Spec : public MmadAtlasA2 {
+struct Mmad910BMLAPVTp1Spec : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
 };
 
 template <uint32_t PRELOAD_STAGES_, uint32_t L1_STAGES_, uint32_t L0A_STAGES_, uint32_t L0B_STAGES_,
     uint32_t L0C_STAGES_, bool ENABLE_UNIT_FLAG_, bool ENABLE_SHUFFLE_K_>
-struct MmadAtlasA2PreloadAsync : public MmadAtlasA2Async {
+struct Mmad910BPreloadAsync : public Mmad910BAsync {
     static constexpr uint32_t PRELOAD_STAGES = PRELOAD_STAGES_;  // Stages of emitting load instruction in advance
     static constexpr uint32_t L1_STAGES = L1_STAGES_;
     static constexpr uint32_t L0A_STAGES = L0A_STAGES_;
@@ -101,8 +101,8 @@ struct MmadAtlasA2PreloadAsync : public MmadAtlasA2Async {
 
 template <uint32_t PRELOAD_STAGES_, uint32_t L1_STAGES_, uint32_t L0A_STAGES_, uint32_t L0B_STAGES_,
     uint32_t L0C_STAGES_, bool ENABLE_UNIT_FLAG_, bool ENABLE_SHUFFLE_K_>
-struct MmadAtlasA2PreloadAsyncWithCallback :
-    public MmadAtlasA2PreloadAsync<
+struct Mmad910BPreloadAsyncWithCallback :
+    public Mmad910BPreloadAsync<
         PRELOAD_STAGES_,
         L1_STAGES_,
         L0A_STAGES_,
@@ -116,8 +116,8 @@ struct MmadAtlasA2PreloadAsyncWithCallback :
 
 template <uint32_t PRELOAD_STAGES_, uint32_t L1_STAGES_, uint32_t L0A_STAGES_, uint32_t L0B_STAGES_,
     uint32_t L0C_STAGES_, bool ENABLE_UNIT_FLAG_, bool ENABLE_SHUFFLE_K_>
-struct MmadAtlasA2W4A4MatmulPerTokenPerChannelDequant :
-    public MmadAtlasA2PreloadAsyncWithCallback<
+struct Mmad910BW4A4MatmulPerTokenPerChannelDequant :
+    public Mmad910BPreloadAsyncWithCallback<
         PRELOAD_STAGES_,
         L1_STAGES_,
         L0A_STAGES_,
@@ -130,61 +130,61 @@ struct MmadAtlasA2W4A4MatmulPerTokenPerChannelDequant :
 ////////////////////
 // new add
 template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false, bool ENABLE_ABBA_ = false>
-struct GemmAtlasA2 : public MmadAtlasA2 {
+struct Gemm910B : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
     static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
     static constexpr bool ENABLE_ABBA = ENABLE_ABBA_;
 };
 
-struct GemvAtlasA2 : public MmadAtlasA2 {
+struct Gemv910B : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
 };
 ////////////////////
 
 template <bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2PingpongBias : public MmadAtlasA2  {
+struct Mmad910BPingpongBias : public Mmad910B  {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
 
 template <bool PAGED_CACHE_FLAG_ = false, bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2FAIQK : public MmadAtlasA2{
-    static constexpr uint32_t STAGES = 2;
-    static constexpr bool PAGED_CACHE_FLAG = PAGED_CACHE_FLAG_;
-    static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
-
-};
-
-template <bool PAGED_CACHE_FLAG_ = false, bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2FAIPV : public MmadAtlasA2{
+struct Mmad910BFAIQK : public Mmad910B{
     static constexpr uint32_t STAGES = 2;
     static constexpr bool PAGED_CACHE_FLAG = PAGED_CACHE_FLAG_;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
+
 };
 
 template <bool PAGED_CACHE_FLAG_ = false, bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2FAITailQK : public MmadAtlasA2{
+struct Mmad910BFAIPV : public Mmad910B{
     static constexpr uint32_t STAGES = 2;
     static constexpr bool PAGED_CACHE_FLAG = PAGED_CACHE_FLAG_;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
 
 template <bool PAGED_CACHE_FLAG_ = false, bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2FAITailPV : public MmadAtlasA2{
+struct Mmad910BFAITailQK : public Mmad910B{
+    static constexpr uint32_t STAGES = 2;
+    static constexpr bool PAGED_CACHE_FLAG = PAGED_CACHE_FLAG_;
+    static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
+};
+
+template <bool PAGED_CACHE_FLAG_ = false, bool ENABLE_UNIT_FLAG_ = false>
+struct Mmad910BFAITailPV : public Mmad910B{
     static constexpr uint32_t STAGES = 2;
     static constexpr bool PAGED_CACHE_FLAG = PAGED_CACHE_FLAG_;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
 
 template <bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2FullLoadA : public MmadAtlasA2  {
+struct Mmad910BFullLoadA : public Mmad910B  {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
 
 template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false>
-struct MmadAtlasA2W8A16 : public MmadAtlasA2 {
+struct Mmad910BW8A16 : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
     static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
@@ -192,34 +192,34 @@ struct MmadAtlasA2W8A16 : public MmadAtlasA2 {
 
 
 template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false>
-struct MmadAtlasA2DynamicCommon : public MmadAtlasA2 {
+struct Mmad910BDynamicCommon : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
     static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
 };
 
 template <uint32_t STAGES_, bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2DynamicSmall : public MmadAtlasA2 {
+struct Mmad910BDynamicSmall : public Mmad910B {
     static constexpr uint32_t STAGES = STAGES_;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
 
 template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false>
-struct MmadAtlasA2Streamk : public MmadAtlasA2 {
+struct Mmad910BStreamk : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
     static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
 };
 
 template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false>
-struct MmadAtlasA2DynamicStreamk : public MmadAtlasA2 {
+struct Mmad910BDynamicStreamk : public Mmad910B {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
     static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
 };
 
 template <uint32_t L1A_STAGES_, uint32_t L1B_STAGES_, uint32_t L0C_STAGES_, bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAtlasA2DynamicSingleCoreSplitk : public MmadAtlasA2 {
+struct Mmad910BDynamicSingleCoreSplitk : public Mmad910B {
     static constexpr uint32_t L1A_STAGES = L1A_STAGES_;
     static constexpr uint32_t L1B_STAGES = L1B_STAGES_;
     static constexpr uint32_t L0AB_STAGES = 2;
@@ -229,29 +229,29 @@ struct MmadAtlasA2DynamicSingleCoreSplitk : public MmadAtlasA2 {
 };
 
 template <uint32_t SCALAR_BUFFER_ELE_NUM_ = 256, uint32_t STAGES_ = 2>
-struct MmadAtlasA2DynamicAiv : public MmadAtlasA2 {
+struct Mmad910BDynamicAiv : public Mmad910B {
     static constexpr uint32_t STAGES = STAGES_;
     static constexpr uint32_t SCALAR_BUFFER_ELE_NUM = SCALAR_BUFFER_ELE_NUM_;
 };
 
 // UB must have a capacity of UBA(mTile) + UBB(nTile) + UBC(mTile, nTile) size.
-// MmadAtlasA2AivSimple is suitable for cases: mTile <= mTileUbLimits && nTile >= params.n
+// Mmad910BAivSimple is suitable for cases: mTile <= mTileUbLimits && nTile >= params.n
 template <uint32_t SCALAR_BUFFER_ELE_NUM_ = 256, bool IS_TILE_M_ = true>
-struct MmadAtlasA2DynamicAivSimple : public MmadAtlasA2 {
+struct Mmad910BDynamicAivSimple : public Mmad910B {
     static constexpr uint32_t SCALAR_BUFFER_ELE_NUM = SCALAR_BUFFER_ELE_NUM_;
     static constexpr bool IS_TILE_M = IS_TILE_M_;
 };
 
 // mTile and nTile must be aligned to 16.
 // UB must have a capacity of UBA(mTile) + UBB(nTile) + 2 * UBC(mTile, nTile) size.
-// MmadAtlasA2AivTrans is suitable for cases: M > N
+// Mmad910BAivTrans is suitable for cases: M > N
 template <uint32_t SCALAR_BUFFER_ELE_NUM_ = 256>
-struct MmadAtlasA2DynamicAivTrans : public MmadAtlasA2 {
+struct Mmad910BDynamicAivTrans : public Mmad910B {
     static constexpr uint32_t SCALAR_BUFFER_ELE_NUM = SCALAR_BUFFER_ELE_NUM_;
 };
 
 template <uint32_t STAGES_, bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false>
-struct MmadAtlasA2Small : public MmadAtlasA2 {
+struct Mmad910BSmall : public Mmad910B {
     static constexpr uint32_t STAGES = STAGES_;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
     static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;

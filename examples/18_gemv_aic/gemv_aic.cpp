@@ -105,13 +105,13 @@ static void Run(Options options) {
 
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    using ArchTag = Arch::AtlasA2;
+    using ArchTag = Arch::Ascend910B;
     using LayoutC = layout::RowMajor;
 
     // Block level, define BlockGemv
     constexpr bool enableUnitFlag = true;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2Preload<enableUnitFlag, enableShuffleK>;
+    using DispatchPolicy = Gemm::Mmad910BPreload<enableUnitFlag, enableShuffleK>;
 
     using L1TileShape = GemvShape<32, 512>;
     using L0TileShape = GemvShape<32, 256>;
@@ -126,7 +126,7 @@ static void Run(Options options) {
         DispatchPolicy, L1TileShape, L0TileShape, AType, XType, CType, BiasType, TileCopy, TileMmad>;
 
     // Block level, define BlockEpilogue
-    using EpilogueBlockDispatchPolicy = Epilogue::EpilogueAtlasA2Gemv;
+    using EpilogueBlockDispatchPolicy = Epilogue::Epilogue910BGemv;
     using YType = Gemm::GemmType<float, LayoutZ>;
     using ZType = Gemm::GemmType<float, LayoutZ>;
     using AXType = Gemm::GemmType<float, LayoutZ>;

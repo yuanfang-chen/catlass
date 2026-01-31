@@ -26,13 +26,13 @@
      class InputType_,
      class MaskType_>
  class BlockEpilogue<
-     EpilogueAtlasA2OnlineSoftmax,
+     Epilogue910BOnlineSoftmax,
      OutputType_,
      InputType_,
      MaskType_>
  {
  public:
-     using DispatchPolicy = EpilogueAtlasA2OnlineSoftmax;
+     using DispatchPolicy = Epilogue910BOnlineSoftmax;
      using ArchTag = typename DispatchPolicy::ArchTag;
      using ElementOutput = typename OutputType_::Element;
      using ElementInput = typename InputType_::Element;

@@ -11,6 +11,7 @@
 #ifndef CATLASS_GEMM_HELPER_HPP
 #define CATLASS_GEMM_HELPER_HPP
 
+#include "catlass/arch/arch.hpp"
 #include "catlass/catlass.hpp"
 #include "catlass/numeric_size.hpp"
 #include "catlass/layout/layout.hpp"
@@ -111,7 +112,7 @@ struct ElementAccumulatorSelector<bfloat16_t, bfloat16_t> {
     using ElementAccumulator = float;
 };
 
-#if defined(CATLASS_ARCH_A5_ENABLED)
+#if defined(CATLASS_ARCH_950_ENABLED)
 template<>
 struct ElementAccumulatorSelector<float8_e4m3_t, float8_e4m3_t> {
     using ElementAccumulator = float;
@@ -262,12 +263,12 @@ struct L0ALayoutSelector {
 };
 
 template<>
-struct L0ALayoutSelector<Arch::AtlasA2> {
+struct L0ALayoutSelector<Arch::Ascend910B> {
     using Layout = layout::zZ;
 };
 
 template<>
-struct L0ALayoutSelector<Arch::AtlasA5> {
+struct L0ALayoutSelector<Arch::Ascend950> {
     using Layout = layout::zN;
 };
 

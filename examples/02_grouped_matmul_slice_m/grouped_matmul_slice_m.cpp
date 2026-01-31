@@ -91,8 +91,8 @@ static void Run(const Options &options) {
         constexpr bool enableUnitFlag = true;
         constexpr bool enableShuffleK = true;
 
-        using ArchTag = Arch::AtlasA2;
-        using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsync<
+        using ArchTag = Arch::Ascend910B;
+        using DispatchPolicy = Gemm::Mmad910BPreloadAsync<
             preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
         using L1TileShape = GemmShape<256, 128, 256>;
         using L0TileShape = GemmShape<256, 128, 64>;
@@ -135,8 +135,8 @@ static void Run(const Options &options) {
         constexpr bool enableUnitFlag = true;
         constexpr bool enableShuffleK = true;
 
-        using ArchTag = Arch::AtlasA2;
-        using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsync<
+        using ArchTag = Arch::Ascend910B;
+        using DispatchPolicy = Gemm::Mmad910BPreloadAsync<
             preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
         using L1TileShape = GemmShape<128, 256, 256>;
         using L0TileShape = GemmShape<128, 256, 64>;

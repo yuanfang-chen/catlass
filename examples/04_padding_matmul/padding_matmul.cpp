@@ -84,9 +84,9 @@ static void Run(const Options &options) {
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    using ArchTag = Arch::AtlasA2;
+    using ArchTag = Arch::Ascend910B;
     constexpr bool enableUnitFlag = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2Pingpong<enableUnitFlag>;
+    using DispatchPolicy = Gemm::Mmad910BPingpong<enableUnitFlag>;
     using L1TileShape = GemmShape<128, 256, 256>;
     using L0TileShape = GemmShape<128, 256, 64>;
 

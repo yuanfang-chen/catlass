@@ -22,7 +22,7 @@ class LocalPaddingCPaddingCommonMatmulTemplate:
 void {launch_kernel_func_name}(aclrtStream& stream, uint64_t fftsAddr,
     uint8_t* dA, uint8_t* dB, uint8_t* dC, uint8_t* dW, uint8_t* dTilingParams, TilingParams& tilingParams)
 {{
-    using ArchTag = Catlass::Arch::AtlasA2;
+    using ArchTag = Catlass::Arch::Ascend910B;
     using ElementA = {element_a};
     using ElementB = {element_b};
     using ElementC = {element_c};
@@ -39,7 +39,7 @@ void {launch_kernel_func_name}(aclrtStream& stream, uint64_t fftsAddr,
 
 size_t {get_workspace_func_name}(TilingParams& tilingParams)
 {{
-    using ArchTag = Catlass::Arch::AtlasA2;
+    using ArchTag = Catlass::Arch::Ascend910B;
     using ElementA = {element_a};
     using ElementB = {element_b};
     using ElementC = {element_c};
