@@ -40,6 +40,7 @@ __pycache__/
 dist/
 # data bin
 **/data/*.bin
+**/data/*.dat
 
 # user define
 build/
