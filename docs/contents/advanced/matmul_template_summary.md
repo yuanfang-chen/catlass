@@ -401,7 +401,7 @@ firstTileIdx = startTileIdx % kTileCount;
 ### 优化方案
 通过`for`循环每次搬运一行，并在每一行调用`DataCopy`进行多次搬运（采用普通间隔搬运）。
 ### 特性承载代码
-- [CopyGmToL1IntervalDataCopy](../../../include/catlass/gemm/tile/copy_gm_to_l1.hpp)
+- [CopyGmToL1IntervalDataCopy](../../../include/catlass/gemm/tile/copy_gm_to_l1_910b.hpp)
 - 实际适配可参考[06_optimized_matmul](../../../examples/06_optimized_matmul/optimized_matmul.cpp)，在`struct TileCopyOpt`中手动替换`using CopyGmToL1A = Gemm::Tile::CopyGmToL1IntervalDataCopy<ArchTag, AType>;`，而不是默认的`using CopyGmToL1A = typename Base::CopyGmToL1A;`
 
 ```diff

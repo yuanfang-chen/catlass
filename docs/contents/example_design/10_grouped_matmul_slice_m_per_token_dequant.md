@@ -17,7 +17,7 @@ CATLASS GMM_sliceM_perToken_Dequant样例算子是基于CATLASS Gemm Api实现�
     - 通用的mmad组件[block_mmad_preload_async_with_callback.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async_with_callback.hpp)
     - 定制的后处理组件[block_epilogue_per_token_dequant.hpp](../../../include/catlass/epilogue/block/block_epilogue_per_token_dequant.hpp)；
 - **Tile组件**，除一些基本Tile_copy和tile_mmad组件外，重点关注组件：
-    - `BlockMmad`[CopyGmToL1GMMPTD](../../../include/catlass/gemm/tile/copy_gm_to_l1.hpp)
+    - `BlockMmad`[CopyGmToL1GMMPTD](../../../include/catlass/gemm/tile/copy_gm_to_l1_910b.hpp)
     - 后处理中[`TileRowBroadcastMul`](../../../include/catlass/epilogue/tile/tile_broadcast_mul.hpp#L32)
     - 后处理中[`TileBroadcastOneBlk`](../../../include/catlass/epilogue/tile/tile_broadcast_one_blk.hpp#L23)
     - 后处理中[`TileOneBlkColumnBroadcastMul`](../../../include/catlass/epilogue/tile/tile_broadcast_mul.hpp#L88)
