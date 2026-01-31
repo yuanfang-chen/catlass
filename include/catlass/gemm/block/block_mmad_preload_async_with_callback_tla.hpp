@@ -195,12 +195,14 @@ public:
     CATLASS_DEVICE
     BlockMmadTla(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
     {
+#if defined(CATLASS_ARCH_A5_ENABLED)
         // use HF32 when USE_HF32_MODE is true
         if constexpr (USE_HF32_MODE) {
             AscendC::SetHF32Mode(true);
         } else {
             AscendC::SetHF32Mode(false);
         }
+#endif
         if constexpr (ENABLE_UNIT_FLAG && tla::detail::isRowMajor<LayoutC>::value) {
             AscendC::SetMMLayoutTransform(true);
         }
@@ -220,9 +222,11 @@ public:
     CATLASS_DEVICE
     ~BlockMmadTla()
     {
+#if defined(CATLASS_ARCH_A5_ENABLED)
         if constexpr (USE_HF32_MODE) {
             AscendC::SetHF32Mode(false);
         }
+#endif
         if constexpr (ENABLE_UNIT_FLAG && tla::detail::isRowMajor<LayoutC>::value) {
             AscendC::SetMMLayoutTransform(false);
         }

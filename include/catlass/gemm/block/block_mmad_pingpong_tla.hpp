@@ -188,18 +188,18 @@ public:
     CATLASS_DEVICE
     BlockMmadTla(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
     {
-#if defined(CATLASS_ARCH_A5_ENABLED)
         if ASCEND_IS_AIC {
+#if defined(CATLASS_ARCH_A5_ENABLED)
             // use HF32 when USE_HF32_MODE is true
             if constexpr (USE_HF32_MODE) {
                 AscendC::SetHF32Mode(true);
             } else {
                 AscendC::SetHF32Mode(false);
             }
+#endif
             if constexpr (ENABLE_UNIT_FLAG && tla::detail::isRowMajor<LayoutC>::value) {
                 AscendC::SetMMLayoutTransform(true);
             }
-#endif
         uint32_t l1AOffset = l1BufAddrStart;
         uint32_t l1BOffset = l1BufAddrStart + L1A_TILE_SIZE * L1A_STAGES;
             // Init buffers
@@ -263,9 +263,11 @@ public:
     ~BlockMmadTla()
     {
         if ASCEND_IS_AIC {
+#if defined(CATLASS_ARCH_A5_ENABLED)
             if constexpr (USE_HF32_MODE) {
                 AscendC::SetHF32Mode(false);
             }
+#endif
             if constexpr (ENABLE_UNIT_FLAG && tla::detail::isRowMajor<LayoutC>::value) {
                 AscendC::SetMMLayoutTransform(false);
             }

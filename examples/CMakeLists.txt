@@ -143,7 +143,9 @@ foreach(EXAMPLE
     40_flash_attention_infer_tla
     102_dynamic_optimized_matmul
 )
+if(NOT DEFINED CATLASS_BISHENG_ARCH OR NOT CATLASS_BISHENG_ARCH OR CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
     add_subdirectory(${EXAMPLE})
+endif()
 endforeach()
 
 if(CATLASS_BISHENG_ARCH STREQUAL "a5")
