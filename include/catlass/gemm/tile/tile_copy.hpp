@@ -440,7 +440,12 @@ struct PackedTileCopyTla {
         EmptyClass>;
 
     template <class TensorC>
+#if defined(CATLASS_ARCH_A5_ENABLED)
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
+#endif
+#if defined(CATLASS_ARCH_A2_ENABLED)
+    using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
+#endif
 };
 
 template <
@@ -510,7 +515,12 @@ struct PaddingPackedTileCopyTla {
 
     using CopyL1ToL0A = Gemm::Tile::TileCopyTla<ArchTag, TensorL1A, TensorL0A>;
     using CopyL1ToL0B = Gemm::Tile::TileCopyTla<ArchTag, TensorL1B, TensorL0B>;
-    using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
+#if defined(CATLASS_ARCH_A5_ENABLED)
+    using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
+#endif
+#if defined(CATLASS_ARCH_A2_ENABLED)
+    using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
+#endif
 };
 
 #if defined(CATLASS_ARCH_A5_ENABLED)
