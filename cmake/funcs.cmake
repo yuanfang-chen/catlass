@@ -9,9 +9,9 @@
 # -----------------------------------------------------------------------------------------------------------
 
 function(determine_npu_model var arch)
-    # Only continue if arch is 910B or 910C
-    if(NOT (${arch} STREQUAL "910B" OR ${arch} STREQUAL "910C"))
-        message(STATUS "determine_npu_model: arch is '${arch}', not 910B or 910C, skipping.")
+    # Only continue if arch is 910B or 910_93
+    if(NOT (${arch} STREQUAL "910B" OR ${arch} STREQUAL "910_93"))
+        message(STATUS "determine_npu_model: arch is '${arch}', not 910B or 910_93, skipping.")
         set(${var} "" PARENT_SCOPE)
         return()
     endif()

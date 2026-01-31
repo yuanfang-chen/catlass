@@ -9,4 +9,4 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set_source_files_properties(fp8_matmul.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(29_910B_fp8_e4m3_matmul mix fp8_matmul.cpp)
+catlass_example_add_executable(29_910b_fp8_e4m3_matmul mix fp8_matmul.cpp)

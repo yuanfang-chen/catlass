@@ -13,7 +13,7 @@ set(CATLASS_EXAMPLES_COMMON_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/common)
 add_custom_target(catlass_examples)
 
 # arch specific compile options
-if(CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910C")
+if(CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910_93")
     set(CCE_AICORE_ARCH_BASE dav-c220)
     add_compile_definitions(
         $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_910B_ENABLED>) # 暂时手动设置ARCH编译宏，待编译器支持后删除，使用编译器内置宏
@@ -131,7 +131,7 @@ foreach(EXAMPLE
     26_matmul_relu
     27_matmul_gelu
     28_matmul_silu
-    29_910B_fp8_e4m3_matmul
+    29_910b_fp8_e4m3_matmul
     30_w8a16_matmul
     31_small_matmul
     32_w4a8_matmul
@@ -143,7 +143,7 @@ foreach(EXAMPLE
     40_flash_attention_infer_tla
     102_dynamic_optimized_matmul
 )
-if(NOT DEFINED CATLASS_BISHENG_ARCH OR NOT CATLASS_BISHENG_ARCH OR CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910C")
+if(NOT DEFINED CATLASS_BISHENG_ARCH OR NOT CATLASS_BISHENG_ARCH OR CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910_93")
     add_subdirectory(${EXAMPLE})
 endif()
 endforeach()
