@@ -120,6 +120,7 @@ normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "37_streamk_matmul 256 512 1024 0",
                 "34_single_core_splitk_matmul 256 512 1024 0",
                 "102_dynamic_optimized_matmul 256 512 1024 0 0 0"
+                "41_sparse_matmul_tla 160 320 64 0"
                 ]
 
 
