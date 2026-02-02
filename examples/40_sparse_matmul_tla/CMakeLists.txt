@@ -9,4 +9,4 @@
 # ----------------------------------------------------------------------------
 
 set_source_files_properties(sparse_matmul_tla.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(40_sparse_matmul_tla cube sparse_matmul_tla.cpp)
+catlass_example_add_executable(41_sparse_matmul_tla cube sparse_matmul_tla.cpp)
