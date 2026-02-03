@@ -148,6 +148,7 @@ set(EXAMPLE_ATLASA2
 
 set(EXAMPLE_ASCEND950
     43_ascend950_basic_matmul
+    44_ascend950_flash_attention_infer
 )
 
 if(CATLASS_ARCH STREQUAL "2201")
