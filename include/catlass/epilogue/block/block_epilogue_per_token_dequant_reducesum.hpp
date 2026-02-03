@@ -278,7 +278,15 @@ public:
 
             AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
             AscendC::PipeBarrier<PIPE_ALL>();
-            AscendC::DataCopy(ubD, ubPerTokenMul, TileShape::COUNT * sizeof(ElementD));
+            
+            if constexpr (std::is_same_v<ElementD, float>) {
+                AscendC::DataCopy(ubD, ubPerTokenMul, TileShape::COUNT * sizeof(ElementD));
+            } else if constexpr (std::is_same_v<ElementD, half>) {
+                AscendC::Cast(ubD, ubPerTokenMul, AscendC::RoundMode::CAST_NONE, TileShape::COUNT * sizeof(ElementD));
+            } else {        //ElementD = bfloat16_t
+                AscendC::Cast(ubD, ubPerTokenMul, AscendC::RoundMode::CAST_RINT, TileShape::COUNT * sizeof(ElementD));
+            }
+
             AscendC::PipeBarrier<PIPE_ALL>();
             AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventUbDVMTE3List[ubListId]);
 
@@ -393,7 +401,15 @@ public:
 
             AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
             AscendC::PipeBarrier<PIPE_ALL>();
-            AscendC::DataCopy(ubD, ubPerTokenMul, TileShape::COUNT * sizeof(ElementD));
+            
+            if constexpr (std::is_same_v<ElementD, float>) {
+                AscendC::DataCopy(ubD, ubPerTokenMul, TileShape::COUNT * sizeof(ElementD));
+            } else if constexpr (std::is_same_v<ElementD, half>) {
+                AscendC::Cast(ubD, ubPerTokenMul, AscendC::RoundMode::CAST_NONE, TileShape::COUNT * sizeof(ElementD));
+            } else {        //ElementD = bfloat16_t
+                AscendC::Cast(ubD, ubPerTokenMul, AscendC::RoundMode::CAST_RINT, TileShape::COUNT * sizeof(ElementD));
+            }
+            
             AscendC::PipeBarrier<PIPE_ALL>();
             AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventUbDVMTE3List[ubListId]);
 

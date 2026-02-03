@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -107,12 +107,14 @@ void Run(Options const & options)
     size_t sizeB = lenB * sizeof(int8_t);
     size_t sizeScale = lenScale * sizeof(float);
     size_t sizePerTokenScale = lenPerTokenScale * sizeof(float);
+    // size_t sizeD = lenD * sizeof(bfloat16);
     size_t sizeD = lenD * sizeof(float);
 
     std::vector<int8_t> hostA(lenA);
     std::vector<int8_t> hostB(lenB);
     std::vector<float> hostScale(lenScale);
     std::vector<float> hostPerTokenScale(lenPerTokenScale);
+    // std::vector<bfloat16> hostD(lenD);
     std::vector<float> hostD(lenD);
     golden::FillRandomData(hostA, -16, 16);
     golden::FillRandomData(hostB, -16, 16);
@@ -186,6 +188,7 @@ void Run(Options const & options)
     using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequantReduceSum<ubStages>;
     using ScaleType = Gemm::GemmType<float, layout::VectorLayout>;
     using PerTokenScaleType = Gemm::GemmType<float, layout::VectorLayout>;
+    // using DType = Gemm::GemmType<bfloat16_t, layout::RowMajor>;
     using DType = Gemm::GemmType<float, layout::RowMajor>;
 
     using RowBroadcastMulType = Gemm::GemmType<float, layout::RowMajor>;
@@ -207,7 +210,7 @@ void Run(Options const & options)
     using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
 
     // kernel level
-    using MatmulKernel = Gemm::Kernel::GroupedMatmulSliceMPerTokenDequant<BlockMmad, BlockEpilogue, BlockScheduler,
+    using MatmulKernel = Gemm::Kernel::QuantGroupedMatmulSliceMReducesumSync<BlockMmad, BlockEpilogue, BlockScheduler,
         workspaceStages, int64_t>;
 
     using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
