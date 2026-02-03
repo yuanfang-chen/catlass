@@ -139,6 +139,7 @@ foreach(EXAMPLE
     507_matmul_add
     508_optimized_matmul_add
     509_w4a8_grouped_matmul_msd
+    510_w4a8_grouped_matmul_msd_full_loadA
 )
     add_subdirectory(${EXAMPLE})
 endforeach()
