@@ -149,6 +149,7 @@ set(EXAMPLE_ATLASA2
 
 set(EXAMPLE_ASCEND950
     43_ascend950_basic_matmul
+    44_ascend950_flash_attention_infer
     48_ascend950_grouped_matmul_slice_m_per_tensor_per_channel_dequant
 )
 

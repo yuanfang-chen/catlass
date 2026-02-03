@@ -95,6 +95,13 @@ class CatlassExampleTest(unittest.TestCase):
             CMAKE_EXAMPLES_PATH, "41_sparse_matmul_tla", "sparse_gen_data.py")] + case_py)
         case_cpp = case_py
         self.run_case("41_sparse_matmul_tla", case_cpp)
+    
+    def null_test_44_ascend950_flash_attention_infer(self):
+        case_py = [str(i) for i in [1, 138, 100, 4, 2, 128, 0, 0, 0]] + ["half"]
+        ret = subprocess.run(["python", os.path.join(
+            CMAKE_EXAMPLES_PATH, "44_ascend950_flash_attention_infer", "gen_data.py")] + case_py)
+        case_cpp = [str(i) for i in [1, 138, 100, 4, 2, 128, 0, 0, 0]] + ["--dtype", "half"]
+        self.run_case("44_ascend950_flash_attention_infer", case_cpp)
 
 normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "01_batched_matmul 5 256 512 1024 0",
