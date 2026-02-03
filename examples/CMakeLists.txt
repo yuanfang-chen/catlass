@@ -144,6 +144,7 @@ foreach(EXAMPLE
     38_w4a4_matmul_per_token_per_channel_dequant
     39_big_matmul_tla
     40_flash_attention_infer_tla
+    41_sparse_matmul_tla
     102_dynamic_optimized_matmul
 )
 if(NOT DEFINED CATLASS_BISHENG_ARCH OR NOT CATLASS_BISHENG_ARCH OR CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910_93")
