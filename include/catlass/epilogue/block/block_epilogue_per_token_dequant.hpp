@@ -377,7 +377,8 @@ public:
 
     // Check data infos
     static_assert(
-        std::is_same_v<ElementC, int32_t> && (std::is_same_v<ElementD, half> || std::is_same_v<ElementD, bfloat16_t>),
+        std::is_same_v<ElementC, int32_t> && 
+            (std::is_same_v<ElementD, half> || std::is_same_v<ElementD, bfloat16_t> || std::is_same_v<ElementD, float>),
         "The element type template parameters of BlockEpilogue are wrong"
     );
     static_assert(
@@ -583,16 +584,31 @@ public:
             tileBroadcastOneBlk(ubPerTokenScaleBrcb, ubPerTokenScale);
             AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(eventUbPerTokenScaleVMTE2List[ubListId]);
 
-            AscendC::PipeBarrier<PIPE_V>();
-            tileOneBlkColumnBroadcastMul(ubPerTokenMul, ubMul, ubPerTokenScaleBrcb);
-            AscendC::PipeBarrier<PIPE_V>();
-
             auto &ubD = ubDList[ubListId];
             LayoutD layoutUbD{actualTileShape, ubTileStride};
 
-            AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
-            AscendC::Cast(ubD, ubPerTokenMul, AscendC::RoundMode::CAST_RINT, TileShape::COUNT);
-            AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventUbDVMTE3List[ubListId]);
+            if constexpr (std::is_same_v<ElementD, float>) {
+                AscendC::PipeBarrier<PIPE_V>();
+                AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
+                tileOneBlkColumnBroadcastMul(ubD, ubMul, ubPerTokenScaleBrcb);
+                AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventUbDVMTE3List[ubListId]);
+            } else if constexpr (std::is_same_v<ElementD, half>) {
+                AscendC::PipeBarrier<PIPE_V>();
+                tileOneBlkColumnBroadcastMul(ubPerTokenMul, ubMul, ubPerTokenScaleBrcb);
+                AscendC::PipeBarrier<PIPE_V>();
+
+                AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
+                AscendC::Cast(ubD, ubPerTokenMul, AscendC::RoundMode::CAST_NONE, TileShape::COUNT);
+                AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventUbDVMTE3List[ubListId]);
+            } else { // std::is_same_v<ElementD, bfloat16_t>
+                AscendC::PipeBarrier<PIPE_V>();
+                tileOneBlkColumnBroadcastMul(ubPerTokenMul, ubMul, ubPerTokenScaleBrcb);
+                AscendC::PipeBarrier<PIPE_V>();
+
+                AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
+                AscendC::Cast(ubD, ubPerTokenMul, AscendC::RoundMode::CAST_RINT, TileShape::COUNT);
+                AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventUbDVMTE3List[ubListId]);
+            }
 
             auto gmTileD = gmD[params.layoutD.GetOffset(tileOffset)];
             auto layoutGmTileD = params.layoutD.GetTileLayout(actualTileShape);
