@@ -12,6 +12,7 @@
 #define CATLASS_GEMM_TILE_COPY_UB_TO_GM_HPP
 
 #include "catlass/catlass.hpp"
+#include "catlass/numeric_size.hpp"
 #include "catlass/arch/arch.hpp"
 #include "catlass/gemm/tile/tile_copy_tla.hpp"
 #include "tla/tensor.hpp"
@@ -25,7 +26,7 @@ struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::GM>,
     std::enable_if_t<tla::detail::isRowMajor<LayoutSrc>::value &&
                      tla::detail::isRowMajor<LayoutDst>::value>> {
-    static constexpr uint32_t ELE_NUM_PER_C0 = BYTE_PER_C0 / sizeof(ElementSrc);
+    static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<ElementSrc>::value;
 
     // Mehtods
 
@@ -62,7 +63,7 @@ struct TileCopyTlaExt<Arch::AtlasA2,
     tla::Tensor<AscendC::LocalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::VECCALC>,
     tla::Tensor<AscendC::GlobalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::GM>,
     layout::RowMajor, layout::PaddingRowMajor> {
-    static constexpr uint32_t ELE_NUM_PER_C0 = BYTE_PER_C0 / sizeof(ElementSrc);
+    static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<ElementSrc>::value;
 
     // Mehtods
 

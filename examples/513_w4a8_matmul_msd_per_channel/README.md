@@ -1,0 +1,55 @@
+# W4A8_Matmul_MSD_Per_Channel Example Readme
+## 代码组织
+```
+├── 513_w4a8_matmul_msd_per_channel
+│   ├── CMakeLists.txt # CMake编译文件
+│   ├── gen_data.py
+│   ├── w4a8_matmul_msd_per_channel.cpp
+│   └── README.md
+```
+## 功能介绍
+- 提供了W4A8量化模式下grouped matmul的实现，采用MSD方案；与40号用例的唯一区别在于舍弃per group量化，仅保留per channel和per token量化
+- A矩阵行主序格式int8类型，B矩阵NZ格式int4类型；根据int8的高低4位bit把A矩阵拆成两个int4矩阵，并和B矩阵进行矩阵乘得到int32结果，通过随路转换实现per channel量化并得到float16结果；通过vector计算进行精度补齐和per token量化，最终得到bfloat16输出类型
+## 使用示例
+- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)   
+
+- 接下来，先执行`gen_data.py`，生成测试样例，测试用例需要从命令行输入, 执行该命令后会在当前路径下生成data目录，包含算子的输入数据和用于精度验证的golden数据。   
+- 然后执行算子，这里要注意的是执行算子的输入shape和上面第一步生成数据的shape一致。
+
+以下是一个完整的shell脚本示例
+```
+m=77
+k=1072
+n=8192
+device=0
+
+function build() {
+    rm -rf ../../build
+    rm -rf ../../output
+    rm -rf data
+    bash ../../scripts/build.sh 513_w4a8_matmul_msd_per_channel
+}
+
+function gen_data() {
+    python3 gen_data.py $m $n $k
+    echo "Data gen finished"
+}
+
+function run_kernel {
+    echo 'Case: m=' $m ' k=' $k ' n=' $n
+    cd ../../output/bin/
+    ./513_w4a8_matmul_msd_per_channel $m $n $k $device
+}
+
+build
+gen_data
+run_kernel
+```
+
+执行结果如下，说明精度比对成功。
+```
+Compare success.
+```
+
+## 约束限制
+- n和k必须为偶数

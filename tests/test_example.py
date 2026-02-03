@@ -81,6 +81,27 @@ class CatlassExampleTest(unittest.TestCase):
         case_cpp = [str(i) for i in [860, 5712, 4535, 0]]
         self.run_case("32_w4a8_matmul", case_cpp)
 
+    def test_511_w4a8_matmul_msd(self):
+        case_py = [str(i) for i in [256, 48, 3072, 5120]] # kGroupSize, m, n, k
+        ret = subprocess.run(["python", os.path.join(
+            CMAKE_EXAMPLES_PATH, "511_w4a8_matmul_msd", "gen_data.py")] + case_py)
+        case_cpp = [str(i) for i in [256, 48, 3072, 5120, 0]]
+        self.run_case("511_w4a8_matmul_msd", case_cpp)
+
+    def test_512_w4a8_grouped_matmul_msd_per_channel(self):
+        case_py = [str(i) for i in [30, 77, 1072, 8192]] # g, m, k, n
+        ret = subprocess.run(["python", os.path.join(
+            CMAKE_EXAMPLES_PATH, "512_w4a8_grouped_matmul_msd_per_channel", "gen_data.py")] + case_py)
+        case_cpp = [str(i) for i in [30, 77, 1072, 8192, 0]]
+        self.run_case("512_w4a8_grouped_matmul_msd_per_channel", case_cpp)
+
+    def test_513_w4a8_matmul_msd_per_channel(self):
+        case_py = [str(i) for i in [77, 1072, 8192]]
+        ret = subprocess.run(["python", os.path.join(
+            CMAKE_EXAMPLES_PATH, "513_w4a8_matmul_msd_per_channel", "gen_data.py")] + case_py)
+        case_cpp = [str(i) for i in [77, 1072, 8192, 0]]
+        self.run_case("513_w4a8_matmul_msd_per_channel", case_cpp)
+
 normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "01_batched_matmul 5 256 512 1024 0",
                 "02_grouped_matmul_slice_m 128 512 1024 2048 0",

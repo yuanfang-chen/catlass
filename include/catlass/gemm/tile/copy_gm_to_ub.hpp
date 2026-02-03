@@ -12,6 +12,7 @@
 #define CATLASS_GEMM_TILE_COPY_GM_TO_UB_HPP
 
 #include "catlass/catlass.hpp"
+#include "catlass/numeric_size.hpp"
 #include "catlass/arch/arch.hpp"
 #include "catlass/gemm/tile/tile_copy_tla.hpp"
 #include "tla/tensor.hpp"
@@ -25,7 +26,7 @@ struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::VECCALC>,
     std::enable_if_t<tla::detail::isRowMajor<LayoutSrc>::value &&
                      tla::detail::isRowMajor<LayoutDst>::value>> {
-    static constexpr uint32_t ELE_NUM_PER_BLK = BYTE_PER_BLK / sizeof(ElementSrc);
+    static constexpr uint32_t ELE_NUM_PER_BLK = BytesToBits(BYTE_PER_BLK) / SizeOfBits<ElementSrc>::value;
 
     // Mehtods
 

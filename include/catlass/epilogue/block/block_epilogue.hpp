@@ -47,4 +47,5 @@ class BlockEpilogue {
 #include "catlass/epilogue/block/block_epilogue_mp_ropeq.hpp"
 #include "catlass/epilogue/block/block_epilogue_mp_quant.hpp"
 #include "catlass/epilogue/block/block_epilogue_mp_rms_norm_ropek.hpp"
+#include "catlass/epilogue/block/block_epilogue_w4a8_gmm_msd.hpp"
 #endif  // CATLASS_EPILOGUE_BLOCK_BLOCK_EPILOGUE_HPP
