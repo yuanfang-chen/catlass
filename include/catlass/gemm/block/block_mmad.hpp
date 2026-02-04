@@ -99,4 +99,5 @@ struct BlockGemm {
 #include "catlass/gemm/block/block_mmad_single_core_splitk.hpp"
 #include "catlass/gemm/block/block_mmad_w4a8_gmm_msd.hpp"
 #include "catlass/gemm/block/block_mmad_w4a8_gmm_msd_full_loadA.hpp"
+#include "catlass/gemm/block/block_mmad_w4a8_gmm_msd_per_channel.hpp"
 #endif // CATLASS_GEMM_BLOCK_BLOCK_MMAD_HPP

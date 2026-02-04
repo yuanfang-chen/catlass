@@ -140,6 +140,9 @@ foreach(EXAMPLE
     508_optimized_matmul_add
     509_w4a8_grouped_matmul_msd
     510_w4a8_grouped_matmul_msd_full_loadA
+    511_w4a8_matmul_msd
+    512_w4a8_grouped_matmul_msd_per_channel
+    513_w4a8_matmul_msd_per_channel
 )
     add_subdirectory(${EXAMPLE})
 endforeach()

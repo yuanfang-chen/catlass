@@ -259,6 +259,11 @@ struct MmadAtlasA2W4A8GroupedMatmulMSD :
 template <uint32_t PRELOAD_STAGES_, uint32_t L1_STAGES_, uint32_t L0A_STAGES_, uint32_t L0B_STAGES_,
     uint32_t L0C_STAGES_, bool ENABLE_UNIT_FLAG_, bool ENABLE_SHUFFLE_K_>
 struct MmadAtlasA2W4A8GroupedMatmulMSDFullLoadA :
+    > {};
+
+template <uint32_t PRELOAD_STAGES_, uint32_t L1_STAGES_, uint32_t L0A_STAGES_, uint32_t L0B_STAGES_,
+    uint32_t L0C_STAGES_, bool ENABLE_UNIT_FLAG_, bool ENABLE_SHUFFLE_K_>
+struct MmadAtlasA2W4A8GroupedMatmulMSDPerChannel :
     public MmadAtlasA2PreloadAsyncWithCallback<
         PRELOAD_STAGES_,
         L1_STAGES_,

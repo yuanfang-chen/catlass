@@ -277,8 +277,8 @@ public:
         uint32_t m = args.problemShape.m();
         uint32_t n = args.problemShape.n();
         uint32_t k = args.problemShape.k();
-        LayoutA layoutA{m, k};
-        LayoutB layoutB{k, n};
+        LayoutA layoutA = LayoutA::template MakeLayout<ElementA>(m, k);
+        LayoutB layoutB = LayoutB::template MakeLayout<ElementB>(k, n);
         LayoutScale layoutScale{n};
         LayoutPerTokenScale layoutPerTokenScale{m};
         LayoutLogits layoutLogits{m};
@@ -319,7 +319,7 @@ public:
     {
         Catlass::Arch::CrossCoreWaitFlag(flagAivFinishPrologue);
 
-        AscendC::ICachePreLoad(1);
+        // AscendC::ICachePreLoad(1);
         BlockScheduler blockScheduler;
         BlockMmad blockMmad(resource);
 
@@ -454,7 +454,7 @@ public:
         Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishPrologue);
 
         // finish prologue and start epilogue
-        AscendC::ICachePreLoad(1);
+        // AscendC::ICachePreLoad(1);
         BlockScheduler blockScheduler;
         BlockEpilogue blockEpilogue(resource);
 
