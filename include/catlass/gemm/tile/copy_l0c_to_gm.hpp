@@ -13,8 +13,8 @@
 
 #include "catlass/catlass.hpp"
 #include "catlass/arch/arch.hpp"
+#include "catlass/layout/layout.hpp"
 #include "catlass/gemm/gemm_type.hpp"
-#include "tla/tensor.hpp"
 
 namespace Catlass::Gemm::Tile {
 
@@ -477,6 +477,7 @@ struct CopyL0CToGm<Catlass::Arch::AtlasA2,
 struct CopyToGM {};
 struct CopyToL1 {};
 
+<<<<<<< HEAD
 template <
     class ArchTag,
     class TensorSrc,
