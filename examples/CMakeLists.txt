@@ -138,7 +138,8 @@ foreach(EXAMPLE
     506_symm_matmul
     507_matmul_add
     508_optimized_matmul_add
-    # 510_w4a8_grouped_matmul_msd
+    509_w4a8_grouped_matmul_msd
+    510_w4a8_grouped_matmul_msd_full_loadA
     511_w4a8_matmul_msd
     512_w4a8_grouped_matmul_msd_per_channel
     513_w4a8_matmul_msd_per_channel
