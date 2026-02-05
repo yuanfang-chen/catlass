@@ -27,10 +27,10 @@ if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/impl/scripts
     )
 
-    add_custom_target(auto_gen_code)
+    add_custom_target(auto_gen_code_103)
     file(GLOB_RECURSE AUTO_GEN_CODE_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/impl/scripts/*.py)
     add_custom_command(
-        TARGET auto_gen_code
+        TARGET auto_gen_code_103
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/impl/scripts/wrapper_code_gen.py
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/impl/scripts
         DEPENDS ${AUTO_GEN_CODE_SRC}
@@ -42,8 +42,8 @@ if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
     file(GLOB CATLASS_SHARED_LIB_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/impl/wrapper/*.cpp)
     set_source_files_properties(${CATLASS_SHARED_LIB_SRC} PROPERTIES LANGUAGE ASCEND)
 
-    add_library(dynamic_optimized_kernel STATIC ${CATLASS_SHARED_LIB_SRC})
-    set_target_properties(dynamic_optimized_kernel PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    add_library(dynamic_optimized_qbmm_per_token_basic STATIC ${CATLASS_SHARED_LIB_SRC})
+    set_target_properties(dynamic_optimized_qbmm_per_token_basic PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
     include_directories(
         ${ASCEND_HOME_PATH}/include
@@ -53,16 +53,16 @@ if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
         ${CMAKE_CURRENT_SOURCE_DIR}/impl
         ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-    link_libraries(dynamic_optimized_kernel runtime)
+    link_libraries(dynamic_optimized_qbmm_per_token_basic runtime)
     add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-O3>)
 
     add_executable(103_dynamic_optimized_qbmm_per_token_basic dynamic_optimized_qbmm_per_token_basic.cpp)
     add_dependencies(catlass_examples 103_dynamic_optimized_qbmm_per_token_basic)
-    add_dependencies(103_dynamic_optimized_qbmm_per_token_basic dynamic_optimized_kernel)
-    add_dependencies(dynamic_optimized_kernel auto_gen_code)
+    add_dependencies(103_dynamic_optimized_qbmm_per_token_basic dynamic_optimized_qbmm_per_token_basic)
+    add_dependencies(dynamic_optimized_qbmm_per_token_basic auto_gen_code_103)
 
-    install(TARGETS dynamic_optimized_kernel DESTINATION shared_lib/lib COMPONENT 103_dynamic_optimized_qbmm_per_token_basic)
-    install(TARGETS dynamic_optimized_kernel DESTINATION shared_lib/lib COMPONENT catlass_examples)
+    install(TARGETS dynamic_optimized_qbmm_per_token_basic DESTINATION shared_lib/lib COMPONENT 103_dynamic_optimized_qbmm_per_token_basic)
+    install(TARGETS dynamic_optimized_qbmm_per_token_basic DESTINATION shared_lib/lib COMPONENT catlass_examples)
     install(TARGETS 103_dynamic_optimized_qbmm_per_token_basic DESTINATION bin COMPONENT 103_dynamic_optimized_qbmm_per_token_basic)
     install(TARGETS 103_dynamic_optimized_qbmm_per_token_basic DESTINATION bin COMPONENT catlass_examples)
 
