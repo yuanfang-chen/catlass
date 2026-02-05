@@ -16,7 +16,7 @@ add_custom_target(catlass_examples)
 if(CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910_93")
     set(CCE_AICORE_ARCH_BASE dav-c220)
     add_compile_definitions(
-        $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_910B_ENABLED>) # 暂时手动设置ARCH编译宏，待编译器支持后删除，使用编译器内置宏
+        $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_910B_ENABLED>)
     add_compile_options(
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-stack-size=0x8000>"
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-function-stack-size=0x8000>"
@@ -45,14 +45,17 @@ add_link_options($<$<COMPILE_LANGUAGE:ASCEND>:-Wno-unused-command-line-argument>
 if(DEFINED ENABLE_PRINT AND ENABLE_PRINT)
     add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-print>)
 endif()
-# if(NOT DEFINED NPU_MODEL OR NPU_MODEL STREQUAL "")
-#     determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
-#     if(NPU_MODEL STREQUAL "")
-#         message(FATAL_ERROR "Failed to determine NPU_MODEL. Please set NPU_MODEL manually by -DNPU_MODEL=Ascendxxxyy.")
-#         return()
-#     endif()
-# endif()
-# message("NPU MODEL: ${NPU_MODEL}")
+
+if(CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910_93")
+    if(NOT DEFINED NPU_MODEL OR NPU_MODEL STREQUAL "")
+        determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
+        if(NPU_MODEL STREQUAL "")
+            message(FATAL_ERROR "Failed to determine NPU_MODEL. Please set NPU_MODEL manually by -DNPU_MODEL=Ascendxxxyy.")
+            return()
+        endif()
+    endif() 
+    message("NPU MODEL: ${NPU_MODEL}")
+endif()
 
 if(DEFINED ENABLE_SIMULATOR AND ENABLE_SIMULATOR)
     message("To run examples in simulator mode, execute the following commands in your terminal:")
