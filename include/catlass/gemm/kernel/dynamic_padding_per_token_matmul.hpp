@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_KERNEL_DYNAMIC_PADDING_COMMON_MATMUL_HPP
-#define CATLASS_GEMM_KERNEL_DYNAMIC_PADDING_COMMON_MATMUL_HPP
+#ifndef CATLASS_GEMM_KERNEL_DYNAMIC_PADDING_PER_TOKEN_MATMUL_HPP
+#define CATLASS_GEMM_KERNEL_DYNAMIC_PADDING_PER_TOKEN_MATMUL_HPP
 
 #include "catlass/catlass.hpp"
 #include "catlass/coord.hpp"
@@ -274,4 +274,4 @@ private:
 
 }  // namespace Catlass::Gemm::Kernel
 
-#endif  // CATLASS_GEMM_KERNEL_DYNAMIC_PADDING_COMMON_MATMUL_HPP
+#endif  // CATLASS_GEMM_KERNEL_DYNAMIC_PADDING_PER_TOKEN_MATMUL_HPP

@@ -16,16 +16,10 @@
 #include "acl/acl.h"
 #include "catlass/catlass.hpp"
 #include "catlass/arch/arch.hpp"
-#include "catlass/arch/cross_core_sync.hpp"
-#include "catlass/arch/resource.hpp"
-#include "catlass/coord.hpp"
 #include "catlass/layout/layout.hpp"
-#include "catlass/detail/callback.hpp"
-#include "catlass/gemm_coord.hpp"
-#include "catlass/matrix_coord.hpp"
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/gemm/block/block_swizzle.hpp"
-#include "catlass/gemm/kernel/dynamic_padding_common_matmul.hpp"
+#include "catlass/gemm/kernel/dynamic_padding_per_token_matmul.hpp"
 #include "catlass/gemm/gemm_type.hpp"
 
 using PaddingTag = Catlass::Gemm::Kernel::PaddingTag;
@@ -120,28 +114,9 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
     using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
 
-
-    constexpr uint32_t ubStages = 2;
-    using EpilogueDispatchPolicy = Catlass::Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
-    using ScaleType = Catlass::Gemm::GemmType<bfloat16_t, layout::VectorLayout>;
-    using PerTokenScaleType = Catlass::Gemm::GemmType<bfloat16_t, layout::VectorLayout>;
-    using DType = Catlass::Gemm::GemmType<bfloat16_t, layout::RowMajor>;
-    using RowBroadcastMulType = Catlass::Gemm::GemmType<float, layout::RowMajor>;
-    using EpilogueTileShape = MatrixShape<32, 256>;
-    using TileRowBroadcastMul = Catlass::Epilogue::Tile::TileRowBroadcastMul<ArchTag, RowBroadcastMulType, EpilogueTileShape>;
-    using BroadcastOneBlkType = Catlass::Gemm::GemmType<float, layout::RowMajor>;
-    using TileBroadcastOneBlk = Catlass::Epilogue::Tile::TileBroadcastOneBlk<ArchTag, BroadcastOneBlkType, EpilogueTileShape::ROW>;
-    using OneBlkColumnBroadcastMulType = Catlass::Gemm::GemmType<float, layout::RowMajor>;
-    using TileOneBlkColumnBroadcastMul = Catlass::Epilogue::Tile::TileOneBlkColumnBroadcastMul<ArchTag, OneBlkColumnBroadcastMulType, EpilogueTileShape>;
-    
-    // using TileCopy = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
-    using TileCopy = Epilogue::Tile::TileCopy<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
+    using TileCopy = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
     using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, void, void, AType, BType, CType, void, TileCopy>;
-    using TileScheduler = Epilogue::Tile::EpilogueHorizontalTileSwizzle;
-
-    using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
-        EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
-        TileOneBlkColumnBroadcastMul, TileCopy, TileScheduler>;
+    using BlockEpilogue = void;
 
     using BlockScheduler = typename Catlass::Gemm::Block::DynamicGemmIdentityBlockSwizzle;
     // kernel level
