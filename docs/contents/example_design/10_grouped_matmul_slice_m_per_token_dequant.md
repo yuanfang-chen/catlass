@@ -57,15 +57,7 @@ CATLASS GMM_sliceM_perToken_Dequant样例算子是基于CATLASS Gemm Api实现�
 - [校验入参arguments](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L202)，当前Kernel内无实现、直接返回true
 - [计算算子需要的workspace大小](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L203)，Kernel内实现
 - [申请workspace](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L206)
-- [适配器初始化算子](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L208)，特别注意，对于涉及核间同步的算子，需要[初始化fftsAddr](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L138)并在MatmulAdapter执行时调用传入
-```
-// Prepare FFTS address
-    uint64_t fftsAddr{0};
-    uint32_t fftsLen{0};
-    RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
-    ...
-    matmulOp(stream, aicCoreNum, fftsAddr);
-```
+- [适配器初始化算子](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L208)
 - [适配器执行算子](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L209)
 - [流同步](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L210)
 

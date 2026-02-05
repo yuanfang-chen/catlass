@@ -8,11 +8,11 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set_source_files_properties(test_self_contained_includes.cpp PROPERTIES LANGUAGE ASCEND)
+set_source_files_properties(test_self_contained_includes.cpp PROPERTIES LANGUAGE ASC)
 add_custom_target(test_self_contained_includes)
 
 include_directories(${CATLASS_INCLUDE_DIR})
-add_compile_options("--cce-aicore-arch=dav-c220")
+add_compile_options("--npu-arch=dav-c220")
 
 file(GLOB_RECURSE CATLASS_HEADERS ${CATLASS_INCLUDE_DIR}/**/*.hpp)
 list(FILTER CATLASS_HEADERS EXCLUDE REGEX "block")

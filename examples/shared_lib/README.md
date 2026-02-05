@@ -9,8 +9,6 @@ examples/shared_lib
 ├── include
 │   └── catlass_kernel.h        # 头文件
 ├── src
-│   ├── common
-│   │   └── common.hpp          # 公共头文件，预留为多个kernel中的模板函数共用
 │   └── kernels                 # 算子实现
 │       ├── basic_matmul.cpp
 │       └── ...
@@ -124,8 +122,6 @@ void CustomMatmul(uint32_t blockNum, aclrtStream stream, kernelInfo kernelInfo) 
 void CustomMatmul(uint32_t blockNum, aclrtStream stream, kernelInfo kernelInfo);
 // ...
 ```
-
-- 如果你增加了多个算子，但又存在相同定义的`模板函数`，这种情况在链接阶段会提示重复符号。为解决这个问题，你可以将这类函数以`inline`形式存入公共的`common`路径中。
 
 ### 编译
 

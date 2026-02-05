@@ -84,6 +84,7 @@ static void Run(const Options &options) {
 
     using ArchTag = Arch::AtlasA2;
     using DispatchPolicy = Gemm::MmadAtlasA2Pingpong<true>;
+
     using L1TileShape = GemmShape<128, 256, 256>;
     using L0TileShape = GemmShape<128, 256, 64>;
 
@@ -100,8 +101,8 @@ static void Run(const Options &options) {
 
         // kernel level
         using MatmulKernel = Gemm::Kernel::BatchedMatmul<BlockMmad, BlockEpilogue, BlockScheduler>;
-
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
+
         MatmulKernel::Arguments arguments{batchCount, options.problemShape, deviceA, deviceB, deviceC};
         MatmulAdapter matmulOp;
 
@@ -117,7 +118,6 @@ static void Run(const Options &options) {
 
         // kernel level
         using MatmulKernel = Gemm::Kernel::BatchedMatmul<BlockMmad, BlockEpilogue, BlockScheduler>;
-
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
         MatmulKernel::Arguments arguments{batchCount, options.problemShape, deviceA, deviceB, deviceC};
         MatmulAdapter matmulOp;

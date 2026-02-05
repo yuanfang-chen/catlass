@@ -63,7 +63,6 @@ static void Run(Options options) {
     size_t sizeX = lenX * sizeof(float);
     size_t sizeZ = lenZ * sizeof(float);
     size_t sizeY = lenY * sizeof(float);
-    size_t sizeWorkspace;
 
     using LayoutX = layout::VectorLayout;
     using LayoutA = layout::RowMajor;
@@ -95,13 +94,6 @@ static void Run(Options options) {
     uint8_t *deviceZ{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceZ), sizeZ, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceZ, sizeZ, hostY.data(), sizeZ, ACL_MEMCPY_HOST_TO_DEVICE));
-
-    uint8_t *deviceWorkspace{nullptr};
-
-    // Prepare FFTS address
-    uint64_t fftsAddr{0};
-    uint32_t fftsLen{0};
-    RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
 
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
@@ -145,11 +137,10 @@ static void Run(Options options) {
     // kernle levels
     using GemvKernel = Gemv::Kernel::KernelGemvAic<BlockGemv, BlockEpilogue>;
 
-    // TODO:  use adapter to activate the kernel
     using GemvAdapter = Gemv::Device::DeviceGemv<GemvKernel>;
     GemvKernel::Arguments arguments{options.problemShape, alpha, beta, sizeof(float), deviceX, deviceA, deviceZ};
     GemvAdapter gemv_op;
-    RunAdapter(gemv_op, arguments, stream, aicCoreNum, fftsAddr);
+    RunAdapter(gemv_op, arguments, stream, aicCoreNum);
 
     std::vector<float> hostRes(lenZ);
     ACL_CHECK(aclrtMemcpy(hostRes.data(), sizeZ, deviceZ, sizeZ, ACL_MEMCPY_DEVICE_TO_HOST));
@@ -171,10 +162,6 @@ static void Run(Options options) {
     ACL_CHECK(aclrtFree(deviceA));
     ACL_CHECK(aclrtFree(deviceX));
     ACL_CHECK(aclrtFree(deviceZ));
-
-    if (sizeWorkspace > 0) {
-        ACL_CHECK(aclrtFree(deviceWorkspace));
-    }
 
     ACL_CHECK(aclrtDestroyStream(stream));
     ACL_CHECK(aclrtResetDevice(options.deviceId));

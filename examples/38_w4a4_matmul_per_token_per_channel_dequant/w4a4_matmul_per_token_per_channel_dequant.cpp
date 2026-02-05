@@ -105,10 +105,6 @@ void Run(Options const &options)
     std::string expected_path = "../../examples/38_w4a4_matmul_per_token_per_channel_dequant/data/expected.dat";
     ReadFile(expected_path, hExpected.data(), goldenSize);
 
-    uint64_t fftsAddr{0};
-    uint32_t fftsLen{0};
-    rtGetC2cCtrlAddr(&fftsAddr, &fftsLen);
-
     uint8_t *deviceA, *deviceB, *deviceScale, *devicePerTokenScale;
     uint8_t *deviceD;
 
@@ -205,7 +201,7 @@ void Run(Options const &options)
     }
 
     matmulOp.Initialize(arguments, deviceWorkspace);
-    matmulOp(stream, aicoreNum, fftsAddr);
+    matmulOp(stream, aicoreNum);
     if (sizeWorkspace > 0) {
         ACL_CHECK(aclrtFree(deviceWorkspace));
     }

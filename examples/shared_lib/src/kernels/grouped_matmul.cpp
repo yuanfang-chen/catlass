@@ -23,7 +23,8 @@
 #include "catlass/status.hpp"
 
 #include "catlass_kernel.h"
-#include "common.hpp"
+#include "helper.hpp"
+
 namespace CatlassKernel {
 using namespace Catlass;
 template <class LayoutA,

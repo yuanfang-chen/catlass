@@ -28,8 +28,6 @@
 using op::bfloat16;
 using op::fp16_t;
 
-extern "C" int rtGetC2cCtrlAddr(uint64_t *, uint32_t *);
-
 // Macro function for unwinding acl errors.
 #define ACL_CHECK(status)                                                                                              \
     do {                                                                                                               \
@@ -39,19 +37,11 @@ extern "C" int rtGetC2cCtrlAddr(uint64_t *, uint32_t *);
         }                                                                                                              \
     } while (0)
 
-// Macro function for unwinding rt errors.
-#define RT_CHECK(status)                                                                                               \
-    do {                                                                                                               \
-        int32_t error = status;                                                                                      \
-        if (error != 0) {                                                                                  \
-            std::cerr << __FILE__ << ":" << __LINE__ << " rtError:" << error << std::endl;                             \
-        }                                                                                                              \
-    } while (0)
-
 /**
  * Function for read file.
  */
-inline bool ReadFile(const std::string &filePath, void *buffer, size_t bufferSize) {
+inline bool ReadFile(const std::string &filePath, void *buffer, size_t bufferSize)
+{
     if (buffer == nullptr) {
         printf("Read file %s failed. Buffer is nullptr.\n", filePath.c_str());
         return false;
@@ -80,29 +70,22 @@ inline bool ReadFile(const std::string &filePath, void *buffer, size_t bufferSiz
     return true;
 }
 
-template <class Adapter>
-inline void RunAdapter(
-    Adapter opAdapter,
-    typename Adapter::Arguments args,
-    aclrtStream stream,
-    uint32_t coreNum,
-    uint64_t fftsAddr = 0
-) {
-    size_t sizeWorkspace = opAdapter.GetWorkspaceSize(args);
-    uint8_t *deviceWorkspace = nullptr;
-    if (sizeWorkspace > 0) {
-        ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceWorkspace), sizeWorkspace, ACL_MEM_MALLOC_HUGE_FIRST));
+#define RunAdapter(ADAPTER, ARGS, STREAM, CORENUM)                                                                     \
+    size_t sizeWorkspace = ADAPTER.GetWorkspaceSize(ARGS);                                                             \
+    uint8_t *deviceWorkspace = nullptr;                                                                                \
+    if (sizeWorkspace > 0) {                                                                                           \
+        ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceWorkspace), sizeWorkspace, ACL_MEM_MALLOC_HUGE_FIRST)); \
+    }                                                                                                                  \
+    ADAPTER.Initialize(ARGS, deviceWorkspace);                                                                         \
+    ADAPTER(STREAM, CORENUM);                                                                                          \
+    ACL_CHECK(aclrtSynchronizeStream(STREAM));                                                                         \
+    if (sizeWorkspace > 0) {                                                                                           \
+        ACL_CHECK(aclrtFree(deviceWorkspace));                                                                         \
     }
-    opAdapter.Initialize(args, deviceWorkspace);
-    opAdapter(stream, coreNum, fftsAddr);
-    ACL_CHECK(aclrtSynchronizeStream(stream));
-    if (sizeWorkspace > 0) {
-        ACL_CHECK(aclrtFree(deviceWorkspace));
-    }
-}
 
 namespace Catlass {
-inline bool IsNeedPadding(layout::RowMajor layout, uint32_t align) {
+inline bool IsNeedPadding(layout::RowMajor layout, uint32_t align)
+{
     // If the stride is greater than 65536, padding is required to reduce the stride.
     if (layout.stride(0) < 65536) {
         return layout.stride(0) % align != 0;
@@ -111,7 +94,8 @@ inline bool IsNeedPadding(layout::RowMajor layout, uint32_t align) {
     }
 }
 
-inline bool IsNeedPadding(layout::ColumnMajor layout, uint32_t align) {
+inline bool IsNeedPadding(layout::ColumnMajor layout, uint32_t align)
+{
     // If the stride is greater than 65536, padding is required to reduce the stride.
     if (layout.stride(1) < 65536) {
         return layout.stride(1) % align != 0;
@@ -120,11 +104,13 @@ inline bool IsNeedPadding(layout::ColumnMajor layout, uint32_t align) {
     }
 }
 
-inline bool IsNeedPadding(layout::zN layout, uint32_t align) {
+inline bool IsNeedPadding(layout::zN layout, uint32_t align)
+{
     return false;
 }
 
-inline bool IsNeedPadding(layout::nZ layout, uint32_t align) {
+inline bool IsNeedPadding(layout::nZ layout, uint32_t align)
+{
     return false;
 }
 } // namespace Catlass
