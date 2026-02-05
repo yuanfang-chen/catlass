@@ -13,10 +13,10 @@ set(CATLASS_EXAMPLES_COMMON_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/common)
 add_custom_target(catlass_examples)
 
 # arch specific compile options
-if(CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910_93")
+if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
     set(CCE_AICORE_ARCH_BASE dav-c220)
     add_compile_definitions(
-        $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_910B_ENABLED>)
+        $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_A2_ENABLED>)
     add_compile_options(
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-stack-size=0x8000>"
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-function-stack-size=0x8000>"
@@ -46,7 +46,7 @@ if(DEFINED ENABLE_PRINT AND ENABLE_PRINT)
     add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-print>)
 endif()
 
-if(CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910_93")
+if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
     if(NOT DEFINED NPU_MODEL OR NPU_MODEL STREQUAL "")
         determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
         if(NPU_MODEL STREQUAL "")
@@ -134,7 +134,7 @@ foreach(EXAMPLE
     26_matmul_relu
     27_matmul_gelu
     28_matmul_silu
-    29_910b_fp8_e4m3_matmul
+    29_a2_fp8_e4m3_matmul
     30_w8a16_matmul
     31_small_matmul
     32_w4a8_matmul
@@ -147,13 +147,13 @@ foreach(EXAMPLE
     41_sparse_matmul_tla
     102_dynamic_optimized_matmul
 )
-if(NOT DEFINED CATLASS_BISHENG_ARCH OR NOT CATLASS_BISHENG_ARCH OR CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910_93")
+if(NOT DEFINED CATLASS_BISHENG_ARCH OR NOT CATLASS_BISHENG_ARCH OR CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
     add_subdirectory(${EXAMPLE})
 endif()
 endforeach()
 
 if(CATLASS_BISHENG_ARCH STREQUAL "950")
-    add_subdirectory(41_950_basic_matmul)
+    add_subdirectory(42_950_basic_matmul)
 endif()
 
 # advanded examples

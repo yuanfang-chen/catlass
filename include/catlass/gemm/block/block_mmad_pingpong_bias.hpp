@@ -34,7 +34,7 @@ template <
     class TileMmad_
 >
 struct BlockMmad <
-    Mmad910BPingpongBias<ENABLE_UNIT_FLAG_>,
+    MmadAtlasA2PingpongBias<ENABLE_UNIT_FLAG_>,
     L1TileShape_,
     L0TileShape_,
     AType_,
@@ -46,7 +46,7 @@ struct BlockMmad <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = Mmad910BPingpongBias<ENABLE_UNIT_FLAG_>;
+    using DispatchPolicy = MmadAtlasA2PingpongBias<ENABLE_UNIT_FLAG_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using L1TileShape = L1TileShape_;
     using L0TileShape = L0TileShape_;
@@ -307,7 +307,7 @@ public:
                         // If the current tile is the first tile on the k axis, the accumulator needs to be reset to 0
                         bool initC = ((kLoopIdx == 0) && (kPartIdx == 0));
 
-                        // Load bias to l0 biastable only when initC is true (kLoopIdx==0 && kPartIdx==0)
+                        // Load bias to l0 biasTable only when initC is true (kLoopIdx==0 && kPartIdx==0)
                         // Load L0_TILE_N length data in nPartIdx loop, starting from nPartIdx * L0_TILE_N
                         if (initC) {
                             if (nPartIdx == 0) {          

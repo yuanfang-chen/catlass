@@ -25,14 +25,14 @@ template <
     class UpdateType_,
     class InputType_>
 class BlockEpilogue<
-    Epilogue910BMLARescaleO,
+    EpilogueAtlasA2MLARescaleO,
     OutputType_,
     UpdateType_,
     InputType_>
 {
 public:
     // Type aliases
-    using DispatchPolicy = Epilogue910BMLARescaleO;
+    using DispatchPolicy = EpilogueAtlasA2MLARescaleO;
     using ArchTag = typename DispatchPolicy::ArchTag;
 
     using ElementOutput = typename OutputType_::Element;

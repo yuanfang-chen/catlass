@@ -27,10 +27,10 @@ struct MatrixCopyGmToUB
     static_assert(DEPENDENT_FALSE<ArchTag>, "Unsupported copy gm to UB, can not find the specialization.");
 };
 
-/// Partial specialization for 910B, RowMajor in and RowMajor out.
+/// Partial specialization for AtlasA2, RowMajor in and RowMajor out.
 /// Matrix A confirm
 template <class Element>
-struct MatrixCopyGmToUB<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMajor>>
+struct MatrixCopyGmToUB<Arch::AtlasA2, Gemm::GemmType<Element, layout::RowMajor>>
 {
     using LayoutDst = layout::RowMajor;
     using LayoutSrc = layout::RowMajor;
@@ -116,10 +116,10 @@ struct MatrixCopyGmToUB<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMaj
     }
 };
 
-/// Partial specialization for 910B, ColumnMajor in and ColumnMajor out.
+/// Partial specialization for AtlasA2, ColumnMajor in and ColumnMajor out.
 /// Matrix A confirm
 template <class Element>
-struct MatrixCopyGmToUB<Arch::Ascend910B, Gemm::GemmType<Element, layout::ColumnMajor>>
+struct MatrixCopyGmToUB<Arch::AtlasA2, Gemm::GemmType<Element, layout::ColumnMajor>>
 {
     using LayoutDst = layout::ColumnMajor;
     using LayoutSrc = layout::ColumnMajor;

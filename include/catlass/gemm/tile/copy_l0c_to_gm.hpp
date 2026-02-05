@@ -39,7 +39,7 @@ struct CopyL0CToGmQuantMode {
 // CopyL0CToGm fp32 to fp32
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     float, float,
     ScaleGranularity::NO_QUANT
 > {
@@ -49,7 +49,7 @@ struct CopyL0CToGmQuantMode<
 // CopyL0CToGm cast fp32 to fp16
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     float, half,
     ScaleGranularity::NO_QUANT
 > {
@@ -58,7 +58,7 @@ struct CopyL0CToGmQuantMode<
 
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     float, half,
     ScaleGranularity::PER_TENSOR
 > {
@@ -68,7 +68,7 @@ struct CopyL0CToGmQuantMode<
 // CopyL0CToGm cast fp32 to bf16
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     float, bfloat16_t,
     ScaleGranularity::NO_QUANT
 > {
@@ -77,7 +77,7 @@ struct CopyL0CToGmQuantMode<
 
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     float, bfloat16_t,
     ScaleGranularity::PER_TENSOR
 > {
@@ -87,7 +87,7 @@ struct CopyL0CToGmQuantMode<
 // CopyL0CToGm cast float to uint8/int8
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     float, uint8_t,
     ScaleGranularity::PER_TENSOR
 > {
@@ -96,7 +96,7 @@ struct CopyL0CToGmQuantMode<
 
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     float, uint8_t,
     ScaleGranularity::PER_CHANNEL
 > {
@@ -105,7 +105,7 @@ struct CopyL0CToGmQuantMode<
 
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     float, int8_t,
     ScaleGranularity::PER_TENSOR
 > {
@@ -114,7 +114,7 @@ struct CopyL0CToGmQuantMode<
 
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     float, int8_t,
     ScaleGranularity::PER_CHANNEL
 > {
@@ -124,7 +124,7 @@ struct CopyL0CToGmQuantMode<
 // CopyL0CToGm output int32
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     int32_t, int32_t,
     ScaleGranularity::NO_QUANT
 > {
@@ -134,7 +134,7 @@ struct CopyL0CToGmQuantMode<
 // CopyL0CToGm cast int32_t to fp16
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     int32_t, half,
     ScaleGranularity::PER_TENSOR
 > {
@@ -143,7 +143,7 @@ struct CopyL0CToGmQuantMode<
 
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     int32_t, half,
     ScaleGranularity::PER_CHANNEL
 > {
@@ -153,7 +153,7 @@ struct CopyL0CToGmQuantMode<
 // CopyL0CToGm cast int32 to uint8/int8
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     int32_t, uint8_t,
     ScaleGranularity::PER_TENSOR
 > {
@@ -162,7 +162,7 @@ struct CopyL0CToGmQuantMode<
 
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     int32_t, uint8_t,
     ScaleGranularity::PER_CHANNEL
 > {
@@ -171,7 +171,7 @@ struct CopyL0CToGmQuantMode<
 
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     int32_t, int8_t,
     ScaleGranularity::PER_TENSOR
 > {
@@ -180,7 +180,7 @@ struct CopyL0CToGmQuantMode<
 
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     int32_t, int8_t,
     ScaleGranularity::PER_CHANNEL
 > {
@@ -203,13 +203,13 @@ template <
     class ElementDst_,
     bool ReluEnable_
 >
-struct CopyL0CToGm<Catlass::Arch::Ascend910B,
+struct CopyL0CToGm<Catlass::Arch::AtlasA2,
                    ElementAccumulator_,
                    Gemm::GemmType<ElementDst_, layout::RowMajor>,
                    ScaleGranularity::NO_QUANT,
                    ReluEnable_>
 {
-    using ArchTag = Catlass::Arch::Ascend910B;
+    using ArchTag = Catlass::Arch::AtlasA2;
     using ElementDst = ElementDst_;
     using ElementSrc = ElementAccumulator_;
     using LayoutSrc = Catlass::layout::zN;
@@ -254,13 +254,13 @@ template <
     class ElementDst_,
     bool ReluEnable_
 >
-struct CopyL0CToGm<Catlass::Arch::Ascend910B,
+struct CopyL0CToGm<Catlass::Arch::AtlasA2,
                    ElementAccumulator_,
                    Gemm::GemmType<ElementDst_, layout::RowMajor>,
                    ScaleGranularity::PER_TENSOR,
                    ReluEnable_>
 {
-    using ArchTag = Catlass::Arch::Ascend910B;
+    using ArchTag = Catlass::Arch::AtlasA2;
     using ElementDst = ElementDst_;
     using ElementSrc = ElementAccumulator_;
     using LayoutSrc = Catlass::layout::zN;
@@ -317,13 +317,13 @@ template <
     class ElementDst_,
     bool ReluEnable_
 >
-struct CopyL0CToGm<Catlass::Arch::Ascend910B,
+struct CopyL0CToGm<Catlass::Arch::AtlasA2,
                    ElementAccumulator_,
                    Gemm::GemmType<ElementDst_, layout::RowMajor>,
                    ScaleGranularity::PER_CHANNEL,
                    ReluEnable_>
 {
-    using ArchTag = Catlass::Arch::Ascend910B;
+    using ArchTag = Catlass::Arch::AtlasA2;
     using ElementDst = ElementDst_;
     using ElementSrc = ElementAccumulator_;
     using LayoutSrc = Catlass::layout::zN;
@@ -370,13 +370,13 @@ template <
     class ElementDst_,
     bool ReluEnable_
 >
-struct CopyL0CToGm<Catlass::Arch::Ascend910B,
+struct CopyL0CToGm<Catlass::Arch::AtlasA2,
                    ElementAccumulator_,
                    Gemm::GemmType<ElementDst_, layout::zN>,
                    ScaleGranularity::NO_QUANT,
                    ReluEnable_>
 {
-    using ArchTag = Catlass::Arch::Ascend910B;
+    using ArchTag = Catlass::Arch::AtlasA2;
     using ElementDst = ElementDst_;
     using ElementSrc = ElementAccumulator_;
     using LayoutSrc = Catlass::layout::zN;
@@ -425,13 +425,13 @@ template <
     class ElementDst_,
     bool ReluEnable_
 >
-struct CopyL0CToGm<Catlass::Arch::Ascend910B,
+struct CopyL0CToGm<Catlass::Arch::AtlasA2,
                    ElementAccumulator_,
                    Gemm::GemmType<ElementDst_, layout::NDC1HWC0>,
                    ScaleGranularity::NO_QUANT,
                    ReluEnable_>
 {
-    using ArchTag = Catlass::Arch::Ascend910B;
+    using ArchTag = Catlass::Arch::AtlasA2;
     using ElementDst = ElementDst_;
     using ElementSrc = ElementAccumulator_;
     using LayoutSrc = Catlass::layout::zN;
@@ -496,14 +496,14 @@ template <
     class CoordDst_,
     bool ReluEnable_
 >
-struct CopyL0CToGmTla<Catlass::Arch::Ascend910B,
+struct CopyL0CToGmTla<Catlass::Arch::AtlasA2,
                    TensorSrc_,
                    tla::Tensor<AscendC::GlobalTensor<ElementDst_>, LayoutDst_, CoordDst_, AscendC::TPosition::GM>,
                    ScaleGranularity::NO_QUANT,
                    ReluEnable_,
                    std::enable_if_t<tla::detail::isRowMajor<LayoutDst_>::value>>
 {
-    using ArchTag = Catlass::Arch::Ascend910B;
+    using ArchTag = Catlass::Arch::AtlasA2;
     using ElementDst = ElementDst_;
     using ElementSrc = typename TensorSrc_::Element;
     static constexpr auto quantPre = CopyL0CToGmQuantMode<ArchTag, ElementSrc, ElementDst,
@@ -550,14 +550,14 @@ template <
     class CoordDst_,
     bool ReluEnable_
 >
-struct CopyL0CToGmTla<Catlass::Arch::Ascend910B,
+struct CopyL0CToGmTla<Catlass::Arch::AtlasA2,
                    TensorSrc_,
                    tla::Tensor<AscendC::GlobalTensor<ElementDst_>, LayoutDst_, CoordDst_, AscendC::TPosition::GM>,
                    ScaleGranularity::NO_QUANT,
                    ReluEnable_,
                    std::enable_if_t<tla::detail::iszN<ElementDst_, LayoutDst_>::value>>
 {
-    using ArchTag = Catlass::Arch::Ascend910B;
+    using ArchTag = Catlass::Arch::AtlasA2;
     using ElementDst = ElementDst_;
     using ElementSrc = typename TensorSrc_::Element;
     static constexpr auto quantPre = CopyL0CToGmQuantMode<ArchTag, ElementSrc, ElementDst,
@@ -616,13 +616,13 @@ template <
     class LayoutDst_,
     class CoordDst_
 >
-struct CopyL0CToGmSparseTla<Catlass::Arch::Ascend910B,
+struct CopyL0CToGmSparseTla<Catlass::Arch::AtlasA2,
                    TensorSrc_,
                    tla::Tensor<AscendC::GlobalTensor<ElementDst_>, LayoutDst_, CoordDst_, AscendC::TPosition::GM>,
                    ScaleGranularity::NO_QUANT,
                    std::enable_if_t<tla::detail::isRowMajor<LayoutDst_>::value>>
 {
-    using ArchTag = Catlass::Arch::Ascend910B;
+    using ArchTag = Catlass::Arch::AtlasA2;
     using ElementDst = ElementDst_;
     using ElementSrc = typename TensorSrc_::Element;
     static constexpr auto quantPre = CopyL0CToGmQuantMode<ArchTag, ElementSrc, ElementDst,

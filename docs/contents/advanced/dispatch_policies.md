@@ -2,12 +2,12 @@
 
 DispatchPolicy是BlockMmad的一个重要模板参数，各个DispatchPolicy定义在include/catlass/gemm/dispatch_policy中。本文档对下列四个DispatchPolicy的功能、参数以及使用的example进行简单介绍。
 
-- Mmad910BPingpong
-- Mmad910BPreload
-- Mmad910BPreloadAsync
-- Mmad910BPreloadAsyncWithCallBack
+- MmadAtlasA2Pingpong
+- MmadAtlasA2Preload
+- MmadAtlasA2PreloadAsync
+- MmadAtlasA2PreloadAsyncWithCallBack
 
-## Mmad910BPingpong
+## MmadAtlasA2Pingpong
 
 功能：在A2架构上，在L1和L0A/B设置Pingpong Buffer的缓冲区机制。
 
@@ -19,7 +19,7 @@ DispatchPolicy是BlockMmad的一个重要模板参数，各个DispatchPolicy定�
 示例代码：
 
 ```c++
-struct Mmad910BPingpong {
+struct MmadAtlasA2Pingpong {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UINT_FLAG = true;
 }
@@ -27,7 +27,7 @@ struct Mmad910BPingpong {
 
 当前使用该DispatchPolicy的examples有`00_basic_matmul`、`01_batched_matmul`、`03_matmul_add`、`04_padding_matmul`、`09_split_matmul`。
 
-## Mmad910BPreload
+## MmadAtlasA2Preload
 
 功能：在A2架构上采用L1和L0A/B Buffer的pingpong机制，同时支持shufflek策略与block间的预加载。
 
@@ -40,7 +40,7 @@ struct Mmad910BPingpong {
 示例代码：
 
 ```c++
-struct Mmad910BPreload {
+struct MmadAtlasA2Preload {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UINT_FLAG = true;
     static constexpr bool ENABLE_SHUFFLE_K = true;
@@ -49,7 +49,7 @@ struct Mmad910BPreload {
 
 当前使用该DispatchPolicy的examples有`06_optimized_matmul`。
 
-## Mmad910BPreloadAsync
+## MmadAtlasA2PreloadAsync
 
 功能：在A2架构上采用L1 Buffer和L0A/L0B/L0C Buffer上的nBuffer，同时支持shufflek策略、block间的预加载以及group间的预加载。
 
@@ -66,7 +66,7 @@ struct Mmad910BPreload {
 示例代码：
 
 ```c++
-struct Mmad910BPreloadAsync {
+struct MmadAtlasA2PreloadAsync {
     static constexpr uint32_t PRELOAD_STAGES = 1;
     static constexpr uint32_t L1_STAGES = 2;
     static constexpr uint32_t L0A_STAGES = 2;
@@ -79,7 +79,7 @@ struct Mmad910BPreloadAsync {
 
 当前使用该DispatchPolicy的examples有`02_grouped_matmul_slice_m`、`05_grouped_matmul_slice_k`、`11_grouped_matmul_slice_k_per_token_dequant`。
 
-## Mmad910BPreloadAsyncWithCallback
+## MmadAtlasA2PreloadAsyncWithCallback
 
 功能：在A2架构上采用L1 Buffer和L0A/L0B/L0C Buffer上的nBuffer，同时支持ShuffleK策略、Block间的预加载以及group间的预加载。同时支持用户将aic和aiv之间的同步命令以callback的形式传入Block层，由Block层决定调用的时机。
 
@@ -96,7 +96,7 @@ struct Mmad910BPreloadAsync {
 示例代码：
 
 ```c++
-struct Mmad910BPreloadAsyncWithCallback {
+struct MmadAtlasA2PreloadAsyncWithCallback {
     static constexpr uint32_t PRELOAD_STAGES = 1;
     static constexpr uint32_t L1_STAGES = 2;
     static constexpr uint32_t L0A_STAGES = 2;

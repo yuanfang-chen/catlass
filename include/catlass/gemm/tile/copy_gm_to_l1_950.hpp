@@ -285,9 +285,7 @@ struct TileCopyFAQTla<
         const uint32_t srcNdMatrixStride = tla::get<0>(srcTensor.stride());
         const uint32_t dstNzNStride = tla::get<0>(srcTensor.shape());
         const uint32_t dstNzMatrixStride = ELE_NUM_PER_C0;
-        const uint32_t dstNzC0Stride =  tla::get<0, 0>(dstTensor.shape()) * tla::get<0, 1>(dstTensor.shape());
-        const uint32_t dstInnerStrideRow = tla::get<0, 0>(dstTensor.stride());
-        const uint32_t dstOuterStrideCol = tla::get<1, 1>(dstTensor.stride());    
+        const uint32_t dstNzC0Stride =  tla::get<0, 0>(dstTensor.shape()) * tla::get<0, 1>(dstTensor.shape()); 
 
         AscendC::Nd2NzParams intriParams;
 
