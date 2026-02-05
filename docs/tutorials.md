@@ -246,7 +246,7 @@ int main(int argc, const char **argv)
 <summary><strong><code>CMakeLists.txt</code> 配置</strong></summary>
 
 ```cmake
-set_source_files_properties(basic_matmul.cpp PROPERTIES LANGUAGE ASCEND)
+set_source_files_properties(basic_matmul.cpp PROPERTIES LANGUAGE ASC)
 catlass_example_add_executable(
     basic_matmul # 可执行程序名称
     cube
@@ -373,7 +373,7 @@ if (sizeWorkspace > 0) {
     );
 }
 matmulOp.Initialize(arguments, deviceWorkspace);
-matmulOp(stream, aicCoreNum, fftsAddr);
+matmulOp(stream, aicCoreNum);
 ```
 
 </details>
@@ -445,10 +445,7 @@ void Run(const Options &options)
     ACL_CHECK(aclrtSetDevice(options.deviceId));
     ACL_CHECK(aclrtCreateStream(&stream));
 
-    // Prepare FFTS address
-    uint64_t fftsAddr{0};
-    uint32_t fftsLen{0};
-    RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
+
 
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
@@ -528,7 +525,7 @@ void Run(const Options &options)
         );
     }
     matmulOp.Initialize(arguments, deviceWorkspace);
-    matmulOp(stream, aicCoreNum, fftsAddr);
+    matmulOp(stream, aicCoreNum);
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
     std::vector<fp16_t> hostC(lenC);
@@ -579,7 +576,7 @@ int main(int argc, const char **argv)
 <summary><strong><code>CMakeLists.txt</code> 配置</strong></summary>
 
 ```cmake
-set_source_files_properties(splitk_matmul.cpp PROPERTIES LANGUAGE ASCEND)
+set_source_files_properties(splitk_matmul.cpp PROPERTIES LANGUAGE ASC)
 catlass_example_add_executable(
     splitk_matmul # 可执行程序名称
     mix
@@ -917,7 +914,7 @@ int main(int argc, const char **argv)
 <summary><strong><code>CMakeLists.txt</code> 配置</strong></summary>
 
 ```cmake
-set_source_files_properties(grouped_matmul.cpp PROPERTIES LANGUAGE ASCEND)
+set_source_files_properties(grouped_matmul.cpp PROPERTIES LANGUAGE ASC)
 catlass_example_add_executable(
     grouped_matmul # 可执行程序名称
     cube

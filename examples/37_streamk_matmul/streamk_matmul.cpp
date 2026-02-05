@@ -80,10 +80,7 @@ static void Run(const Options &options)
     uint8_t *deviceC{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceC), sizeC, ACL_MEM_MALLOC_HUGE_FIRST));
 
-    // Prepare FFTS address
-    uint64_t fftsAddr{0};
-    uint32_t fftsLen{0};
-    RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
+
 
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
@@ -118,7 +115,7 @@ static void Run(const Options &options)
 
     // run kernel
     MatmulAdapter matmulOp;
-    RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
+    RunAdapter(matmulOp, arguments, stream, aicCoreNum);
 
     // Get output and golden compare
     std::vector<fp16_t> hostC(lenC);

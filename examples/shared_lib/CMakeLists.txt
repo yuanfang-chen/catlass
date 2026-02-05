@@ -10,17 +10,18 @@
 
 # if aicore-arch is different, maybe crash, to find the solution
 add_compile_definitions(TILING_KEY_VAR)
-add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:--cce-aicore-arch=${CCE_AICORE_ARCH_BASE}>)
+add_compile_options($<$<COMPILE_LANGUAGE:ASC>:--npu-arch=${NPU_ARCH}>)
 file(GLOB CATLASS_SHARED_LIB_SRC ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/*.cpp)
-set_source_files_properties(${CATLASS_SHARED_LIB_SRC} PROPERTIES LANGUAGE ASCEND)
+set_source_files_properties(${CATLASS_SHARED_LIB_SRC} PROPERTIES LANGUAGE ASC)
 
 add_library(catlass_kernel SHARED ${CATLASS_SHARED_LIB_SRC})
 add_library(catlass_kernel_static STATIC ${CATLASS_SHARED_LIB_SRC})
 set_target_properties(catlass_kernel PROPERTIES POSITION_INDEPENDENT_CODE ON)
 set_target_properties(catlass_kernel_static PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/common
+include_directories(
+    ${CATLASS_EXAMPLES_COMMON_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 add_custom_target(shared_lib)

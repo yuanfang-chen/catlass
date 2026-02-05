@@ -12,7 +12,6 @@
 #include "catlass/arch/cross_core_sync.hpp"
 #include "catlass/arch/resource.hpp"
 #include "catlass/catlass.hpp"
-#include "catlass/debug.hpp"
 #include "catlass/epilogue/block/block_epilogue.hpp"
 #include "catlass/epilogue/dispatch_policy.hpp"
 #include "catlass/gemm/block/block_mmad.hpp"
@@ -659,7 +658,6 @@ class FAInferKernel {
 };
 
 CATLASS_GLOBAL void FAInferFp16(
-    uint64_t fftsAddr,
     GM_ADDR q,
     GM_ADDR k,
     GM_ADDR v,
@@ -674,8 +672,6 @@ CATLASS_GLOBAL void FAInferFp16(
     GM_ADDR oUpdate,
     GM_ADDR tiling
 ) {
-    AscendC::SetSyncBaseAddr(fftsAddr);
-
     using ArchTag = Arch::AtlasA2;
     using ElementQ = half;
     using LayoutQ = layout::RowMajor;
@@ -749,7 +745,6 @@ CATLASS_GLOBAL void FAInferFp16(
 }
 
 CATLASS_GLOBAL void FAInferBf16(
-    uint64_t fftsAddr,
     GM_ADDR q,
     GM_ADDR k,
     GM_ADDR v,
@@ -764,8 +759,6 @@ CATLASS_GLOBAL void FAInferBf16(
     GM_ADDR oUpdate,
     GM_ADDR tiling
 ) {
-    AscendC::SetSyncBaseAddr(fftsAddr);
-
     using ArchTag = Arch::AtlasA2;
     using ElementQ = bfloat16_t;
     using LayoutQ = layout::RowMajor;

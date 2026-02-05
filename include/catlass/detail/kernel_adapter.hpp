@@ -7,50 +7,23 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
- 
+
 #ifndef CATLASS_DETAIL_KERNEL_ADAPTER_HPP
 #define CATLASS_DETAIL_KERNEL_ADAPTER_HPP
 
 #include "catlass/catlass.hpp"
+#ifndef CATLASS_KERNEL_TYPE
+#define CATLASS_KERNEL_TYPE KERNEL_TYPE_MIX_AIC_1_2
+#endif
 
-#if defined(ENABLE_ASCENDC_DUMP)
-#include "catlass/debug.hpp"
-namespace Catlass {
-/// Generic Catlass kernel template
-template <class Operator>
-CATLASS_GLOBAL void KernelAdapter(typename Operator::Params params, GM_ADDR ptrDump)
-{
-    Operator op;
-    AscendC::InitDump(false, ptrDump, ALL_DUMPSIZE);
-    op(params);
-}
-
-template <class Operator>
-CATLASS_GLOBAL void KernelAdapter(typename Operator::Params params, uint64_t fftsAddr, GM_ADDR ptrDump)
-{
-    AscendC::SetSyncBaseAddr(fftsAddr);
-    Operator op;
-    AscendC::InitDump(false, ptrDump, ALL_DUMPSIZE);
-    op(params);
-}
-} // namespace Catlass
-#else
 namespace Catlass {
 /// Generic Catlass kernel template
 template <class Operator>
 CATLASS_GLOBAL void KernelAdapter(typename Operator::Params params)
 {
-    Operator op;
-    op(params);
-}
-
-template <class Operator>
-CATLASS_GLOBAL void KernelAdapter(typename Operator::Params params, uint64_t fftsAddr)
-{
-    AscendC::SetSyncBaseAddr(fftsAddr);
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE);
     Operator op;
     op(params);
 }
 } // namespace Catlass
-#endif
 #endif

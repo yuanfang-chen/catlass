@@ -23,7 +23,7 @@
 #include "catlass/conv/device/device_conv.hpp"
 
 #include "catlass_kernel.h"
-#include "common.hpp"
+#include "helper.hpp"
 
 namespace CatlassKernel {
 using namespace Catlass;

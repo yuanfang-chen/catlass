@@ -75,6 +75,8 @@ if [[ ! -v ASCEND_HOME_PATH ]]; then
     exit 1
 fi
 
+export CMAKE_PREFIX_PATH=${ASCEND_HOME_PATH}/compiler/tikcpp/ascendc_kernel_cmake:$CMAKE_PREFIX_PATH
+
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --clean)
@@ -95,9 +97,6 @@ while [[ $# -gt 0 ]]; do
             ;;
         --enable_profiling)
             CMAKE_OPTIONS+=("-DASCEND_ENABLE_MSPROF=True")
-            ;;
-        --enable_ascendc_dump)
-            CMAKE_OPTIONS+=("-DENABLE_ASCENDC_DUMP=True")
             ;;
         --enable_print)
             CMAKE_OPTIONS+=("-DENABLE_PRINT=True")

@@ -14,31 +14,27 @@ add_custom_target(catlass_examples)
 
 # arch specific compile options
 if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
-    set(CCE_AICORE_ARCH_BASE dav-c220)
+    set(NPU_ARCH dav-2201)
     add_compile_options(
-        "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-stack-size=0x8000>"
-        "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-function-stack-size=0x8000>"
-        "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-record-overflow=true>"
-        "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-dcci-insert-for-scalar=false>"
+        "SHELL:$<$<COMPILE_LANGUAGE:ASC>:-mllvm -cce-aicore-stack-size=0x8000>"
+        "SHELL:$<$<COMPILE_LANGUAGE:ASC>:-mllvm -cce-aicore-function-stack-size=0x8000>"
+        "SHELL:$<$<COMPILE_LANGUAGE:ASC>:-mllvm -cce-aicore-record-overflow=true>"
+        "SHELL:$<$<COMPILE_LANGUAGE:ASC>:-mllvm -cce-aicore-dcci-insert-for-scalar=false>"
     )
 endif()
 
 # common compile options
 add_compile_options(
-    $<$<COMPILE_LANGUAGE:ASCEND>:-Wno-macro-redefined>
-    $<$<COMPILE_LANGUAGE:ASCEND>:-Wno-ignored-attributes>
-    "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-addr-transform>"
-    # these options may be removed after CANN 8.5.0
-    $<$<COMPILE_LANGUAGE:ASCEND>:-Wno-unused-value>
+    $<$<COMPILE_LANGUAGE:ASC>:-Wno-macro-redefined>
+    $<$<COMPILE_LANGUAGE:ASC>:-Wno-ignored-attributes>
+    "SHELL:$<$<COMPILE_LANGUAGE:ASC>:-mllvm -cce-aicore-addr-transform>"
 )
-
-# these options may be removed after CANN 8.5.0
-add_link_options($<$<COMPILE_LANGUAGE:ASCEND>:-Wno-unused-command-line-argument>)
 
 # compile options for debug features
 if(DEFINED ENABLE_PRINT AND ENABLE_PRINT)
-    add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-print>)
+    add_compile_options($<$<COMPILE_LANGUAGE:ASC>:--cce-enable-print>)
 endif()
+
 if(NOT DEFINED NPU_MODEL OR NPU_MODEL STREQUAL "")
     determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
     if(NPU_MODEL STREQUAL "")
@@ -54,22 +50,32 @@ if(DEFINED ENABLE_SIMULATOR AND ENABLE_SIMULATOR)
     message("export LD_PRELOAD=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libruntime_camodel.so:${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libnpu_drv_camodel.so")
 endif()
 
+add_compile_options($<$<COMPILE_LANGUAGE:ASC>:--npu-arch=${NPU_ARCH}>)
+if(DEFINED ENABLE_MSSANITIZER AND ENABLE_MSSANITIZER)
+    target_compile_options(${NAME} PRIVATE "SHELL:$<$<COMPILE_LANGUAGE:ASC>:-g --cce-enable-sanitizer>")
+    target_link_options(${NAME} PRIVATE "SHELL:$<$<COMPILE_LANGUAGE:ASC>:--cce-enable-sanitizer --npu-arch=${NPU_ARCH}>")
+endif()
+
 macro(catlass_example_add_executable NAME OPTYPE)
     set(EXAMPLE_DESTINATION bin)
 
     add_executable(${NAME} ${ARGN})
-    if(${OPTYPE} STREQUAL "cube" OR ${OPTYPE} STREQUAL "vec")
-        set(CCE_AICORE_ARCH "${CCE_AICORE_ARCH_BASE}-${OPTYPE}")
-    elseif(${OPTYPE} STREQUAL "mix")
-        set(CCE_AICORE_ARCH "${CCE_AICORE_ARCH_BASE}")
+    if(${OPTYPE} STREQUAL "cube")
+        target_compile_definitions(${NAME} PRIVATE CATLASS_KERNEL_TYPE=1)
+    elseif(${OPTYPE} STREQUAL "vec")
+        target_compile_definitions(${NAME} PRIVATE CATLASS_KERNEL_TYPE=0)
+    elseif(${OPTYPE} STREQUAL "mix" OR ${OPTYPE} STREQUAL "mix12")
+        target_compile_definitions(${NAME} PRIVATE CATLASS_KERNEL_TYPE=5)
+    elseif(${OPTYPE} STREQUAL "mix10")
+        target_compile_definitions(${NAME} PRIVATE CATLASS_KERNEL_TYPE=3)
+    elseif(${OPTYPE} STREQUAL "mix11")
+        target_compile_definitions(${NAME} PRIVATE CATLASS_KERNEL_TYPE=4)
+    elseif(${OPTYPE} STREQUAL "mix01")
+        target_compile_definitions(${NAME} PRIVATE CATLASS_KERNEL_TYPE=2)
     else()
         message("Unsupported op type: ${OPTYPE}")
     endif()
-    target_compile_options(${NAME} PRIVATE $<$<COMPILE_LANGUAGE:ASCEND>:--cce-aicore-arch=${CCE_AICORE_ARCH}>)
-    if(DEFINED ENABLE_MSSANITIZER AND ENABLE_MSSANITIZER)
-        target_compile_options(${NAME} PRIVATE "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-g --cce-enable-sanitizer>")
-        target_link_options(${NAME} PRIVATE "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-sanitizer --cce-aicore-arch=${CCE_AICORE_ARCH}>")
-    endif()
+
     target_compile_definitions(${NAME} PRIVATE CATLASS_EXAMPLE_NAME=${NAME})
     target_include_directories(${NAME} PRIVATE ${ASCEND_HOME_PATH}/include/aclnn)
     add_dependencies(catlass_examples ${NAME})
@@ -82,14 +88,7 @@ include_directories(
     ${CATLASS_INCLUDE_DIR}
 )
 link_directories(${ASCEND_HOME_PATH}/lib64)
-link_libraries(dl tiling_api platform c_sec nnopbase ascendcl)
-
-if(DEFINED ENABLE_ASCENDC_DUMP AND ENABLE_ASCENDC_DUMP)
-    add_compile_definitions(ENABLE_ASCENDC_DUMP)
-    add_compile_definitions(ASCENDC_DUMP=1)
-    add_compile_definitions(ASCENDC_DEBUG)
-    link_libraries(ascend_dump)
-endif()
+link_libraries(dl tiling_api platform ascendcl runtime ascendc_runtime ascend_dump nnopbase c_sec)
 
 link_directories(${ASCEND_HOME_PATH}/${CMAKE_SYSTEM_PROCESSOR}-linux/devlib)
 link_libraries(ascend_hal)
@@ -140,6 +139,7 @@ foreach(EXAMPLE
 )
     add_subdirectory(${EXAMPLE})
 endforeach()
+
 # advanded examples
 add_subdirectory(shared_lib)
 add_subdirectory(python_extension)
