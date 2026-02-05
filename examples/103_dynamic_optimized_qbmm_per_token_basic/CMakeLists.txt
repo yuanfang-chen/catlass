@@ -56,7 +56,7 @@ if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
     link_libraries(dynamic_optimized_kernel runtime)
     add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-O3>)
 
-    add_executable(103_dynamic_optimized_qbmm_per_token_basic dynamic_optimized_matmul.cpp)
+    add_executable(103_dynamic_optimized_qbmm_per_token_basic dynamic_optimized_qbmm_per_token_basic.cpp)
     add_dependencies(catlass_examples 103_dynamic_optimized_qbmm_per_token_basic)
     add_dependencies(103_dynamic_optimized_qbmm_per_token_basic dynamic_optimized_kernel)
     add_dependencies(dynamic_optimized_kernel auto_gen_code)
