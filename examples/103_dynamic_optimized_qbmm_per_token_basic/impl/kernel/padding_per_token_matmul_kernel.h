@@ -120,7 +120,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     using BlockScheduler = typename Catlass::Gemm::Block::DynamicGemmIdentityBlockSwizzle;
     // kernel level
-    using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingCommonMatmul<
+    using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingPerTokenMatmul<
         PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingC>;
     typename MatmulKernel::Params params{problemShape, l1TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC, 
         gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection};
