@@ -143,6 +143,7 @@ foreach(EXAMPLE
     511_w4a8_matmul_msd
     512_w4a8_grouped_matmul_msd_per_channel
     513_w4a8_matmul_msd_per_channel
+    514_quant_grouped_matmul_slice_m_reducesum_splice
 )
     add_subdirectory(${EXAMPLE})
 endforeach()
