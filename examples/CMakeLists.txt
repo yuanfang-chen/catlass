@@ -16,7 +16,7 @@ add_custom_target(catlass_examples)
 if(CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910_93")
     set(CCE_AICORE_ARCH_BASE dav-c220)
     add_compile_definitions(
-        $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_910B_ENABLED>) # 暂时手动设置ARCH编译宏，待编译器支持后删除，使用编译器内置宏
+        $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_910B_ENABLED>)
     add_compile_options(
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-stack-size=0x8000>"
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-function-stack-size=0x8000>"

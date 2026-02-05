@@ -24,6 +24,7 @@ struct Ascend910B {
     static constexpr uint32_t L0B_SIZE = 64 * 1024;
     static constexpr uint32_t L0C_SIZE = 128 * 1024;
 };
+
 //Ascend950
 struct Ascend950 {
     static constexpr uint32_t BIAS_SIZE = 4 * 1024;
