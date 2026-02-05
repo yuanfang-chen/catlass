@@ -15,6 +15,7 @@
 #include "catlass/catlass.hpp"
 #include "catlass/detail/tag_to_layout.hpp"
 #include "tla/tensor.hpp"
+#include "catlass/gemm/tile/tile_copy_tla.hpp"
 #if defined(CATLASS_ARCH_910B_ENABLED)
 #include "catlass/gemm/tile/copy_gm_to_l1_910b.hpp"
 #include "catlass/gemm/tile/copy_l1_to_fp_910b.hpp"
@@ -361,9 +362,11 @@ template <
     class ElementC_,
     class LayoutTagC_,
     class ElementBias = void,
-    bool ReluEnable_ = false,
-    ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT,
-    class L0CCopyMode = CopyToGM
+    bool ReluEnable_ = false
+#if defined(CATLASS_ARCH_950_ENABLED)
+    ,ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT
+    ,class L0CCopyMode = CopyToGM
+#endif
 >
 struct PackedTileCopyTla {
     using ElementA = ElementA_;
@@ -439,11 +442,12 @@ struct PackedTileCopyTla {
         Gemm::Tile::TileCopyTla<ArchTag, TensorL1Bias, TensorL0Bias>,
         EmptyClass>;
 
-    template <class TensorC>
 #if defined(CATLASS_ARCH_950_ENABLED)
+    template <class TensorC>
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
 #endif
 #if defined(CATLASS_ARCH_910B_ENABLED)
+    template <class TensorC>
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
 #endif
 };
