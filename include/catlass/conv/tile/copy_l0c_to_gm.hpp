@@ -39,7 +39,7 @@ struct CopyL0CToGmQuantMode {
 // CopyL0CToGm cast fp32 to fp16
 template <>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::Ascend910B,
+    Catlass::Arch::AtlasA2,
     float, half,
     ScaleGranularity::NO_QUANT
 > {
@@ -62,13 +62,13 @@ template <
     class ElementDst_,
     bool ReluEnable_
 >
-struct CopyL0CToGm<Catlass::Arch::Ascend910B,
+struct CopyL0CToGm<Catlass::Arch::AtlasA2,
                    ElementAccumulator_,
                    Gemm::GemmType<ElementDst_, layout::NC1HWC0>,
                    ScaleGranularity::NO_QUANT,
                    ReluEnable_>
 {
-    using ArchTag = Catlass::Arch::Ascend910B;
+    using ArchTag = Catlass::Arch::AtlasA2;
     using ElementDst = ElementDst_;
     using ElementSrc = ElementAccumulator_;
     using LayoutSrc = Catlass::layout::zN;

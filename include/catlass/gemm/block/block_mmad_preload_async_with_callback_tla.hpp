@@ -287,7 +287,7 @@ public:
         uint32_t kL1Loop = CeilDiv<L1_TILE_K>(kBlockActual);
 
         uint32_t mL1Actual = mBlockActual;
-        if constexpr (std::is_same_v<ArchTag, Arch::Ascend910B>) {
+        if constexpr (std::is_same_v<ArchTag, Arch::AtlasA2>) {
             // Avoid using the gemv mode in mmad
             if (mL1Actual == 1) {
                 mL1Actual = 16;

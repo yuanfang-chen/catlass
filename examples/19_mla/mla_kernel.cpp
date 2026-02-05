@@ -603,7 +603,7 @@ CATLASS_GLOBAL void MLAFp16(
     // Set FFTS address
     AscendC::SetSyncBaseAddr(fftsAddr);
 
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     using ElementQ = half;
     using LayoutQ = layout::RowMajor;
     using ElementK = half;
@@ -628,7 +628,7 @@ CATLASS_GLOBAL void MLAFp16(
     using L0TileShape = L1TileShape;
 
     // GEMM Block模块，实现Flash MLA的Q * K^T
-    using DispatchPolicyQK = Gemm::Mmad910BMLAQK;
+    using DispatchPolicyQK = Gemm::MmadAtlasA2MLAQK;
     using QType = Gemm::GemmType<ElementQ, LayoutQ>;
     using KType = Gemm::GemmType<ElementK, LayoutK>;
     using SType = Gemm::GemmType<ElementS, LayoutS>;
@@ -638,10 +638,10 @@ CATLASS_GLOBAL void MLAFp16(
     using PType = Gemm::GemmType<ElementP, LayoutP>;
     using MaskType = Gemm::GemmType<ElementMask, LayoutMask>;
     using EpilogueMLASoftmax =
-        Epilogue::Block::BlockEpilogue<Epilogue::Epilogue910BMLASoftmax, PType, SType, MaskType>;
+        Epilogue::Block::BlockEpilogue<Epilogue::EpilogueAtlasA2MLASoftmax, PType, SType, MaskType>;
 
     // GEMM Block模块，实现Flash MLA的P * V
-    using DispatchPolicyPV = Gemm::Mmad910BMLAPV;
+    using DispatchPolicyPV = Gemm::MmadAtlasA2MLAPV;
     using VType = Gemm::GemmType<ElementV, LayoutV>;
     using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
     using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>;
@@ -650,14 +650,14 @@ CATLASS_GLOBAL void MLAFp16(
     using OType = Gemm::GemmType<ElementO, LayoutO>;
     using OUpdateType = Gemm::GemmType<ElementUpdate, LayoutUpdate>;
     using EpilogueMLARescaleO =
-        Epilogue::Block::BlockEpilogue<Epilogue::Epilogue910BMLARescaleO, OType, OUpdateType, OTmpType>;
+        Epilogue::Block::BlockEpilogue<Epilogue::EpilogueAtlasA2MLARescaleO, OType, OUpdateType, OTmpType>;
 
     // Epilogue Block模块，实现Flash MLA中flash decoding
     using OType = Gemm::GemmType<ElementO, LayoutO>;
     using lType = Gemm::GemmType<ElementUpdate, LayoutUpdate>;
     constexpr uint32_t ComputeEleNum = 6144;
     using EpilogueMLAFDRescaleO =
-        Epilogue::Block::BlockEpilogue<Epilogue::Epilogue910BMLAFDRescaleO<ComputeEleNum>, OType, lType>;
+        Epilogue::Block::BlockEpilogue<Epilogue::EpilogueAtlasA2MLAFDRescaleO<ComputeEleNum>, OType, lType>;
 
     // Kernel level
     using MLAKernel =
@@ -688,7 +688,7 @@ CATLASS_GLOBAL void MLABf16(
     // Set FFTS address
     AscendC::SetSyncBaseAddr(fftsAddr);
 
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     using ElementQ = __bf16;
     using LayoutQ = layout::RowMajor;
     using ElementK = __bf16;
@@ -713,7 +713,7 @@ CATLASS_GLOBAL void MLABf16(
     using L0TileShape = L1TileShape;
 
     // GEMM Block模块，实现Flash MLA的Q * K^T
-    using DispatchPolicyQK = Gemm::Mmad910BMLAQK;
+    using DispatchPolicyQK = Gemm::MmadAtlasA2MLAQK;
     using QType = Gemm::GemmType<ElementQ, LayoutQ>;
     using KType = Gemm::GemmType<ElementK, LayoutK>;
     using SType = Gemm::GemmType<ElementS, LayoutS>;
@@ -723,10 +723,10 @@ CATLASS_GLOBAL void MLABf16(
     using PType = Gemm::GemmType<ElementP, LayoutP>;
     using MaskType = Gemm::GemmType<ElementMask, LayoutMask>;
     using EpilogueMLASoftmax =
-        Epilogue::Block::BlockEpilogue<Epilogue::Epilogue910BMLASoftmax, PType, SType, MaskType>;
+        Epilogue::Block::BlockEpilogue<Epilogue::EpilogueAtlasA2MLASoftmax, PType, SType, MaskType>;
 
     // GEMM Block模块，实现Flash MLA的P * V
-    using DispatchPolicyPV = Gemm::Mmad910BMLAPV;
+    using DispatchPolicyPV = Gemm::MmadAtlasA2MLAPV;
     using VType = Gemm::GemmType<ElementV, LayoutV>;
     using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
     using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>;
@@ -735,14 +735,14 @@ CATLASS_GLOBAL void MLABf16(
     using OType = Gemm::GemmType<ElementO, LayoutO>;
     using OUpdateType = Gemm::GemmType<ElementUpdate, LayoutUpdate>;
     using EpilogueMLARescaleO =
-        Epilogue::Block::BlockEpilogue<Epilogue::Epilogue910BMLARescaleO, OType, OUpdateType, OTmpType>;
+        Epilogue::Block::BlockEpilogue<Epilogue::EpilogueAtlasA2MLARescaleO, OType, OUpdateType, OTmpType>;
 
     // Epilogue Block模块，实现Flash MLA中flash decoding
     using OType = Gemm::GemmType<ElementO, LayoutO>;
     using lType = Gemm::GemmType<ElementUpdate, LayoutUpdate>;
     constexpr uint32_t ComputeEleNum = 6144;
     using EpilogueMLAFDRescaleO =
-        Epilogue::Block::BlockEpilogue<Epilogue::Epilogue910BMLAFDRescaleO<ComputeEleNum>, OType, lType>;
+        Epilogue::Block::BlockEpilogue<Epilogue::EpilogueAtlasA2MLAFDRescaleO<ComputeEleNum>, OType, lType>;
 
     // Kernel level
     using MLAKernel =

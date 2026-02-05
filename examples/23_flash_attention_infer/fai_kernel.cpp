@@ -676,7 +676,7 @@ CATLASS_GLOBAL void FAInferFp16(
 ) {
     AscendC::SetSyncBaseAddr(fftsAddr);
 
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     using ElementQ = half;
     using LayoutQ = layout::RowMajor;
     using ElementK = half;
@@ -699,40 +699,40 @@ CATLASS_GLOBAL void FAInferFp16(
     using L1TileShape = GemmShape<128, 128, 128>;
     using L0TileShape = L1TileShape;
     // GEMM Block模块，实现Flash Attention Infer的Q * K^T
-    // using DispatchPolicyQK = Gemm::Mmad910BFAIQK<true>;
-    using DispatchPolicyQK = Gemm::Mmad910BFAIQK<true, false>;
+    // using DispatchPolicyQK = Gemm::MmadAtlasA2FAIQK<true>;
+    using DispatchPolicyQK = Gemm::MmadAtlasA2FAIQK<true, false>;
     using QType = Gemm::GemmType<ElementQ, LayoutQ>;
     using KType = Gemm::GemmType<ElementK, LayoutK>;
     using SType = Gemm::GemmType<ElementS, LayoutS>;
     using BlockMmadQK = Gemm::Block::BlockMmad<DispatchPolicyQK, L1TileShape, L0TileShape, QType, KType, SType>;
 
-    using DispatchPolicyQKTail = Gemm::Mmad910BFAITailQK<true, false>;
+    using DispatchPolicyQKTail = Gemm::MmadAtlasA2FAITailQK<true, false>;
     using QType = Gemm::GemmType<ElementQ, LayoutQ>;
     using KType = Gemm::GemmType<ElementK, LayoutK>;
     using SType = Gemm::GemmType<ElementS, LayoutS>;
     using BlockMmadQKTail = Gemm::Block::BlockMmad<DispatchPolicyQKTail, L1TileShape, L0TileShape, QType, KType, SType>;
 
     // Epilogue Block模块，实现Flash Attention Infer中当前S基块的softmax
-    using DispatchPolicyOnlineSoftmax = Epilogue::Epilogue910BOnlineSoftmax;
+    using DispatchPolicyOnlineSoftmax = Epilogue::EpilogueAtlasA2OnlineSoftmax;
     using PType = Gemm::GemmType<ElementP, LayoutP>;
     using maskType = Gemm::GemmType<ElementMask, LayoutMask>;
     using EpilogueOnlineSoftmax = Epilogue::Block::BlockEpilogue<DispatchPolicyOnlineSoftmax, PType, SType, maskType>;
 
     // GEMM Block模块，实现Flash Attention Infer的P * V
-    // using DispatchPolicyPV = Gemm::Mmad910BFAIPV<true>;
-    using DispatchPolicyPV = Gemm::Mmad910BFAIPV<true, false>;
+    // using DispatchPolicyPV = Gemm::MmadAtlasA2FAIPV<true>;
+    using DispatchPolicyPV = Gemm::MmadAtlasA2FAIPV<true, false>;
     using VType = Gemm::GemmType<ElementV, LayoutV>;
     using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
     using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>;
 
-    using DispatchPolicyPVTail = Gemm::Mmad910BFAITailPV<true, false>;
+    using DispatchPolicyPVTail = Gemm::MmadAtlasA2FAITailPV<true, false>;
     using VType = Gemm::GemmType<ElementV, LayoutV>;
     using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
     using BlockMmadPVTail =
         Gemm::Block::BlockMmad<DispatchPolicyPVTail, L1TileShape, L0TileShape, PType, VType, OTmpType>;
 
     // Epilogue Block模块，实现Flash Attention Infer中当前O基块的更新
-    using DispatchPolicyRescaleO = Epilogue::Epilogue910BRescaleO;
+    using DispatchPolicyRescaleO = Epilogue::EpilogueAtlasA2RescaleO;
     using OType = Gemm::GemmType<ElementO, LayoutO>;
     using OUpdateType = Gemm::GemmType<ElementUpdate, LayoutUpdate>;
     using EpilogueRescaleO = Epilogue::Block::BlockEpilogue<DispatchPolicyRescaleO, OType, OTmpType, OUpdateType>;
@@ -766,7 +766,7 @@ CATLASS_GLOBAL void FAInferBf16(
 ) {
     AscendC::SetSyncBaseAddr(fftsAddr);
 
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     using ElementQ = bfloat16_t;
     using LayoutQ = layout::RowMajor;
     using ElementK = bfloat16_t;
@@ -789,40 +789,40 @@ CATLASS_GLOBAL void FAInferBf16(
     using L1TileShape = GemmShape<128, 128, 128>;
     using L0TileShape = L1TileShape;
     // GEMM Block模块，实现Flash Attention Infer的Q * K^T
-    // using DispatchPolicyQK = Gemm::Mmad910BFAIQK<true>;
-    using DispatchPolicyQK = Gemm::Mmad910BFAIQK<true, false>;
+    // using DispatchPolicyQK = Gemm::MmadAtlasA2FAIQK<true>;
+    using DispatchPolicyQK = Gemm::MmadAtlasA2FAIQK<true, false>;
     using QType = Gemm::GemmType<ElementQ, LayoutQ>;
     using KType = Gemm::GemmType<ElementK, LayoutK>;
     using SType = Gemm::GemmType<ElementS, LayoutS>;
     using BlockMmadQK = Gemm::Block::BlockMmad<DispatchPolicyQK, L1TileShape, L0TileShape, QType, KType, SType>;
 
-    using DispatchPolicyQKTail = Gemm::Mmad910BFAITailQK<true, false>;
+    using DispatchPolicyQKTail = Gemm::MmadAtlasA2FAITailQK<true, false>;
     using QType = Gemm::GemmType<ElementQ, LayoutQ>;
     using KType = Gemm::GemmType<ElementK, LayoutK>;
     using SType = Gemm::GemmType<ElementS, LayoutS>;
     using BlockMmadQKTail = Gemm::Block::BlockMmad<DispatchPolicyQKTail, L1TileShape, L0TileShape, QType, KType, SType>;
 
     // Epilogue Block模块，实现Flash Attention Infer中当前S基块的softmax
-    using DispatchPolicyOnlineSoftmax = Epilogue::Epilogue910BOnlineSoftmax;
+    using DispatchPolicyOnlineSoftmax = Epilogue::EpilogueAtlasA2OnlineSoftmax;
     using PType = Gemm::GemmType<ElementP, LayoutP>;
     using maskType = Gemm::GemmType<ElementMask, LayoutMask>;
     using EpilogueOnlineSoftmax = Epilogue::Block::BlockEpilogue<DispatchPolicyOnlineSoftmax, PType, SType, maskType>;
 
     // GEMM Block模块，实现Flash Attention Infer的P * V
-    // using DispatchPolicyPV = Gemm::Mmad910BFAIPV<true>;
-    using DispatchPolicyPV = Gemm::Mmad910BFAIPV<true, false>;
+    // using DispatchPolicyPV = Gemm::MmadAtlasA2FAIPV<true>;
+    using DispatchPolicyPV = Gemm::MmadAtlasA2FAIPV<true, false>;
     using VType = Gemm::GemmType<ElementV, LayoutV>;
     using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
     using BlockMmadPV = Gemm::Block::BlockMmad<DispatchPolicyPV, L1TileShape, L0TileShape, PType, VType, OTmpType>;
 
-    using DispatchPolicyPVTail = Gemm::Mmad910BFAITailPV<true, false>;
+    using DispatchPolicyPVTail = Gemm::MmadAtlasA2FAITailPV<true, false>;
     using VType = Gemm::GemmType<ElementV, LayoutV>;
     using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
     using BlockMmadPVTail =
         Gemm::Block::BlockMmad<DispatchPolicyPVTail, L1TileShape, L0TileShape, PType, VType, OTmpType>;
 
     // Epilogue Block模块，实现Flash Attention Infer中当前O基块的更新
-    using DispatchPolicyRescaleO = Epilogue::Epilogue910BRescaleO;
+    using DispatchPolicyRescaleO = Epilogue::EpilogueAtlasA2RescaleO;
     using OType = Gemm::GemmType<ElementO, LayoutO>;
     using OUpdateType = Gemm::GemmType<ElementUpdate, LayoutUpdate>;
     using EpilogueRescaleO = Epilogue::Block::BlockEpilogue<DispatchPolicyRescaleO, OType, OTmpType, OUpdateType>;
