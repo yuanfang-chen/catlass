@@ -120,9 +120,28 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
     using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
 
-    using TileCopy = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
+
+    constexpr uint32_t ubStages = 2;
+    using EpilogueDispatchPolicy = Catlass::Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
+    using ScaleType = Catlass::Gemm::GemmType<bfloat16_t, layout::VectorLayout>;
+    using PerTokenScaleType = Catlass::Gemm::GemmType<bfloat16_t, layout::VectorLayout>;
+    using DType = Catlass::Gemm::GemmType<bfloat16_t, layout::RowMajor>;
+    using RowBroadcastMulType = Catlass::Gemm::GemmType<float, layout::RowMajor>;
+    using EpilogueTileShape = MatrixShape<32, 256>;
+    using TileRowBroadcastMul = Catlass::Epilogue::Tile::TileRowBroadcastMul<ArchTag, RowBroadcastMulType, EpilogueTileShape>;
+    using BroadcastOneBlkType = Catlass::Gemm::GemmType<float, layout::RowMajor>;
+    using TileBroadcastOneBlk = Catlass::Epilogue::Tile::TileBroadcastOneBlk<ArchTag, BroadcastOneBlkType, EpilogueTileShape::ROW>;
+    using OneBlkColumnBroadcastMulType = Catlass::Gemm::GemmType<float, layout::RowMajor>;
+    using TileOneBlkColumnBroadcastMul = Catlass::Epilogue::Tile::TileOneBlkColumnBroadcastMul<ArchTag, OneBlkColumnBroadcastMulType, EpilogueTileShape>;
+    
+    // using TileCopy = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
+    using TileCopy = Epilogue::Tile::TileCopy<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
     using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, void, void, AType, BType, CType, void, TileCopy>;
-    using BlockEpilogue = void;
+    using TileScheduler = Epilogue::Tile::EpilogueHorizontalTileSwizzle;
+
+    using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
+        EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
+        TileOneBlkColumnBroadcastMul, TileCopy, TileScheduler>;
 
     using BlockScheduler = typename Catlass::Gemm::Block::DynamicGemmIdentityBlockSwizzle;
     // kernel level
