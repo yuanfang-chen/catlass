@@ -37,7 +37,7 @@ template <
     class TileMmad_
 >
 struct BlockMmadTla <
-    Mmad910BPreload<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>,
+    MmadAtlasA2Preload<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>,
     L1TileShape_,
     L0TileShape_,
     TensorA_,
@@ -49,7 +49,7 @@ struct BlockMmadTla <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = Mmad910BPreload<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>;
+    using DispatchPolicy = MmadAtlasA2Preload<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using L1TileShape = L1TileShape_;
     using L0TileShape = L0TileShape_;

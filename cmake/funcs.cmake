@@ -9,9 +9,9 @@
 # -----------------------------------------------------------------------------------------------------------
 
 function(determine_npu_model var arch)
-    # Only continue if arch is 910B or 910_93
-    if(NOT (${arch} STREQUAL "910B" OR ${arch} STREQUAL "910_93"))
-        message(STATUS "determine_npu_model: arch is '${arch}', not 910B or 910_93, skipping.")
+    # Only continue if arch is a2 or a3
+    if(NOT (${arch} STREQUAL "a2" OR ${arch} STREQUAL "a3"))
+        message(STATUS "determine_npu_model: arch is '${arch}', not a2 or a3, skipping.")
         set(${var} "" PARENT_SCOPE)
         return()
     endif()
@@ -78,7 +78,7 @@ function(determine_npu_model var arch)
     )
 
     # Compose npu_model according to arch
-    if(${arch} STREQUAL "910B")
+    if(${arch} STREQUAL "a2")
         set(npu_model "Ascend${NPU_SMI_CHIP_NAME}")
     else()
         set(npu_model "${NPU_SMI_CHIP_NAME}_${NPU_SMI_NPU_NAME}")

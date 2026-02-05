@@ -692,7 +692,7 @@ CATLASS_GLOBAL void FAInferTla(
 ) {
     AscendC::SetSyncBaseAddr(fftsAddr);
 
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     using ElementQ = Dtype;
     using ElementK = Dtype;
     using ElementV = Dtype;
@@ -718,7 +718,7 @@ CATLASS_GLOBAL void FAInferTla(
         DispatchPolicyQKTail, L1TileShape, L0TileShape, ElementQ, ElementK, ElementS, void, TileCopyQK>;
 
     // Epilogue Block模块，实现Flash Attention Infer中当前S基块的softmax
-    using DispatchPolicyOnlineSoftmax = Epilogue::Epilogue910BOnlineSoftmax;
+    using DispatchPolicyOnlineSoftmax = Epilogue::EpilogueAtlasA2OnlineSoftmax;
     using PType = Gemm::GemmType<ElementP, LayoutP>;
     using SType = Gemm::GemmType<ElementS, LayoutS>;
     using maskType = Gemm::GemmType<ElementMask, LayoutMask>;
@@ -736,7 +736,7 @@ CATLASS_GLOBAL void FAInferTla(
         DispatchPolicyPVTail, L1TileShape, L0TileShape, ElementP, ElementV, ElementOTmp, void, TileCopyPV>;
 
     // Epilogue Block模块，实现Flash Attention Infer中当前O基块的更新
-    using DispatchPolicyRescaleO = Epilogue::Epilogue910BRescaleO;
+    using DispatchPolicyRescaleO = Epilogue::EpilogueAtlasA2RescaleO;
     using OType = Gemm::GemmType<ElementO, LayoutO>;
     using OTmpType = Gemm::GemmType<ElementOTmp, LayoutOTmp>;
     using OUpdateType = Gemm::GemmType<ElementUpdate, LayoutUpdate>;
