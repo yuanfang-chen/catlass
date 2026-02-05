@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -16,7 +16,7 @@ add_compile_options("--cce-aicore-arch=dav-c220")
 
 file(GLOB_RECURSE CATLASS_HEADERS ${CATLASS_INCLUDE_DIR}/**/*.hpp)
 list(FILTER CATLASS_HEADERS EXCLUDE REGEX "block")
-list(FILTER CATLASS_HEADERS EXCLUDE REGEX "950")
+list(FILTER CATLASS_HEADERS EXCLUDE REGEX "950")  # 950 compilation not support on CANN 8.5
 
 foreach(CATLASS_HEADER ${CATLASS_HEADERS})
     file(RELATIVE_PATH REL_CATLASS_HEADER ${CATLASS_INCLUDE_DIR} ${CATLASS_HEADER})

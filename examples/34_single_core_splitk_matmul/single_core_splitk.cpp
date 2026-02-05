@@ -82,7 +82,7 @@ static void Run(const Options &options) {
     LayoutB layoutB = LayoutB::template MakeLayout<ElementB>(k, n);
     LayoutC layoutC = LayoutC::template MakeLayout<ElementC>(m, n);
 
-    using ArchTag = Arch::Ascend910B;   
+    using ArchTag = Arch::AtlasA2;   
 
     // Padding objects
     using ElementAccumulator = typename Catlass::Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
@@ -140,7 +140,7 @@ static void Run(const Options &options) {
         using L1TileShape = GemmShape<128, 256, 512>;
         using L0TileShape = GemmShape<128, 128, 128>;
 
-        using DispatchPolicy = Catlass::Gemm::Mmad910BSingleCoreSplitk<l1AStages, l1BStages, l0CStages, enableUnitFlag>;
+        using DispatchPolicy = Catlass::Gemm::MmadAtlasA2SingleCoreSplitk<l1AStages, l1BStages, l0CStages, enableUnitFlag>;
         using BlockScheduler = typename Catlass::Gemm::Block::SingleCoreSplitkGemmIdentityBlockSwizzle<20, 0>;
         using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopy>;
         
@@ -157,7 +157,7 @@ static void Run(const Options &options) {
         using L1TileShape = GemmShape<256, 128, 512>;
         using L0TileShape = GemmShape<128, 128, 128>;
 
-        using DispatchPolicy = Catlass::Gemm::Mmad910BSingleCoreSplitk<l1AStages, l1BStages, l0CStages, enableUnitFlag>;
+        using DispatchPolicy = Catlass::Gemm::MmadAtlasA2SingleCoreSplitk<l1AStages, l1BStages, l0CStages, enableUnitFlag>;
         using BlockScheduler = typename Catlass::Gemm::Block::SingleCoreSplitkGemmIdentityBlockSwizzle<20, 1>;
         using BlockMmad = Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopy>;
 

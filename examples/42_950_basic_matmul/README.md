@@ -1,7 +1,11 @@
-# BasicMatmulTla Example Readme
+# 950BasicMatmulTla Example Readme
+
+**注意：社区包8.5.0及更早版本暂不支持950能力，后续支持的版本敬请期待**
+
 ## 代码组织
+
 ```
-├── 41_950_basic_matmul
+├── 42_950_basic_matmul
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
 │   └── basic_matmul_tla.cpp # 主文件
@@ -11,11 +15,11 @@
 - 执行算子
 ```
 # 编译指定用例
-bash scripts/build.sh 41_950_basic_matmul -DCATLASS_BISHENG_ARCH=950
+bash scripts/build.sh 42_950_basic_matmul -DCATLASS_BISHENG_ARCH=950
 cd output/bin
 # 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
 # Device ID可选，默认为0
-./41_950_basic_matmul 256 512 1024 0
+./42_950_basic_matmul 256 512 1024 0
 ```
 执行结果如下，说明精度比对成功。
 ```

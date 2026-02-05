@@ -135,8 +135,8 @@ static void Run(Options options) {
     ACL_CHECK(aclrtMemcpy(deviceZ, sizeY, hostY.data(), sizeY, ACL_MEMCPY_HOST_TO_DEVICE));
 
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAiv();
-    using ArchTag = Arch::Ascend910B;
-    using DispatchPolicy = Gemm::Gemv910B;
+    using ArchTag = Arch::AtlasA2;
+    using DispatchPolicy = Gemm::GemvAtlasA2;
 
     using AType = Gemm::GemmType<float, LayoutA>;
     using XType = Gemm::GemmType<float, LayoutX>;

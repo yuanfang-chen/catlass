@@ -147,7 +147,7 @@ public:
     static_assert(L1_TILE_M == L0_TILE_M && L1_TILE_N == L0_TILE_N,
         "The situation where the basic blocks of L1 and L0 differ on the m and n axes is not supported yet");
     static_assert(L0_TILE_K <= L1_TILE_K, "L0TileShape::K cannot exceed L1TileShape::K");
-#if defined(CATLASS_ARCH_910B_ENABLED)
+#if defined(CATLASS_ARCH_A2_ENABLED)
     static_assert(L1_TILE_M * SizeOfBits<ElementA>::value % _32B == 0, "L1TileShape::M must be 32B aligned.");
     static_assert(L1_TILE_K * SizeOfBits<ElementA>::value % _32B == 0, "L1TileShape::K must be 32B aligned.");
     static_assert(L1_TILE_K * SizeOfBits<ElementB>::value % _32B == 0, "L1TileShape::K must be 32B aligned.");
@@ -314,7 +314,7 @@ public:
         using CopyGmToL1B = typename TileCopy_::template CopyGmToL1B<TensorB>;
         CopyGmToL1A copyGmToL1A;
         CopyGmToL1B copyGmToL1B;
-#if defined(CATLASS_ARCH_910B_ENABLED)
+#if defined(CATLASS_ARCH_A2_ENABLED)
         using CopyL0CToGm = typename TileCopy_::template CopyL0CToGm<TensorC>;
         CopyL0CToGm copyL0CToDst;
 #endif        
@@ -328,7 +328,7 @@ public:
         uint32_t nBlockActual = actualShape.n();
 
         uint32_t mL1Actual = mBlockActual;
-        if constexpr (std::is_same_v<ArchTag, Arch::Ascend910B>) {
+        if constexpr (std::is_same_v<ArchTag, Arch::AtlasA2>) {
             // Avoid using the gemv mode in mmad
             if (mL1Actual == 1) {
                 mL1Actual = 16;
@@ -347,7 +347,7 @@ public:
         auto tensorTileA = GetTileA(tensorA, 0, 0, mBlockActual, kL1Actual);
         if constexpr (ENABLE_L1_RESIDENT) {
             // If the currently loaded GM pointer and block coordinates are the same as the last loaded ones,
-            // skip this loadding.
+            // skip this loading.
             if (lastAddrA[l1AListId] != tensorTileA.data().GetPhyAddr()
                 || tla::get<0>(tensorTileA.coord()) != lastCoordA[l1AListId].row()
                 || tla::get<1>(tensorTileA.coord()) != lastCoordA[l1AListId].column()) {
@@ -530,7 +530,7 @@ public:
                                 auto tensorTileL1Bias = GetTile(tensorL1Bias,
                                                                 tla::MakeCoord(nL0Idx * L0_TILE_N),
                                                                 tla::MakeShape(nL0Actual));
-                                // Load bias to l0 biastable
+                                // Load bias to l0 biasTable
                                 copyL1ToBT(tensorL0Bias, tensorTileL1Bias);
                                 if (nL0Idx == nL0Loop - 1) {
                                     AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(L1A_STAGES + L1B_STAGES);

@@ -96,11 +96,11 @@ static void Run(const Options &options) {
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
     // Define ArchTag
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
 
     // Block level, define BlockMmad
     constexpr bool enableUnitFlag = true;
-    using MmadDispatchPolicy = Gemm::Mmad910BPingpong<enableUnitFlag>;
+    using MmadDispatchPolicy = Gemm::MmadAtlasA2Pingpong<enableUnitFlag>;
     using L1TileShape = GemmShape<128, 256, 256>;
     using L0TileShape = GemmShape<128, 256, 64>;
     using AType = Gemm::GemmType<half, LayoutA>;
@@ -109,7 +109,7 @@ static void Run(const Options &options) {
     using BlockMmad = Gemm::Block::BlockMmad<MmadDispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType>;
 
     // Block level, define BlockEpilogue
-    using EpilogueDispatchPolicy = Epilogue::Epilogue910BElemWiseOneSource;
+    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2ElemWiseOneSource;
     using XType = CType;
     using DType = CType;
     using ComputeType = CType;

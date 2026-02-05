@@ -287,7 +287,7 @@ public:
         uint32_t kL1Loop = CeilDiv<L1_TILE_K>(kBlockActual);
 
         uint32_t mL1Actual = mBlockActual;
-        if constexpr (std::is_same_v<ArchTag, Arch::Ascend910B>) {
+        if constexpr (std::is_same_v<ArchTag, Arch::AtlasA2>) {
             // Avoid using the gemv mode in mmad
             if (mL1Actual == 1) {
                 mL1Actual = 16;
@@ -313,7 +313,7 @@ public:
                 GetTile(tensorA, tla::MakeCoord(0, kL1TileIdx * L1_TILE_K), tla::MakeShape(mBlockActual, kL1Actual));
             if constexpr (ENABLE_L1_RESIDENT) {
                 // If the currently loaded GM pointer and block coordinates are the same as the last loaded ones,
-                // skip this loadding.
+                // skip this loading.
                 if (lastAddrA[l1AListId] != tensorTileA.data().GetPhyAddr()
                     || tla::get<0>(tensorTileA.coord()) != lastCoordA[l1AListId].row()
                     || tla::get<1>(tensorTileA.coord()) != lastCoordA[l1AListId].column()) {
@@ -572,7 +572,7 @@ private:
                     auto l1Bias = l1BiasTensor[params.l1BiasListId].template ReinterpretCast<ElementBias>();
                     auto tensorL1Bias = tla::MakeTensor(l1Bias, L1BIAS_LAYOUT, Arch::PositionL1{});
                     auto tensorTileL1Bias = GetTile(tensorL1Bias, tla::MakeCoord(0), tla::MakeShape(params.nL1Actual));
-                    // Load bias to l0 biastable
+                    // Load bias to l0 biasTable
                     copyL1ToBT(tensorL0Bias, tensorTileL1Bias);
                     AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1BiasEventList[params.l1BiasListId]);
                 }
