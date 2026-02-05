@@ -17,6 +17,7 @@ from templates.common_matmul_template import CommonMatmulTemplate
 from templates.aiv_matmul_template import AivMatmulTemplate
 from templates.small_matmul_template import SmallMatmulTemplate
 from templates.padding_common_matmul_template import PaddingCommonMatmulTemplate
+from templates.padding_per_token_matmul_template import PaddingPerTokenMatmulTemplate
 from templates.padding_multi_core_splitk_matmul_template import PaddingMultiCoreSplitkMatmulTemplate
 from templates.padding_streamk_matmul_template import PaddingStreamkMatmulTemplate
 from templates.single_core_splitk_for_small_k_matmul_template import SingleCoreSplitkForSmallKMatmulTemplate
@@ -32,14 +33,15 @@ if __name__ == "__main__":
 
     os.makedirs(Config.WRAPPER_CODE_PATH, exist_ok=True)
     CommonMatmulTemplate.gen_code("half", kernel_info)
-    SmallMatmulTemplate.gen_code("half", kernel_info)
+    # SmallMatmulTemplate.gen_code("half", kernel_info)
     PaddingCommonMatmulTemplate.gen_code("half", kernel_info)
-    PaddingMultiCoreSplitkMatmulTemplate.gen_code("half", kernel_info)
-    PaddingStreamkMatmulTemplate.gen_code("half", kernel_info)
-    LocalPaddingCPaddingCommonMatmulTemplate.gen_code("half", kernel_info)
-    SingleCoreSplitkForSmallKMatmulTemplate.gen_code("half", kernel_info)
-    PaddingSingleCoreSplitkForSmallKMatmulTemplate.gen_code("half", kernel_info)
-    PaddingSingleCoreSplitkKLoopOuterMatmulTemplate.gen_code("half", kernel_info)
-    PaddingSingleCoreSplitkKLoopMiddleMatmulTemplate.gen_code("half", kernel_info)
-    AivMatmulTemplate.gen_code("half", kernel_info)
+    PaddingPerTokenMatmulTemplate.gen_code("half", kernel_info)
+    # PaddingMultiCoreSplitkMatmulTemplate.gen_code("half", kernel_info)
+    # PaddingStreamkMatmulTemplate.gen_code("half", kernel_info)
+    # LocalPaddingCPaddingCommonMatmulTemplate.gen_code("half", kernel_info)
+    # SingleCoreSplitkForSmallKMatmulTemplate.gen_code("half", kernel_info)
+    # PaddingSingleCoreSplitkForSmallKMatmulTemplate.gen_code("half", kernel_info)
+    # PaddingSingleCoreSplitkKLoopOuterMatmulTemplate.gen_code("half", kernel_info)
+    # PaddingSingleCoreSplitkKLoopMiddleMatmulTemplate.gen_code("half", kernel_info)
+    # AivMatmulTemplate.gen_code("half", kernel_info)
     LaunchMapTemplate.gen_code(kernel_info)
