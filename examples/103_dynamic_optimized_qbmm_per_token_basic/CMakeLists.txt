@@ -42,7 +42,7 @@ if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
     file(GLOB CATLASS_SHARED_LIB_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/impl/wrapper/*.cpp)
     set_source_files_properties(${CATLASS_SHARED_LIB_SRC} PROPERTIES LANGUAGE ASCEND)
 
-    add_library(dynamic_optimized_qbmm_per_token_basic STATIC ${CATLASS_SHARED_LIB_SRC})
+    add_library(dynamic_optimized_qbmm_per_token_basic SHARED ${CATLASS_SHARED_LIB_SRC})
     set_target_properties(dynamic_optimized_qbmm_per_token_basic PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
     include_directories(
