@@ -511,9 +511,9 @@ struct CopyL1ToL0B<ArchTag, Gemm::GemmType<Element, layout::nZ, AscendC::TPositi
 };
 
 ///////////////////////////////////////////TileCopyTla//////////////////////////////////////////////////////
-/// Partial specialization for CopyL1ToL0B, 910B, zN in and nZ out.
+/// Partial specialization for CopyL1ToL0B, AtlasA2, zN in and nZ out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::Ascend910B,
+struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::LocalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::B2>,
     std::enable_if_t<tla::detail::iszN<ElementSrc, LayoutSrc>::value &&
@@ -563,9 +563,9 @@ struct TileCopyTla<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for CopyL1ToL0B, 910B, nZ in and nZ out. (Transpose B)
+/// Partial specialization for CopyL1ToL0B, AtlasA2, nZ in and nZ out. (Transpose B)
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::Ascend910B,
+struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::LocalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::B2>,
     std::enable_if_t<tla::detail::isnZ<ElementSrc, LayoutSrc>::value &&
@@ -626,9 +626,9 @@ struct TileCopyTla<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for CopyL1ToL0B, 910B, int8_t, zN in and nZ out.
+/// Partial specialization for CopyL1ToL0B, AtlasA2, int8_t, zN in and nZ out.
 template <class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::Ascend910B,
+struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::LocalTensor<int8_t>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<int8_t>, LayoutDst, CoordDst, AscendC::TPosition::B2>,
     std::enable_if_t<tla::detail::iszN<int8_t, LayoutSrc>::value && tla::detail::isnZ<int8_t, LayoutDst>::value>> {
@@ -679,9 +679,9 @@ struct TileCopyTla<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for CopyL1ToL0B, 910B, float, zN in and nZ out.
+/// Partial specialization for CopyL1ToL0B, AtlasA2, float, zN in and nZ out.
 template <class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::Ascend910B,
+struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::LocalTensor<float>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<float>, LayoutDst, CoordDst, AscendC::TPosition::B2>,
     std::enable_if_t<tla::detail::iszN<float, LayoutSrc>::value && tla::detail::isnZ<float, LayoutDst>::value>> {
@@ -732,11 +732,11 @@ struct TileCopyTla<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for CopyL1ToL0B, 910B, zN in and nZ out.
+/// Partial specialization for CopyL1ToL0B, AtlasA2, zN in and nZ out.
 template <class ElementA,
           class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst,
           class ElementIdx, class LayoutIdx, class CoordIdx>
-struct CopyL1ToL0BSparseTla<Arch::Ascend910B, ElementA,
+struct CopyL1ToL0BSparseTla<Arch::AtlasA2, ElementA,
     tla::Tensor<AscendC::LocalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::B2>,
     tla::Tensor<AscendC::LocalTensor<ElementIdx>, LayoutIdx, CoordIdx, AscendC::TPosition::A1>,
@@ -819,11 +819,11 @@ struct CopyL1ToL0BSparseTla<Arch::Ascend910B, ElementA,
     }
 };
 
-// Partial specialization for CopyL1ToL0B, 910B, nZ in and nZ out. (Transpose B)
+// Partial specialization for CopyL1ToL0B, AtlasA2, nZ in and nZ out. (Transpose B)
 template <class ElementA,
         class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst,
         class ElementIdx, class LayoutIdx, class CoordIdx>
-struct CopyL1ToL0BSparseTla<Arch::Ascend910B, ElementA,
+struct CopyL1ToL0BSparseTla<Arch::AtlasA2, ElementA,
     tla::Tensor<AscendC::LocalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::A1>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::B2>,
     tla::Tensor<AscendC::LocalTensor<ElementIdx>, LayoutIdx, CoordIdx, AscendC::TPosition::A1>,

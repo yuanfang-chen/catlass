@@ -21,10 +21,10 @@
 namespace Catlass::Epilogue::Block {
 
 template <class OutputType_, class UpdateType_, class InputType_>
-class BlockEpilogue<Epilogue910BMLATP1RescaleO, OutputType_, UpdateType_, InputType_> {
+class BlockEpilogue<EpilogueAtlasA2MLATP1RescaleO, OutputType_, UpdateType_, InputType_> {
 public:
     // Type aliases
-    using DispatchPolicy = Epilogue910BMLATP1RescaleO;
+    using DispatchPolicy = EpilogueAtlasA2MLATP1RescaleO;
     using ArchTag = typename DispatchPolicy::ArchTag;
 
     using ElementOutput = typename OutputType_::Element;

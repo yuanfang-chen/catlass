@@ -9,5 +9,5 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set_source_files_properties(basic_matmul_tla.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(41_950_basic_matmul cube basic_matmul_tla.cpp)
-target_compile_definitions(41_950_basic_matmul PRIVATE L2_CACHE_HINT)
+catlass_example_add_executable(42_950_basic_matmul cube basic_matmul_tla.cpp)
+target_compile_definitions(42_950_basic_matmul PRIVATE L2_CACHE_HINT)

@@ -35,7 +35,7 @@ template<
     class TileMmad_
 >
 struct BlockGemm<
-    Gemm::Gemm910B<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_, ENABLE_ABBA_>,
+    Gemm::GemmAtlasA2<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_, ENABLE_ABBA_>,
     L1TileShape_,
     L0TileShape_,
     AType_,
@@ -46,7 +46,7 @@ struct BlockGemm<
     TileMmad_
 >{
 public:
-    using DispatchPolicy = Gemm::Gemm910B<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_, ENABLE_ABBA_>;
+    using DispatchPolicy = Gemm::GemmAtlasA2<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_, ENABLE_ABBA_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using L1TileShape = L1TileShape_;
     using L0TileShape = L0TileShape_;

@@ -124,7 +124,7 @@ void Run(Options const &options)
     ACL_CHECK(aclrtMemcpy(devicePerTokenScale, sizePerTokenScale, hostPerTokenScale,
         sizePerTokenScale, ACL_MEMCPY_HOST_TO_DEVICE));
 
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     constexpr uint32_t preloadStages = 1;
     constexpr uint32_t l1Stages = 2;
     constexpr uint32_t l0AStages = 2;
@@ -133,7 +133,7 @@ void Run(Options const &options)
     constexpr uint32_t workspaceStages = 2;
     constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::Mmad910BW4A4MatmulPerTokenPerChannelDequant<
+    using DispatchPolicy = Gemm::MmadAtlasA2W4A4MatmulPerTokenPerChannelDequant<
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
 
     using L1TileShape = GemmShape<128, 256, 1024>;
@@ -153,7 +153,7 @@ void Run(Options const &options)
     >;
 
     // --------- Epilogue
-    using EpilogueDispatchPolicy = Epilogue::Epilogue910BW4A4PerTokenPerChannelDequant;
+    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2W4A4PerTokenPerChannelDequant;
     using PerTokenScaleType = Gemm::GemmType<ElementPerTokenScale, LayoutPerTokenScale>;
     using DType = Gemm::GemmType<ElementD, LayoutD>;
 

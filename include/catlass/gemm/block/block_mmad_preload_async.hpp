@@ -41,7 +41,7 @@ template <
     class TileMmad_
 >
 struct BlockMmad <
-    Mmad910BPreloadAsync<
+    MmadAtlasA2PreloadAsync<
         PRELOAD_STAGES_,
         L1_STAGES_,
         L0A_STAGES_,
@@ -61,7 +61,7 @@ struct BlockMmad <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = Mmad910BPreloadAsync<
+    using DispatchPolicy = MmadAtlasA2PreloadAsync<
         PRELOAD_STAGES_,
         L1_STAGES_,
         L0A_STAGES_,
