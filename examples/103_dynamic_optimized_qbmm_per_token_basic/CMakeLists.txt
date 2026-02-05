@@ -8,9 +8,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-option(COMPILE_DYNAMIC_OPTIMIZED_MATMUL "Generate wrapper code for generalization matmul" OFF)
+option(COMPILE_DYNAMIC_QBMM_OPTIMIZED_MATMUL "Generate wrapper code for generalization matmul" OFF)
 
-if(COMPILE_DYNAMIC_OPTIMIZED_MATMUL)
+if(COMPILE_DYNAMIC_QBMM_OPTIMIZED_MATMUL)
 
     if(NOT DEFINED Python3_EXECUTABLE)
         message(WARNING "Python3_EXECUTABLE is not defined, using default python3")
