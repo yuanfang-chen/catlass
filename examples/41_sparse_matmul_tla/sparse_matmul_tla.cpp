@@ -130,7 +130,7 @@ static void Run(const Options &options)
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     using DispatchPolicy = Gemm::SparseMatmulMultiBlockOnKAxis<ArchTag, false>;
     using L1TileShape = Shape<_128, _256, _128>;
     using L0TileShape = Shape<_128, _256, _64>;

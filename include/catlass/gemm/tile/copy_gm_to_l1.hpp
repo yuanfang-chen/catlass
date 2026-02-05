@@ -61,9 +61,9 @@ struct CopyGmToL1DynamicOptimized {
     static_assert(DEPENDENT_FALSE<ArchTag>, "Unsupported copy gm to l1, can not find the specialization.");
 };
 
-/// Partial specialization for 910B, RowMajor in and zN out.
+/// Partial specialization for AtlasA2, RowMajor in and zN out.
 template <class Element>
-struct CopyGmToL1DynamicOptimized<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMajor>> {
+struct CopyGmToL1DynamicOptimized<Arch::AtlasA2, Gemm::GemmType<Element, layout::RowMajor>> {
     using LayoutDst = layout::zN;
     using LayoutSrc = layout::RowMajor;
 
@@ -126,9 +126,9 @@ struct CopyGmToL1DynamicOptimized<Arch::Ascend910B, Gemm::GemmType<Element, layo
     }
 };
 
-/// Partial specialization for 910B, ColumnMajor in and nZ out.
+/// Partial specialization for AtlasA2, ColumnMajor in and nZ out.
 template <class Element>
-struct CopyGmToL1DynamicOptimized<Arch::Ascend910B, Gemm::GemmType<Element, layout::ColumnMajor>> {
+struct CopyGmToL1DynamicOptimized<Arch::AtlasA2, Gemm::GemmType<Element, layout::ColumnMajor>> {
     using LayoutDst = layout::nZ;
     using LayoutSrc = layout::ColumnMajor;
 
@@ -191,29 +191,29 @@ struct CopyGmToL1DynamicOptimized<Arch::Ascend910B, Gemm::GemmType<Element, layo
     }
 };
 
-/// Partial specialization for 910B, zN in and zN out.
+/// Partial specialization for AtlasA2, zN in and zN out.
 template <class Element>
-struct CopyGmToL1DynamicOptimized<Arch::Ascend910B, Gemm::GemmType<Element, layout::zN>> : 
-    public CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::zN>> {};
+struct CopyGmToL1DynamicOptimized<Arch::AtlasA2, Gemm::GemmType<Element, layout::zN>> : 
+    public CopyGmToL1<Arch::AtlasA2, Gemm::GemmType<Element, layout::zN>> {};
 
-/// Partial specialization for 910B, nZ in and nZ out.
+/// Partial specialization for AtlasA2, nZ in and nZ out.
 template <class Element>
-struct CopyGmToL1DynamicOptimized<Arch::Ascend910B, Gemm::GemmType<Element, layout::nZ>> : 
-    public CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::nZ>> {};
+struct CopyGmToL1DynamicOptimized<Arch::AtlasA2, Gemm::GemmType<Element, layout::nZ>> : 
+    public CopyGmToL1<Arch::AtlasA2, Gemm::GemmType<Element, layout::nZ>> {};
 
-/// Partial specialization for 910B, PaddingRowMajor in and zN out.
+/// Partial specialization for AtlasA2, PaddingRowMajor in and zN out.
 template <class Element>
-struct CopyGmToL1DynamicOptimized<Arch::Ascend910B, Gemm::GemmType<Element, layout::PaddingRowMajor>> : 
-    public CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::PaddingRowMajor>> {};
+struct CopyGmToL1DynamicOptimized<Arch::AtlasA2, Gemm::GemmType<Element, layout::PaddingRowMajor>> : 
+    public CopyGmToL1<Arch::AtlasA2, Gemm::GemmType<Element, layout::PaddingRowMajor>> {};
 
-/// Partial specialization for 910B, PaddingColumnMajor in and nZ out.
+/// Partial specialization for AtlasA2, PaddingColumnMajor in and nZ out.
 template <class Element>
-struct CopyGmToL1DynamicOptimized<Arch::Ascend910B, Gemm::GemmType<Element, layout::PaddingColumnMajor>> : 
-    public CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::PaddingColumnMajor>> {};
+struct CopyGmToL1DynamicOptimized<Arch::AtlasA2, Gemm::GemmType<Element, layout::PaddingColumnMajor>> : 
+    public CopyGmToL1<Arch::AtlasA2, Gemm::GemmType<Element, layout::PaddingColumnMajor>> {};
 
-/// Partial specialization for 910B, RowMajor in and zN out.
+/// Partial specialization for AtlasA2, RowMajor in and zN out.
 template <class Element>
-struct CopyGmToL1GMMPTD<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMajor>> {
+struct CopyGmToL1GMMPTD<Arch::AtlasA2, Gemm::GemmType<Element, layout::RowMajor>> {
     using LayoutDst = layout::zN;
     using LayoutSrc = layout::RowMajor;
 
@@ -307,9 +307,9 @@ struct CopyGmToL1GMMPTD<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMaj
 ////////////////////////////////////////
 /// Using the standard strided DataCopy interface to implement nd2nz
 /// transfer may achieve higher data transfer efficiency when the data block shape is short and wide
-/// Partial specialization for 910B, half, RowMajor in and zN out.
+/// Partial specialization for AtlasA2, half, RowMajor in and zN out.
 template<>
-struct CopyGmToL1IntervalDataCopy<Arch::Ascend910B, Gemm::GemmType<half, layout::RowMajor>> {
+struct CopyGmToL1IntervalDataCopy<Arch::AtlasA2, Gemm::GemmType<half, layout::RowMajor>> {
     using LayoutDst = layout::zN;
     using LayoutSrc = layout::RowMajor;
     using Element = half;
@@ -339,11 +339,11 @@ struct CopyGmToL1IntervalDataCopy<Arch::Ascend910B, Gemm::GemmType<half, layout:
     }
 };
 
-/// Partial specialization for 910B, half, PaddingRowMajor in and zN out.
+/// Partial specialization for AtlasA2, half, PaddingRowMajor in and zN out.
 /// Using the standard strided DataCopy interface to implement nd2nz
 /// transfer may achieve higher data transfer efficiency when the data block shape is short and wide
 template<>
-struct CopyGmToL1IntervalDataCopy<Arch::Ascend910B, Gemm::GemmType<half, layout::PaddingRowMajor>> {
+struct CopyGmToL1IntervalDataCopy<Arch::AtlasA2, Gemm::GemmType<half, layout::PaddingRowMajor>> {
     using LayoutDst = layout::zN;
     using LayoutSrc = layout::PaddingRowMajor;
     using Element = half;
@@ -373,11 +373,11 @@ struct CopyGmToL1IntervalDataCopy<Arch::Ascend910B, Gemm::GemmType<half, layout:
     }
 };
 
-/// Partial specialization for 910B, half, ColumnMajor in and zN out.
+/// Partial specialization for AtlasA2, half, ColumnMajor in and zN out.
 /// Using the standard strided DataCopy interface to implement nd2nz
 /// transfer may achieve higher data transfer efficiency when the data block shape is tall and narrow
 template<>
-struct CopyGmToL1IntervalDataCopy<Arch::Ascend910B, Gemm::GemmType<half, layout::ColumnMajor>> {
+struct CopyGmToL1IntervalDataCopy<Arch::AtlasA2, Gemm::GemmType<half, layout::ColumnMajor>> {
     using LayoutDst = layout::nZ;
     using LayoutSrc = layout::ColumnMajor;
     using Element = half;
@@ -407,11 +407,11 @@ struct CopyGmToL1IntervalDataCopy<Arch::Ascend910B, Gemm::GemmType<half, layout:
     }
 };
 
-/// Partial specialization for 910B, half, PaddingColumnMajor in and zN out.
+/// Partial specialization for AtlasA2, half, PaddingColumnMajor in and zN out.
 /// Using the standard strided DataCopy interface to implement nd2nz
 /// transfer may achieve higher data transfer efficiency when the data block shape is tall and narrow
 template<>
-struct CopyGmToL1IntervalDataCopy<Arch::Ascend910B, Gemm::GemmType<half, layout::PaddingColumnMajor>> {
+struct CopyGmToL1IntervalDataCopy<Arch::AtlasA2, Gemm::GemmType<half, layout::PaddingColumnMajor>> {
     using LayoutDst = layout::nZ;
     using LayoutSrc = layout::PaddingColumnMajor;
     using Element = half;
@@ -1086,9 +1086,9 @@ struct CopyGmToL1<ArchTag, Gemm::GemmType<Element, layout::RowMajor>, Gemm::Gemm
 };
 /////////////////////////////////
 
-/// Partial specialization for 910B, RowMajor in and zN out.
+/// Partial specialization for AtlasA2, RowMajor in and zN out.
 template <class Element>
-struct CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMajor>> {
+struct CopyGmToL1<Arch::AtlasA2, Gemm::GemmType<Element, layout::RowMajor>> {
     using LayoutDst = layout::zN;
     using LayoutSrc = layout::RowMajor;
 
@@ -1170,11 +1170,11 @@ struct CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMajor>> {
 };
 /////////////////////////////////
 
-/// Partial specialization for 910B, ColumnMajor in and nZ out.
+/// Partial specialization for AtlasA2, ColumnMajor in and nZ out.
 template <
     class Element
 >
-struct CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::ColumnMajor>> {
+struct CopyGmToL1<Arch::AtlasA2, Gemm::GemmType<Element, layout::ColumnMajor>> {
     using LayoutDst = layout::nZ;
     using LayoutSrc = layout::ColumnMajor;
 
@@ -1318,9 +1318,9 @@ struct CopyGmToL1<ArchTag, Gemm::GemmType<Element, layout::nZ>> {
     }
 };
 
-/// Partial specialization for 910B, PaddingRowMajor in and zN out.
+/// Partial specialization for AtlasA2, PaddingRowMajor in and zN out.
 template <class Element>
-struct CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::PaddingRowMajor>> {
+struct CopyGmToL1<Arch::AtlasA2, Gemm::GemmType<Element, layout::PaddingRowMajor>> {
     using LayoutDst = layout::zN;
     using LayoutSrc = layout::PaddingRowMajor;
 
@@ -1352,11 +1352,11 @@ struct CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::PaddingRowMa
     }
 };
 
-/// Partial specialization for 910B, ColumnMajor in and nZ out.
+/// Partial specialization for AtlasA2, ColumnMajor in and nZ out.
 template <
     class Element
 >
-struct CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::PaddingColumnMajor>> {
+struct CopyGmToL1<Arch::AtlasA2, Gemm::GemmType<Element, layout::PaddingColumnMajor>> {
     using LayoutDst = layout::nZ;
     using LayoutSrc = layout::PaddingColumnMajor;
 
@@ -1388,9 +1388,9 @@ struct CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::PaddingColum
     }
 };
 
-/// Partial specialization for 910B, RowMajor in and RowMajor out.
+/// Partial specialization for AtlasA2, RowMajor in and RowMajor out.
 template <class Element>
-struct CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMajor>,
+struct CopyGmToL1<Arch::AtlasA2, Gemm::GemmType<Element, layout::RowMajor>,
     Gemm::GemmType<Element, layout::RowMajor, AscendC::TPosition::A1>> {
     using LayoutDst = layout::RowMajor;
     using LayoutSrc = layout::RowMajor;
@@ -1436,9 +1436,9 @@ struct CopyGmToL1<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMajor>,
 };
 
 ///////////////////////////////////////////TileCopyTla//////////////////////////////////////////////////////
-/// Partial specialization for CopyGmToL1, 910B, RowMajor in and zN out.
+/// Partial specialization for CopyGmToL1, AtlasA2, RowMajor in and zN out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::Ascend910B,
+struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     std::enable_if_t<tla::detail::isRowMajor<LayoutSrc>::value &&
@@ -1495,9 +1495,9 @@ struct TileCopyTla<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for CopyGmToL1, 910B, ColumnMajor in and nZ out.
+/// Partial specialization for CopyGmToL1, AtlasA2, ColumnMajor in and nZ out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::Ascend910B,
+struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     std::enable_if_t<tla::detail::isColumnMajor<LayoutSrc>::value &&
@@ -1555,9 +1555,9 @@ struct TileCopyTla<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for CopyGmToL1, 910B, zN in and zN out.
+/// Partial specialization for CopyGmToL1, AtlasA2, zN in and zN out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::Ascend910B,
+struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     std::enable_if_t<tla::detail::iszN<ElementSrc, LayoutSrc>::value &&
@@ -1609,9 +1609,9 @@ struct TileCopyTla<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for CopyGmToL1, 910B, nZ in and nZ out.
+/// Partial specialization for CopyGmToL1, AtlasA2, nZ in and nZ out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::Ascend910B,
+struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     std::enable_if_t<tla::detail::isnZ<ElementSrc, LayoutSrc>::value &&
@@ -1663,9 +1663,9 @@ struct TileCopyTla<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for CopyGmToL1, 910B, VectorLayout in and VectorLayout out.
+/// Partial specialization for CopyGmToL1, AtlasA2, VectorLayout in and VectorLayout out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::Ascend910B,
+struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     std::enable_if_t<tla::detail::isVector<LayoutSrc>::value &&
@@ -1702,9 +1702,9 @@ struct TileCopyTla<Arch::Ascend910B,
 };
 
 ///////////////////////////////////////////TileCopyTlaExt//////////////////////////////////////////////////////
-/// Partial specialization for TileCopyTlaExt, CopyGmToL1, 910B, PaddingRowMajor in and zN out.
+/// Partial specialization for TileCopyTlaExt, CopyGmToL1, AtlasA2, PaddingRowMajor in and zN out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTlaExt<Arch::Ascend910B,
+struct TileCopyTlaExt<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     layout::RowMajor, layout::zN> {
@@ -1744,9 +1744,9 @@ struct TileCopyTlaExt<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for TileCopyTlaExt, CopyGmToL1, 910B, PaddingRowMajor in and zN out.
+/// Partial specialization for TileCopyTlaExt, CopyGmToL1, AtlasA2, PaddingRowMajor in and zN out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTlaExt<Arch::Ascend910B,
+struct TileCopyTlaExt<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     layout::PaddingRowMajor, layout::zN> {
@@ -1785,9 +1785,9 @@ struct TileCopyTlaExt<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for TileCopyTlaExt, CopyGmToL1, 910B, ColumnMajor in and nZ out.
+/// Partial specialization for TileCopyTlaExt, CopyGmToL1, AtlasA2, ColumnMajor in and nZ out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTlaExt<Arch::Ascend910B,
+struct TileCopyTlaExt<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     layout::ColumnMajor, layout::nZ> {
@@ -1828,9 +1828,9 @@ struct TileCopyTlaExt<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for TileCopyTlaExt, CopyGmToL1, 910B, PaddingColumnMajor in and nZ out.
+/// Partial specialization for TileCopyTlaExt, CopyGmToL1, AtlasA2, PaddingColumnMajor in and nZ out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTlaExt<Arch::Ascend910B,
+struct TileCopyTlaExt<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     layout::PaddingColumnMajor, layout::nZ> {
@@ -1870,9 +1870,9 @@ struct TileCopyTlaExt<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for TileCopyTlaExt, CopyGmToL1, 910B, zN in and zN out.
+/// Partial specialization for TileCopyTlaExt, CopyGmToL1, AtlasA2, zN in and zN out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTlaExt<Arch::Ascend910B,
+struct TileCopyTlaExt<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     layout::zN, layout::zN> {
@@ -1925,9 +1925,9 @@ struct TileCopyTlaExt<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for TileCopyTlaExt, CopyGmToL1, 910B, nZ in and nZ out.
+/// Partial specialization for TileCopyTlaExt, CopyGmToL1, AtlasA2, nZ in and nZ out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTlaExt<Arch::Ascend910B,
+struct TileCopyTlaExt<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     layout::nZ, layout::nZ> {
@@ -2008,9 +2008,9 @@ struct CopyGmToL1<ArchTag, Gemm::GemmType<Element, layout::VectorLayout, AscendC
     }
 };
 
-/// Partial specialization for CopyGmToL1, 910B, RowMajor or ColumnMajor in and zN out.
+/// Partial specialization for CopyGmToL1, AtlasA2, RowMajor or ColumnMajor in and zN out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopySparseTla<Arch::Ascend910B,
+struct TileCopySparseTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     std::enable_if_t<(tla::detail::isRowMajor<LayoutSrc>::value ||
@@ -2058,7 +2058,7 @@ struct TileCopySparseTla<Arch::Ascend910B,
 };
 
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopySparseTla<Arch::Ascend910B,
+struct TileCopySparseTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     std::enable_if_t<tla::detail::isColumnMajor<LayoutSrc>::value &&
@@ -2114,9 +2114,9 @@ struct TileCopySparseTla<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for CopyGmToL1, 910B, sparse zn in and zN out.
+/// Partial specialization for CopyGmToL1, AtlasA2, sparse zn in and zN out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopySparseTla<Arch::Ascend910B,
+struct TileCopySparseTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     std::enable_if_t<tla::detail::iszN<uint32_t, LayoutSrc>::value &&
@@ -2156,9 +2156,9 @@ struct TileCopySparseTla<Arch::Ascend910B,
     }
 };
 
-/// Partial specialization for CopyGmToL1, 910B, sparse nZ in and nZ out.
+/// Partial specialization for CopyGmToL1, AtlasA2, sparse nZ in and nZ out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopySparseTla<Arch::Ascend910B,
+struct TileCopySparseTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
     std::enable_if_t<tla::detail::isnZ<uint32_t, LayoutSrc>::value &&
@@ -2199,7 +2199,7 @@ struct TileCopySparseTla<Arch::Ascend910B,
 ///////////////////////////////////////////TileCopyFAQTla//////////////////////////////////////////////////////
 /// used for FA LoadQ, multi matrix datacopy ND->NZ
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyFAQTla<Arch::Ascend910B,
+struct TileCopyFAQTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>>{
     static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<ElementSrc>::value;

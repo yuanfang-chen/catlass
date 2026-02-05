@@ -23,8 +23,8 @@ namespace Catlass {
 template <class InputType, class OutputType>
 CATLASS_DEVICE void CatlassBasicMatmulTemplate(GemmCoord problemShape, GM_ADDR gmA, GM_ADDR gmB, GM_ADDR gmC)
 {
-    using ArchTag = Arch::Ascend910B;
-    using DispatchPolicy = Gemm::Mmad910BPingpong<true>;
+    using ArchTag = Arch::AtlasA2;
+    using DispatchPolicy = Gemm::MmadAtlasA2Pingpong<true>;
     using L1TileShape = GemmShape<128, 256, 256>;
     using L0TileShape = GemmShape<128, 256, 64>;
 
