@@ -19,9 +19,9 @@
 
 namespace Catlass::Gemm::Tile {
 
-/// Partial specialization for 910B, RowMajor in and RowMajor out.
+/// Partial specialization for AtlasA2, RowMajor in and RowMajor out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::Ascend910B,
+struct TileCopyTla<Arch::AtlasA2,
     tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
     tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::VECCALC>,
     std::enable_if_t<tla::detail::isRowMajor<LayoutSrc>::value &&
@@ -67,7 +67,7 @@ struct CopyGm2Ub {
 };
 
 template <typename Element>
-struct CopyGm2Ub<Arch::Ascend910B, Gemm::GemmType<Element, layout::VectorLayout>> {
+struct CopyGm2Ub<Arch::AtlasA2, Gemm::GemmType<Element, layout::VectorLayout>> {
     using LayoutSrc = layout::VectorLayout;
     using LayoutDst = layout::VectorLayout;
 

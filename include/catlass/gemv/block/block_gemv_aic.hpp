@@ -36,7 +36,7 @@ template <
     class TileMmad_
 >
 struct BlockGemv<
-    Gemm::Mmad910BPreload<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>,
+    Gemm::MmadAtlasA2Preload<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>,
     L1TileShape_,
     L0TileShape_,
     AType_,
@@ -48,7 +48,7 @@ struct BlockGemv<
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = Gemm::Mmad910BPreload<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>;
+    using DispatchPolicy = Gemm::MmadAtlasA2Preload<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using L1TileShape = L1TileShape_;
     using L0TileShape = L0TileShape_;

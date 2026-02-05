@@ -36,7 +36,7 @@ def main():
     parser.add_argument(
         '--arch',
         type=str,
-        default='910B',
+        default='AtlasA2',
         help="Target ascend hardware architectures",
     )
 

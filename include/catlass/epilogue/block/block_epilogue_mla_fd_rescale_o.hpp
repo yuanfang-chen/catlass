@@ -25,13 +25,13 @@ template <
     class InputType_,
     uint32_t ComputeEleNum_>
 class BlockEpilogue<
-    Epilogue910BMLAFDRescaleO<ComputeEleNum_>,
+    EpilogueAtlasA2MLAFDRescaleO<ComputeEleNum_>,
     OutputType_,
     InputType_>
 {
 public:
     // Type aliases
-    using DispatchPolicy = Epilogue910BMLAFDRescaleO<ComputeEleNum_>;
+    using DispatchPolicy = EpilogueAtlasA2MLAFDRescaleO<ComputeEleNum_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using ElementOutput = typename OutputType_::Element;
     using ElementInput = typename InputType_::Element;

@@ -67,7 +67,7 @@ namespace CatlassKernel {
 using namespace Catlass;
 template <class LayoutA, class LayoutB, class LayoutC, class InDType, class OutDType, bool M_GT_N>
 void OptimizedMatmulImpl(const uint32_t blockNum, aclrtStream stream, const KernelInfo &kernelInfo) {
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     constexpr uint32_t alignByByte = 512;
     constexpr uint32_t alignByElement = alignByByte / sizeof(InDType);
     constexpr bool ENABLE_UNIT_FLAG = true;
@@ -78,7 +78,7 @@ void OptimizedMatmulImpl(const uint32_t blockNum, aclrtStream stream, const Kern
     using AType = Gemm::GemmType<ElementA, LayoutA>;
     using BType = Gemm::GemmType<ElementB, LayoutB>;
     using CType = Gemm::GemmType<ElementC, LayoutC>;
-    using DispatchPolicy = Gemm::Mmad910BPreload<ENABLE_UNIT_FLAG, ENABLE_SHUFFLE_K>;
+    using DispatchPolicy = Gemm::MmadAtlasA2Preload<ENABLE_UNIT_FLAG, ENABLE_SHUFFLE_K>;
     using PaddingTag = Catlass::Gemm::Kernel::PaddingTag;
     // Layout zN or layout nZ does not require padding operation.
     constexpr PaddingTag paddingTagA = (std::is_same_v<LayoutA, layout::zN> || std::is_same_v<LayoutA, layout::nZ>)
