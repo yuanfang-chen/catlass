@@ -153,13 +153,13 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
     // using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicCommon<enableShuffleK, enableShuffleK>;
-    using DispatchPolicy = Gemm::MmadAtlasA2MatmulPerTokenPerChannelDequant<
+    using DispatchPolicy = Catlass::Gemm::MmadAtlasA2MatmulPerTokenPerChannelDequant<
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
-    using L1TileShape = GemmShape<128, 256, 1024>;
-    using L0TileShape = GemmShape<128, 256, 256>;
+    using L1TileShape = Catlass::GemmShape<128, 256, 1024>;
+    using L0TileShape = Catlass::GemmShape<128, 256, 256>;
     using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
     // using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
-    using TileCopyMmad = Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::PER_CHANNEL>;
+    using TileCopyMmad = Catlass::Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::PER_CHANNEL>;
 
     using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
     // --------- BlockMmad
