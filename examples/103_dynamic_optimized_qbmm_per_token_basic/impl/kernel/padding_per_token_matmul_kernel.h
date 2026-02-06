@@ -170,16 +170,11 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using ElementScale = uint64_t;
     using ElementPerTokenScale = float;
 
-    using LayoutScale = layout::VectorLayout;
-    using LayoutPerTokenScale = layout::VectorLayout;
-
-    LayoutScale layoutScale{n};
-    LayoutPerTokenScale layoutPerTokenScale{m};
-
-    uint8_t *deviceScale, *devicePerTokenScale;
+    using LayoutScale = Catlass::layout::VectorLayout;
+    using LayoutPerTokenScale = Catlass::layout::VectorLayout;
     
-    layout::VectorLayout layoutScale{n};
-    layout::VectorLayout layoutPerTokenScale{m};
+    Catlass::layout::VectorLayout layoutScale{n};
+    Catlass::layout::VectorLayout layoutPerTokenScale{m};
 
     using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingPerTokenMatmul<
         PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementScale, LayoutScale,
