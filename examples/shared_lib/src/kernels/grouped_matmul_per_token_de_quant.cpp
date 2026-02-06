@@ -78,7 +78,7 @@ void GroupedMatmulPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream strea
     uint8_t *devicePerTokenScale = kernelInfo.perTokenScaleAddr;
     uint8_t *deviceC = kernelInfo.outputAddr.at(0);
 
-    // Prepare FFTS address
+    // prepare ffts address
     uint32_t fftsLen{0};
     uint64_t fftsAddr{0};
     RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
