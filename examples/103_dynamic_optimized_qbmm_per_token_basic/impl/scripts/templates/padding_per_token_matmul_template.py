@@ -20,7 +20,7 @@ class PaddingPerTokenMatmulTemplate:
     TEMPLATE = """
 #include "kernel/padding_per_token_matmul_kernel.h"
 void {launch_kernel_func_name}(aclrtStream& stream, uint64_t fftsAddr,
-    uint8_t* dA, uint8_t* dB, uint8_t* dC, uint8_t* dW, uint8_t *dScale, uint8_t *dPerTokenScale, uint8_t* dTilingParams, TilingParams& tilingParams)
+    uint8_t* dA, uint8_t* dB, uint8_t* dC, uint8_t* dW, uint8_t* dScale, uint8_t* dPerTokenScale, uint8_t* dTilingParams, TilingParams& tilingParams)
 {{
     using ArchTag = Catlass::Arch::AtlasA2;
     using ElementA = {element_a};

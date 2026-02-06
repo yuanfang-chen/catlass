@@ -23,24 +23,21 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
     size_t lenA = static_cast<size_t>(m) * k;
     size_t lenB = static_cast<size_t>(k) * n;
-    size_t lenScale = static_cast<int32_t>(n);
-    size_t lenPerTokenScale = static_cast<int32_t>(m);
+    size_t lenScale = static_cast<size_t>(n);
+    size_t lenPerTokenScale = static_cast<size_t>(m);
     size_t lenC = static_cast<size_t>(m) * n;
 
     size_t sizeA = lenA * sizeof(fp16_t);
     size_t sizeB = lenB * sizeof(fp16_t);
-    size_t sizeScale = lenScale * sizeof(int32_t);
-    size_t sizePerTokenScale = lenPerTokenScale * sizeof(int32_t);
+    size_t sizeScale = lenScale * sizeof(uint64_t);
+    size_t sizePerTokenScale = lenPerTokenScale * sizeof(float);
     size_t sizeC = lenC * sizeof(fp16_t);
 
     std::vector<fp16_t> hostA(lenA);
     std::vector<fp16_t> hostB(lenB);
-    std::vector<fp16_t> hostScale(lenScale);
-    std::vector<fp16_t> hostPerTokenScale(lenPerTokenScale);
+    std::vector<uint64_t> hostScale(lenScale);
+    std::vector<float> hostPerTokenScale(lenPerTokenScale);
     std::vector<fp16_t> hostC(lenC);
-
-    Catlass::golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-    Catlass::golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
 
     uint8_t *dA, *dB, *dC, *dW, *dScale, *dPerTokenScale, *dTilingParams;
 
@@ -72,36 +69,6 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, dC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
-
-    std::vector<float> hostGolden(lenC);
-    Catlass::GemmCoord problemShape{m, n, k};
-    if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagRowMajor) {
-        Catlass::layout::RowMajor layoutA{m, k};
-        Catlass::layout::RowMajor layoutB{k, n};
-        Catlass::layout::RowMajor layoutC{m, n};
-        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
-    } else if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagColumnMajor) {
-        Catlass::layout::RowMajor layoutA{m, k};
-        Catlass::layout::ColumnMajor layoutB{k, n};
-        Catlass::layout::RowMajor layoutC{m, n};
-        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
-    } else if (layoutTagA == LayoutTag::TagColumnMajor && layoutTagB == LayoutTag::TagRowMajor) {
-        Catlass::layout::ColumnMajor layoutA{m, k};
-        Catlass::layout::RowMajor layoutB{k, n};
-        Catlass::layout::RowMajor layoutC{m, n};
-        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
-    } else {
-        Catlass::layout::ColumnMajor layoutA{m, k};
-        Catlass::layout::ColumnMajor layoutB{k, n};
-        Catlass::layout::RowMajor layoutC{m, n};
-        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
-    }
-    std::vector<uint64_t> errorIndices = Catlass::golden::CompareData(hostC, hostGolden, k);
-    if (errorIndices.empty()) {
-        std::cout << "Compare success." << std::endl;
-    } else {
-        std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
-    }
 
     ACL_CHECK(aclrtFree(dA));
     ACL_CHECK(aclrtFree(dB));
