@@ -61,6 +61,22 @@ public:
     using ElementD = typename DType_::Element;
     using LayoutD = typename DType_::Layout;
 
+    static_assert(
+        std::is_same_v<ElementC, int32_t>, "ElementC is not int32_t"
+    );
+    static_assert(
+        std::is_same_v<ElementD, half>, "ElementD is not half"
+    );
+    static_assert(
+        std::is_same_v<ElementD, bfloat16_t>, "ElementD is not bfloat16_t"
+    );
+    static_assert(
+        std::is_same_v<ElementScale, ElementD>, "ElementScale is not ElementD"
+    );
+    static_assert(
+        std::is_same_v<ElementPerTokenScale, ElementD>, "ElementPerTokenScale is not ElementD"
+    );
+    
     // Check data infos
     static_assert(
         std::is_same_v<ElementC, int32_t> && (std::is_same_v<ElementD, half> || std::is_same_v<ElementD, bfloat16_t>) &&
