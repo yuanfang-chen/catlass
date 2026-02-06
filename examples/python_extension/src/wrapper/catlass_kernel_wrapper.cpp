@@ -16,6 +16,8 @@
 #include <torch_npu/csrc/core/npu/NPUFormat.h>
 #include <torch_npu/csrc/core/npu/NPUFunctions.h>
 #include <torch_npu/csrc/core/npu/NPUStream.h>
+#include <torch_npu/csrc/framework/utils/CalcuOpUtil.h>
+#include <torch_npu/csrc/framework/utils/OpAdapter.h>
 
 #include <numeric>
 #include <sstream>
@@ -30,6 +32,15 @@
 namespace py = pybind11;
 using namespace CatlassKernel;
 
+#define RUN_CATLASS_KERNEL(OP_NAME, KERNEL_FUNC, KERNEL_ARGS) \
+    do { \
+        at_npu::native::OpCommand cmd; \
+        cmd.RunOpApiV2(OP_NAME, [=]() -> int { \
+            KERNEL_FUNC KERNEL_ARGS; \
+            return 0; \
+        }); \
+    } while(0)
+
 namespace CatlassKernelWrapper {
 
 at::Tensor RunBasicMatmul(const at::Tensor &mat1, const at::Tensor &mat2, const std::string &outDType)
@@ -38,7 +49,9 @@ at::Tensor RunBasicMatmul(const at::Tensor &mat1, const at::Tensor &mat2, const 
     at::Tensor output = MatmulLike::AllocOutput(kernelInfo);
     aclrtStream stream = c10_npu::getCurrentNPUStream().stream(false);
     uint32_t aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
-    BasicMatmul(aicCoreNum, stream, kernelInfo);
+
+    // Asynchronous kernel execution
+    RUN_CATLASS_KERNEL("basic_matmul", BasicMatmul, (aicCoreNum, stream, kernelInfo));
     return output;
 }
 
