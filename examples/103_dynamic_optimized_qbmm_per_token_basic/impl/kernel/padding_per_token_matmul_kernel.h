@@ -49,7 +49,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
 [[bisheng::core_ratio(1, 2)]] CATLASS_GLOBAL void PaddingPerTokenMatmulKernel(uint64_t fftsAddr, __gm__ uint8_t *__restrict__ gmA,
     __gm__ uint8_t *__restrict__ gmB, __gm__ uint8_t *__restrict__ gmC, __gm__ uint8_t *__restrict__ gmWA,
-    __gm__ uint8_t *__restrict__ gmWB, __gm__ uint8_t *__restrict__ gmWC, __gm__ uint8_t *__restrict__ tilingData)
+    __gm__ uint8_t *__restrict__ gmWB, __gm__ uint8_t *__restrict__ gmWC, __gm__ uint8_t *__restrict__ gmScale, __gm__ uint8_t *__restrict__ gmPerTokenScale, __gm__ uint8_t *__restrict__ tilingData)
 {
     AscendC::SetSyncBaseAddr(fftsAddr);
     Catlass::Arch::Resource<ArchTag> resource;
@@ -165,10 +165,19 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- BlockMmad
 
     // --------- Kernel
+    using ElementScale = uint64_t;
+    using ElementPerTokenScale = float;
+    
+    using LayoutScale = Catlass::layout::VectorLayout;
+    using LayoutPerTokenScale = Catlass::layout::VectorLayout;
+
+    LayoutScale layoutScale{n};
+    LayoutPerTokenScale layoutPerTokenScale{m};
+    
     using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingPerTokenMatmul<
         PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingC>;
     typename MatmulKernel::Params params{problemShape, l1TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC, 
-        gmWA, gmWB, gmWC, swizzleOffset, swizzleDirection};
+        gmWA, gmWB, gmWC, gmScale, layoutScale, gmPerTokenScale, layoutPerTokenScale, swizzleOffset, swizzleDirection};
     // call a kernel
     MatmulKernel matmul;
     // --------- Kernel
@@ -178,7 +187,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC,
     PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
 void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, uint8_t *dA, uint8_t *dB, uint8_t *dC,
-    uint8_t *dW, uint8_t *dTilingParams, TilingParams &tilingParams)
+    uint8_t *dW, uint8_t *dScale, uint8_t *dPerTokenScale, uint8_t *dTilingParams, TilingParams &tilingParams)
 {
     using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
     using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
@@ -219,7 +228,7 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
     }
 
     PaddingPerTokenMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC, paddingTagA, paddingTagB, paddingTagC>
-        <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dWA, dWB, dWC, dTilingParams);
+        <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dWA, dWB, dWC, dScale, dPerTokenScale, dTilingParams);
 }
 
 template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC,

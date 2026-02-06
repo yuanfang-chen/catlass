@@ -51,6 +51,10 @@ public:
     using LayoutB = std::conditional_t<
         std::is_void_v<PrologueB>, typename BlockMmad::LayoutB, typename LayoutHelper<PrologueB>::type>;
 
+    using BlockEpilogue = BlockEpilogue_;
+    using LayoutScale = typename BlockEpilogue::LayoutScale;
+    using LayoutPerTokenScale = typename BlockEpilogue::LayoutPerTokenScale;
+
     using BlockScheduler = BlockScheduler_;
 
     /// Parameters structure
@@ -67,6 +71,10 @@ public:
         GM_ADDR ptrWA;
         GM_ADDR ptrWB;
         GM_ADDR ptrWC;
+        GM_ADDR ptrScale;
+        LayoutScale layoutScale;
+        GM_ADDR ptrPerTokenScale;
+        LayoutPerTokenScale layoutPerTokenScale;
         uint32_t swizzleOffset;
         uint32_t swizzleDirection;
 
@@ -78,9 +86,10 @@ public:
         CATLASS_HOST_DEVICE
         Params(GemmCoord const &problemShape_, GemmCoord const &l1TileShape_, GM_ADDR ptrA_, LayoutA& layoutA_,
             GM_ADDR ptrB_, LayoutB& layoutB_, GM_ADDR ptrC_, LayoutC& layoutC_, GM_ADDR ptrWA_, GM_ADDR ptrWB_,
-            GM_ADDR ptrWC_, uint32_t swizzleOffset_, uint32_t swizzleDirection_)
+            GM_ADDR ptrWC_, GM_ADDR ptrScale_, LayoutScale& layoutScale_, GM_ADDR ptrPerTokenScale_, LayoutScale& layoutPerTokenScale_, uint32_t swizzleOffset_, uint32_t swizzleDirection_)
             : problemShape(problemShape_), l1TileShape(l1TileShape_), ptrA(ptrA_), layoutA(layoutA_), ptrB(ptrB_),
               layoutB(layoutB_), ptrC(ptrC_), layoutC(layoutC_), ptrWA(ptrWA_), ptrWB(ptrWB_), ptrWC(ptrWC_),
+              ptrScale(ptrScale_), layoutScale(layoutScale_), ptrPerTokenScale(ptrPerTokenScale_), layoutPerTokenScale(layoutPerTokenScale_),
               swizzleOffset(swizzleOffset_), swizzleDirection(swizzleDirection_)
         {}
     };
