@@ -111,10 +111,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using PaddingB = typename PaddingBuilderB::Padding;
     using RemovePaddingC = typename RemovePaddingBuilderC::Padding;
 
-    constexpr bool enableUnitFlag = true;
-    constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicCommon<enableShuffleK, enableShuffleK>;
-
     using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
     using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
     using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
@@ -136,6 +132,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         Catlass::Epilogue::Tile::TileOneBlkColumnBroadcastMul<ArchTag, OneBlkColumnBroadcastMulType, EpilogueTileShape>;
     using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopy<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
     using TileScheduler = Catlass::Epilogue::Tile::EpilogueHorizontalTileSwizzle;
+
     using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
         EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
         TileOneBlkColumnBroadcastMul, TileCopyEpilogue, TileScheduler>;
@@ -146,7 +143,23 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- BlockScheduler
     
     // --------- BlockMmad
-    using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
+    // constexpr bool enableUnitFlag = true;
+    // constexpr bool enableShuffleK = true;
+    constexpr uint32_t preloadStages = 1;
+    constexpr uint32_t l1Stages = 2;
+    constexpr uint32_t l0AStages = 2;
+    constexpr uint32_t l0BStages = 2;
+    constexpr uint32_t l0CStages = 1;
+    constexpr bool enableUnitFlag = false;
+    constexpr bool enableShuffleK = true;
+    // using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicCommon<enableShuffleK, enableShuffleK>;
+    using DispatchPolicy = Gemm::MmadAtlasA2MatmulPerTokenPerChannelDequant<
+        preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
+
+    using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
+    // using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
+    using TileCopyMmad = Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::PER_CHANNEL>;
+
     using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, void, void, AType, BType, CType, void, TileCopyMmad>;
     // --------- BlockMmad
 
