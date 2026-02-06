@@ -130,7 +130,7 @@ struct MmadAtlasA2W4A4MatmulPerTokenPerChannelDequant :
 
 template <uint32_t PRELOAD_STAGES_, uint32_t L1_STAGES_, uint32_t L0A_STAGES_, uint32_t L0B_STAGES_,
     uint32_t L0C_STAGES_, bool ENABLE_UNIT_FLAG_, bool ENABLE_SHUFFLE_K_>
-struct MmadAtlasA2MatmulPerTokenPerChannelDequant :
+struct MmadAtlasA2MatmulPerTokenDequant :
     public MmadAtlasA2PreloadAsyncWithCallback<
         PRELOAD_STAGES_,
         L1_STAGES_,
