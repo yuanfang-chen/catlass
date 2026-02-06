@@ -169,6 +169,7 @@ public:
         typename BlockMmad::LayoutC layoutC;
 
         // Represent the full gm
+        AscendC::GlobalTensor<ElementScale> gmScale;
         AscendC::GlobalTensor<ElementA> gmA;
         if constexpr (std::is_void_v<PrologueA>) {
             gmA.SetGlobalBuffer((__gm__ ElementA *)params.ptrA);

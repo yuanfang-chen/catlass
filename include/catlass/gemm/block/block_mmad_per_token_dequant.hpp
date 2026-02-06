@@ -41,7 +41,7 @@ template <
     class TileMmad_
 >
 struct BlockMmad <
-    MmadAtlasA2MatmulPerTokenPerChannelDequant<
+    MmadAtlasA2MatmulPerTokenDequant<
         PRELOAD_STAGES_,
         L1_STAGES_,
         L0A_STAGES_,
@@ -61,7 +61,7 @@ struct BlockMmad <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA2MatmulPerTokenPerChannelDequant<
+    using DispatchPolicy = MmadAtlasA2MatmulPerTokenDequant<
         PRELOAD_STAGES_,
         L1_STAGES_,
         L0A_STAGES_,
