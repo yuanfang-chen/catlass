@@ -49,7 +49,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
 [[bisheng::core_ratio(1, 2)]] CATLASS_GLOBAL void PaddingPerTokenMatmulKernel(uint64_t fftsAddr, __gm__ uint8_t *__restrict__ gmA,
     __gm__ uint8_t *__restrict__ gmB, __gm__ uint8_t *__restrict__ gmC, __gm__ uint8_t *__restrict__ gmWA,
-    __gm__ uint8_t *__restrict__ gmWB, __gm__ uint8_t *__restrict__ gmWC, uint8_t *__restrict__ gmScale, uint8_t *__restrict__ gmPerTokenScale, __gm__ uint8_t *__restrict__ tilingData)
+    __gm__ uint8_t *__restrict__ gmWB, __gm__ uint8_t *__restrict__ gmWC, __gm__ uint8_t *__restrict__ gmScale, __gm__ uint8_t *__restrict__ gmPerTokenScale, __gm__ uint8_t *__restrict__ tilingData)
 {
     AscendC::SetSyncBaseAddr(fftsAddr);
     Catlass::Arch::Resource<ArchTag> resource;
@@ -178,9 +178,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     uint8_t *deviceScale, *devicePerTokenScale;
     
-    std::vector<fp16_t> hostScale(lenScale);
-    std::vector<fp16_t> hostPerTokenScale(lenPerTokenScale);
-
     layout::VectorLayout layoutScale{n};
     layout::VectorLayout layoutPerTokenScale{m};
 
