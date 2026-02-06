@@ -22,7 +22,8 @@
 namespace Catlass::Gemm::Kernel {
 
 template <class PrologueA_, class PrologueB_, class BlockMmad_, 
-    class BlockEpilogue_, class BlockScheduler_, class RemovePaddingC_>
+    class BlockEpilogue_, class BlockScheduler_, uint32_t WORKSPACE_STAGES_, 
+    class ElementScale_, class LayoutScale_, class RemovePaddingC_>
 class DynamicPaddingPerTokenMatmul {
 public:
     using PrologueA = PrologueA_;
@@ -35,7 +36,16 @@ public:
     using ElementB = typename BlockMmad::ElementB;
     using ElementC = typename BlockMmad::ElementC;
 
+    using L1TileShape = typename BlockMmad::L1TileShape;
+    using ElementScale = ElementScale_;
+    using LayoutScale = LayoutScale_;
+
     using LayoutC = typename BlockMmad::LayoutC;
+
+    static constexpr uint32_t WORKSPACE_STAGES = WORKSPACE_STAGES_;
+    using BlockEpilogue = BlockEpilogue_;
+    using ElementPerTokenScale = typename BlockEpilogue::ElementPerTokenScale;
+    using LayoutPerTokenScale = typename BlockEpilogue::LayoutPerTokenScale;
 
     template<class T>
     struct LayoutHelper {
@@ -67,6 +77,10 @@ public:
         GM_ADDR ptrWA;
         GM_ADDR ptrWB;
         GM_ADDR ptrWC;
+        GM_ADDR ptrScale;
+        LayoutB layoutScale;
+        GM_ADDR ptrPerTokenScale;
+        LayoutB layoutPerTokenScale;
         uint32_t swizzleOffset;
         uint32_t swizzleDirection;
 
@@ -169,6 +183,9 @@ public:
         typename BlockMmad::LayoutC layoutC;
 
         // Represent the full gm
+        AscendC::GlobalTensor<ElementScale> gmScale;
+        gmScale.SetGlobalBuffer((__gm__ ElementScale *)params.ptrScale);
+
         AscendC::GlobalTensor<ElementA> gmA;
         if constexpr (std::is_void_v<PrologueA>) {
             gmA.SetGlobalBuffer((__gm__ ElementA *)params.ptrA);
