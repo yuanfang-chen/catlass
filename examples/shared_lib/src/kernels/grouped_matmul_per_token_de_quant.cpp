@@ -102,9 +102,9 @@ void GroupedMatmulPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream strea
     using BType = Gemm::GemmType<InDType, LayoutB>;
     using CType = Gemm::GemmType<int32_t, LayoutC>;
 
-    using TileCopyMmad = TileCopyGMMPTD<ArchTag, AType, BType, CType>;
+    using TileCopy = TileCopyGMMPTD<ArchTag, AType, BType, CType>;
     using BlockMmad =
-        Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
+        Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopy>;
 
     using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequant<UB_STAGES>;
     using ScaleType = Gemm::GemmType<OutDType, layout::VectorLayout>;
