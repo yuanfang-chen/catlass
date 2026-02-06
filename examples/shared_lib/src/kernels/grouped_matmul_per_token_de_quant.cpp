@@ -68,16 +68,15 @@ template <class LayoutA,
           class OutDType,
           KernelInfo::GMMSplit GMM_SPLIT,
           bool K_GT_N>
-void GMMSliceMPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream stream, const KernelInfo &kernelInfo) {
+void GroupedMatmulPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream stream, const QuantKernelInfo &kernelInfo) {
     GemmCoord problemShape{kernelInfo.m, kernelInfo.n, kernelInfo.k};
     uint32_t problemCount = kernelInfo.g;
     uint8_t *deviceA = kernelInfo.inputAddr.at(0);
     uint8_t *deviceB = kernelInfo.inputAddr.at(1);
     uint8_t *deviceGroupList = kernelInfo.inputAddr.at(2);
-    uint8_t *deviceScale = kernelInfo.inputAddr.at(3);
-    uint8_t *devicePerTokenScale = kernelInfo.inputAddr.at(4);
+    uint8_t *deviceScale = kernelInfo.scaleAddr;
+    uint8_t *devicePerTokenScale = kernelInfo.perTokenScaleAddr;
     uint8_t *deviceC = kernelInfo.outputAddr.at(0);
-    constexpr bool SPLITK_OR_SPLITM_K_GT_N = GMM_SPLIT == KernelInfo::GMMSplit::SPLIT_K || !K_GT_N;
 
     // Prepare FFTS address
     uint32_t fftsLen{0};
@@ -85,17 +84,18 @@ void GMMSliceMPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream stream, c
     RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
 
     using ArchTag = Arch::AtlasA2;
-    constexpr uint32_t preloadStages = 1;
-    constexpr uint32_t l1Stages = 2;
-    constexpr uint32_t l0AStages = 2;
-    constexpr uint32_t l0BStages = 2;
-    constexpr uint32_t l0CStages = 1;
-    constexpr uint32_t workspaceStages = 2;
-    constexpr bool enableUnitFlag = false;
-    constexpr bool enableShuffleK = true;
+    constexpr uint32_t PRELOAD_STAGES = 1;
+    constexpr uint32_t L1_STAGES = 2;
+    constexpr uint32_t L0_A_STAGES = 2;
+    constexpr uint32_t L0_B_STAGES = 2;
+    constexpr uint32_t L0_C_STAGES = 1;
+    constexpr uint32_t WORKSPACE_STAGES = 2;
+    constexpr uint32_t UB_STAGES = 2;
+    constexpr bool ENABLE_UNIT_FLAG = false;
+    constexpr bool ENABLE_SHUFFLE_K = true;
 
     using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
-        preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
+        PRELOAD_STAGES, L1_STAGES, L0_A_STAGES, L0_B_STAGES, L0_C_STAGES, ENABLE_UNIT_FLAG, ENABLE_SHUFFLE_K>;
     using L1TileShape = GemmShape<128, 256, 512>;
     using L0TileShape = GemmShape<128, 256, 128>;
 
@@ -107,8 +107,7 @@ void GMMSliceMPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream stream, c
     using BlockMmad =
         Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
 
-    constexpr uint32_t ubStages = 2;
-    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
+    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequant<UB_STAGES>;
     using ScaleType = Gemm::GemmType<OutDType, layout::VectorLayout>;
     using PerTokenScaleType = Gemm::GemmType<OutDType, layout::VectorLayout>;
     using DType = Gemm::GemmType<OutDType, layout::RowMajor>;
@@ -134,7 +133,7 @@ void GMMSliceMPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream stream, c
 
     // kernel level
     using MatmulKernel = typename Gemm::Kernel::GroupedMatmulSliceMPerTokenDequantMultiStageWorkspace<
-        BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementGroupList>;
+        BlockMmad, BlockEpilogue, BlockScheduler, WORKSPACE_STAGES, ElementGroupList>;
 
     using MatmulAdapter = typename Gemm::Device::DeviceGemm<MatmulKernel>;
 
@@ -146,16 +145,16 @@ void GMMSliceMPerTokenDeQuantImpl(const uint32_t blockNum, aclrtStream stream, c
     RunAdapter<MatmulAdapter>(matmulOp, arguments, stream, blockNum, fftsAddr);
 }
 
-void GMMSliceMPerTokenDeQuant(const uint32_t blockNum, aclrtStream stream, const KernelInfo &kernelInfo) {
+void GroupedMatmulPerTokenDeQuant(const uint32_t blockNum, aclrtStream stream, const QuantKernelInfo &kernelInfo) {
     if (kernelInfo.split == KernelInfo::GMMSplit::SPLIT_M) {
         if (kernelInfo.k > kernelInfo.n) {
             if (kernelInfo.inputDataType == ACL_INT8 && kernelInfo.outputDataType == ACL_BF16) {
-                GMMSliceMPerTokenDeQuantImpl<layout::RowMajor, layout::RowMajor, layout::RowMajor, int8_t, bfloat16_t,
+                GroupedMatmulPerTokenDeQuantImpl<layout::RowMajor, layout::RowMajor, layout::RowMajor, int8_t, bfloat16_t,
                                   KernelInfo::GMMSplit::SPLIT_M, true>(blockNum, stream, kernelInfo);
             }
         } else {
             if (kernelInfo.inputDataType == ACL_INT8 && kernelInfo.outputDataType == ACL_BF16) {
-                GMMSliceMPerTokenDeQuantImpl<layout::RowMajor, layout::RowMajor, layout::RowMajor, int8_t, bfloat16_t,
+                GroupedMatmulPerTokenDeQuantImpl<layout::RowMajor, layout::RowMajor, layout::RowMajor, int8_t, bfloat16_t,
                                   KernelInfo::GMMSplit::SPLIT_M, false>(blockNum, stream, kernelInfo);
             }
         }

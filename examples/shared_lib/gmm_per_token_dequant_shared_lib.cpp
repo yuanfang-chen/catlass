@@ -29,6 +29,11 @@ static void Run(const Options &options)
     uint32_t n = options.problemShape.n();
     uint32_t k = options.problemShape.k();
 
+    if (problemCount == 0) {
+        std::cerr << "Invalid problemCount: 0" << std::endl;
+        return;
+    }
+
     using ElementA = int8_t;
     using ElementB = int8_t;
     using ElementC = bfloat16;
@@ -94,10 +99,9 @@ static void Run(const Options &options)
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    CatlassKernel::KernelInfo kernelInfo;
+    CatlassKernel::QuantKernelInfo kernelInfo;
     kernelInfo.inputAddr = {reinterpret_cast<uint8_t *>(deviceA), reinterpret_cast<uint8_t *>(deviceB),
-                            reinterpret_cast<uint8_t *>(deviceGroupList), reinterpret_cast<uint8_t *>(deviceScale),
-                            reinterpret_cast<uint8_t *>(devicePerTokenScale)};
+                            reinterpret_cast<uint8_t *>(deviceGroupList)};
     kernelInfo.outputAddr = {reinterpret_cast<uint8_t *>(deviceC)};
     kernelInfo.inputDataType = ACL_INT8;
     kernelInfo.outputDataType = ACL_BF16;
@@ -106,8 +110,10 @@ static void Run(const Options &options)
     kernelInfo.n = n;
     kernelInfo.k = k;
     kernelInfo.groupList = groupList;
+    kernelInfo.scaleAddr = reinterpret_cast<uint8_t *>(deviceScale);
+    kernelInfo.perTokenScaleAddr = reinterpret_cast<uint8_t *>(devicePerTokenScale);
 
-    CatlassKernel::GMMSliceMPerTokenDeQuant(aicCoreNum, stream, kernelInfo);
+    CatlassKernel::GroupedMatmulPerTokenDeQuant(aicCoreNum, stream, kernelInfo);
 
     ACL_CHECK(aclrtSynchronizeStream(stream));
 

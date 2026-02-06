@@ -57,11 +57,16 @@ struct ConvKernelInfo {
     std::vector<uint8_t *> outputAddr;
 };
 
+struct QuantKernelInfo : KernelInfo {
+    uint8_t *scaleAddr = nullptr;
+    uint8_t *perTokenScaleAddr = nullptr;
+};
+
 void BasicMatmul(const uint32_t blockNum, aclrtStream stream, const KernelInfo &kernelInfo);
 void GroupedMatmul(const uint32_t blockNum, aclrtStream stream, const KernelInfo &kernelInfo);
 void OptimizedMatmul(const uint32_t blockNum, aclrtStream stream, const KernelInfo &kernelInfo);
 void ConvBias(uint32_t blockNum, aclrtStream stream, ConvKernelInfo kernelInfo);
-void GMMSliceMPerTokenDeQuant(const uint32_t blockNum, aclrtStream stream, const KernelInfo &kernelInfo);
+void GroupedMatmulPerTokenDeQuant(const uint32_t blockNum, aclrtStream stream, const QuantKernelInfo &kernelInfo);
 } // namespace CatlassKernel
 
 #endif // SHARED_LIB_CATLASS_KERNEL_H
