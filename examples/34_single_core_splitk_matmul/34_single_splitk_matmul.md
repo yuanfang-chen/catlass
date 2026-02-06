@@ -237,23 +237,19 @@ for (uint32_t loopIdx = 0; loopIdx < coreLoops; ++loopIdx) {
 
 ### 性能收益
 
-经过实测，应用上述单核切K算法在大尺寸场景下较基础Matmul有正向收益，且随着K轴的尺寸增大，GM至L1节省的正向收益高过重复写入GM的负向收益，可参考下表。
+经过实测，上述单核切K算法在大尺寸矩阵乘场景下有性能收益（如下述第2，3组测试例），可参考下表（对标项为[`optimized_matmul`](../../../examples/06_optimized_matmul/README.md)，采取[Padding带宽优化](../advanced/matmul_template_summary.md#特性承载代码-2)）。
 
-不过需要说明的是，在M，N过小，或者K偏低的情况下，会出现**分核负载不均衡**的情况。
-
-| M | N | K | 耗时(us) | 耗时[标杆]`(us) | 加速比 | 
-| -- | -- | ---- | ----- | ----- | ----- | 
-| 2048 |	4096 |	4000 | 261 |	 445 | 1.7049 | 
-| 4096 | 4096	| 8000 | 917 |	1231 | 1.3424 |
-| 4096 |	4096 |	40000	| 4669 |	7775 | 1.6652 | 
-| 2048 | 4096 | 80000 | 16850 |	57144 | 1.7499 | 
-
+| 测试例 | M | N | K | 耗时(us) | TFLOPS(fp16) | 耗时(标杆)(us) | TFLOPS(标杆)(fp16) | 
+| -- | -- | -- | ---- | ----- | ----- | ----- | ----- | 
+| 0 | 4096 |	4096 |	8000  | 1037.70  | 258.68 | 932.22  | 287.95 | 
+| 1 | 4095 |  4096 | 40000  | 3007.74  | 223.12 | 2996.78 | 223.94 |
+| 2 | 4095 |	4096 | 155130	| 23451.34 | 221.91 | 27951.46| 186.18 |
+| 3 | 8193 |  4096 | 155130 | 41349.86 | 251.80 | 51684.27| 201.45 | 
 
 说明：
- - 标杆为[`BasicMatmul`](../00_basic_matmul/README.md)算子；
- - 统计耗时均为核函数总耗时，使用[`msprof`](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850alpha001/devaids/optool/atlasopdev_16_0082.html)工具得到；
- - 上述测试例中A，B及C矩阵均为`layout::RowMajor`排布方式；
- - 测试环境说明：NPU型号为910B2，CANN包版本为8.2.RC1
+ - 测试环境：NPU型号为910B2C，CANN包版本为8.2.RC1；
+ - 统计耗时均为核函数总耗时，性能统计利用[msProf](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850alpha001/devaids/optool/atlasopdev_16_0082.html)工具采得，为核函数总耗时；
+ - 测试例中A，B及C矩阵均为`layout::RowMajor`排布方式；
 
 
 
