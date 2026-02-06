@@ -159,7 +159,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using L0TileShape = Catlass::GemmShape<128, 256, 256>;
     using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
     // using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
-    using TileCopyMmad = Catlass::Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::PER_CHANNEL>;
+    using TileCopyMmad = Catlass::Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::NO_QUANT>;
 
     using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
     // --------- BlockMmad
