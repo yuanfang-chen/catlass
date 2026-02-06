@@ -23,14 +23,14 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
     size_t lenA = static_cast<size_t>(m) * k;
     size_t lenB = static_cast<size_t>(k) * n;
-    size_t lenScale = static_cast<size_t>(n);
-    size_t lenPerTokenScale = static_cast<size_t>(m);
+    size_t lenScale = static_cast<int32_t>(n);
+    size_t lenPerTokenScale = static_cast<int32_t>(m);
     size_t lenC = static_cast<size_t>(m) * n;
 
     size_t sizeA = lenA * sizeof(fp16_t);
     size_t sizeB = lenB * sizeof(fp16_t);
-    size_t sizeScale = lenScale * sizeof(fp16_t);
-    size_t sizePerTokenScale = lenPerTokenScale * sizeof(fp16_t);
+    size_t sizeScale = lenScale * sizeof(int32_t);
+    size_t sizePerTokenScale = lenPerTokenScale * sizeof(int32_t);
     size_t sizeC = lenC * sizeof(fp16_t);
 
     std::vector<fp16_t> hostA(lenA);
