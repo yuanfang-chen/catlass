@@ -31,6 +31,7 @@ public:
 
     using BlockMmad = BlockMmad_;
     using ArchTag = typename BlockMmad::ArchTag;
+    using L1TileShape = typename BlockMmad::L1TileShape;
     using ElementA = typename BlockMmad::ElementA;
     using ElementB = typename BlockMmad::ElementB;
     using ElementC = typename BlockMmad::ElementC;
@@ -52,6 +53,7 @@ public:
         std::is_void_v<PrologueB>, typename BlockMmad::LayoutB, typename LayoutHelper<PrologueB>::type>;
 
     using BlockEpilogue = BlockEpilogue_;
+    using ElementScale = tyname BlockEpilogue::ElementScale;
     using LayoutScale = typename BlockEpilogue::LayoutScale;
     using LayoutPerTokenScale = typename BlockEpilogue::LayoutPerTokenScale;
 
