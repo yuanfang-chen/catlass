@@ -118,9 +118,9 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- Epilogue
     constexpr uint32_t ubStages = 2;
     using EpilogueDispatchPolicy = Catlass::Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
-    using ScaleType = Catlass::Gemm::GemmType<half, Catlass::layout::VectorLayout>;
+    using ScaleType = Catlass::Gemm::GemmType<float, Catlass::layout::VectorLayout>;
     using PerTokenScaleType = Catlass::Gemm::GemmType<float, Catlass::layout::VectorLayout>;
-    using DType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
+    using DType = Catlass::Gemm::GemmType<half, Catlass::layout::RowMajor>;
     using RowBroadcastMulType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
     using BroadcastOneBlkType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
     using OneBlkColumnBroadcastMulType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
@@ -166,7 +166,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- BlockMmad
 
     // --------- Kernel
-    using ElementScale = half;
+    using ElementScale = float;
     using ElementPerTokenScale = float;
     
     using LayoutScale = Catlass::layout::VectorLayout;
