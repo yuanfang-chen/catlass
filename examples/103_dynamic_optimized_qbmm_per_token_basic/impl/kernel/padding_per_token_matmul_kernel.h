@@ -153,7 +153,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
     using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicPerTokenDequant<enableShuffleK, enableShuffleK>;
-    // using L1TileShape = Catlass::GemmShape<128, 256, 1024>;
+    using L1TileShape = Catlass::GemmShape<128, 256, 1024>;
     // using L0TileShape = Catlass::GemmShape<128, 256, 256>;
     // using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
     using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
@@ -164,7 +164,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // using TileCopyMmad = Catlass::Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::NO_QUANT>;
 
     // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
-    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, void, void, AType, BType, CType, void, TileCopyMmad>;
+    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, void, AType, BType, CType, void, TileCopyMmad>;
     // --------- BlockMmad
 
     // --------- Kernel
