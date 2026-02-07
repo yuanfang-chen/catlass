@@ -342,7 +342,7 @@ protected:
     /// Data members
     AscendC::LocalTensor<ElementA> l1ATensorList[STAGES];
     AscendC::LocalTensor<ElementB> l1BTensorList[STAGES];
-    AscendC::LocalTensor<half> l1ScaleBufList[L1_STAGES];
+    AscendC::LocalTensor<half> l1ScaleBufList[STAGES];
     AscendC::LocalTensor<ElementA> l0ATensorList[STAGES];
     AscendC::LocalTensor<ElementB> l0BTensorList[STAGES];
     AscendC::LocalTensor<ElementAccumulator> l0CTensor;
@@ -354,6 +354,7 @@ protected:
     int32_t l0BEventList[STAGES];
 
     uint32_t l1ListId{0};
+    uint32_t l1ScaleListId{0};
     GemmCoord l1TileShape;
     uint32_t kPartLenMax;
 
