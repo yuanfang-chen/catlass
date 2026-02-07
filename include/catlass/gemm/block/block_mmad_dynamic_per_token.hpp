@@ -120,7 +120,7 @@ public:
 
     /// Perform a block-scoped matrix multiply-accumulate
     CATLASS_DEVICE
-    void operator()(AscendC::GlobalTensor<half> const &gmScale, LayoutScale const &layoutScale,
+    void operator()(AscendC::GlobalTensor<float> const &gmScale, LayoutScale const &layoutScale,
         AscendC::GlobalTensor<ElementA> const &gmBlockA, LayoutA const &layoutA,
         AscendC::GlobalTensor<ElementB> const &gmBlockB, LayoutB const &layoutB,
         AscendC::GlobalTensor<ElementC> const &gmBlockC, LayoutC const &layoutC,
@@ -344,7 +344,7 @@ protected:
     /// Data members
     AscendC::LocalTensor<ElementA> l1ATensorList[STAGES];
     AscendC::LocalTensor<ElementB> l1BTensorList[STAGES];
-    AscendC::LocalTensor<half> l1ScaleBufList[STAGES];
+    AscendC::LocalTensor<float> l1ScaleBufList[STAGES];
     AscendC::LocalTensor<ElementA> l0ATensorList[STAGES];
     AscendC::LocalTensor<ElementB> l0BTensorList[STAGES];
     AscendC::LocalTensor<ElementAccumulator> l0CTensor;
