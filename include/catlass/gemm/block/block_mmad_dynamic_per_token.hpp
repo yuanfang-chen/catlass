@@ -118,7 +118,7 @@ public:
 
     /// Perform a block-scoped matrix multiply-accumulate
     CATLASS_DEVICE
-    void operator()(AscendC::GlobalTensor<uint64_t> const &gmScale, LayoutScale const &layoutScale,
+    void operator()(AscendC::GlobalTensor<half> const &gmScale, LayoutScale const &layoutScale,
         AscendC::GlobalTensor<ElementA> const &gmBlockA, LayoutA const &layoutA,
         AscendC::GlobalTensor<ElementB> const &gmBlockB, LayoutB const &layoutB,
         AscendC::GlobalTensor<ElementC> const &gmBlockC, LayoutC const &layoutC,
