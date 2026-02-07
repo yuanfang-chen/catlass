@@ -31,7 +31,6 @@ public:
 
     using BlockMmad = BlockMmad_;
     using ArchTag = typename BlockMmad::ArchTag;
-    using L1TileShape = typename BlockMmad::L1TileShape;
     using ElementA = typename BlockMmad::ElementA;
     using ElementB = typename BlockMmad::ElementB;
     using ElementC = typename BlockMmad::ElementC;
@@ -250,7 +249,6 @@ public:
             MatrixCoord coordA{blockCoord.m() * params.l1TileShape.m(), blockCoord.k() * params.l1TileShape.k()};
             MatrixCoord coordB{blockCoord.k() * params.l1TileShape.k(), blockCoord.n() * params.l1TileShape.n()};
             MatrixCoord coordC{blockCoord.m() * params.l1TileShape.m(), blockCoord.n() * params.l1TileShape.n()};
-            int64_t gmOffsetScale = static_cast<int64_t>(blockCoord.n() * L1TileShape::N);
             int64_t gmOffsetA = layoutA.GetOffset(coordA);
             int64_t gmOffsetB = layoutB.GetOffset(coordB);
             int64_t gmOffsetC = layoutC.GetOffset(coordC);
