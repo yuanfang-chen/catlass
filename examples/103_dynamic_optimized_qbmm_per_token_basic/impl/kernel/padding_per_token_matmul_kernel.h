@@ -170,8 +170,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using ElementScale = float;
     using ElementPerTokenScale = float;
     
-    using LayoutScale = Catlass::layout::VectorLayout;
-    using LayoutPerTokenScale = Catlass::layout::VectorLayout;
+    using LayoutScale = Catlass::layout::RowMajor;
+    using LayoutPerTokenScale = Catlass::layout::ColumnMajor;
 
     LayoutScale layoutScale{n};
     LayoutPerTokenScale layoutPerTokenScale{m};
