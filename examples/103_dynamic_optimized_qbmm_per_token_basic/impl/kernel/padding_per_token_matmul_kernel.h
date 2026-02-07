@@ -166,7 +166,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- BlockMmad
 
     // --------- Kernel
-    using ElementScale = uint64_t;
+    using ElementScale = half;
     using ElementPerTokenScale = float;
     
     using LayoutScale = Catlass::layout::VectorLayout;
