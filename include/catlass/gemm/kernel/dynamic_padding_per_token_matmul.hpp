@@ -53,7 +53,7 @@ public:
         std::is_void_v<PrologueB>, typename BlockMmad::LayoutB, typename LayoutHelper<PrologueB>::type>;
 
     using BlockEpilogue = BlockEpilogue_;
-    using ElementScale = tyname BlockEpilogue::ElementScale;
+    using ElementScale = typename BlockEpilogue::ElementScale;
     using LayoutScale = typename BlockEpilogue::LayoutScale;
     using LayoutPerTokenScale = typename BlockEpilogue::LayoutPerTokenScale;
 
