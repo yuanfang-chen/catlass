@@ -180,7 +180,7 @@ public:
 
         // Represent the full gm
         AscendC::GlobalTensor<ElementScale> gmScale;
-        gmScale.SetGlobalBuffer(params.ptrScale);
+        gmScale.SetGlobalBuffer((__gm__ ElementScale *)params.ptrScale);
         LayoutScale layoutScale = params.layoutScale;
 
         AscendC::GlobalTensor<ElementA> gmA;
