@@ -37,12 +37,14 @@ public:
     using ElementC = typename CType_::Element;
     using LayoutC = typename CType_::Layout;
     using LayoutScale = layout::VectorLayout;
+    using LayoutL1Scale = layout::VectorLayout;
     using TileMmad = TileMmad_;
     using CopyGmToL1A = typename TileCopy_::CopyGmToL1A;
     using CopyGmToL1B = typename TileCopy_::CopyGmToL1B;
     using CopyL1ToL0A = typename TileCopy_::CopyL1ToL0A;
     using CopyL1ToL0B = typename TileCopy_::CopyL1ToL0B;
     using CopyL0CToGm = typename TileCopy_::CopyL0CToGm;
+    using CopyGmToL1Scale = typename TileCopy_::CopyGmToL1Scale;
     using ElementAccumulator =
         typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
     using LayoutAInL1 = typename CopyL1ToL0A::LayoutSrc;
@@ -137,6 +139,14 @@ public:
         if constexpr (!ENABLE_UNIT_FLAG) {
             AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
         }
+
+        // Copy scale from GM to L1
+        auto layoutTileScale = layoutScale.GetTileLayout(MakeCoord(l1TileShape.n()));
+        LayoutL1Scale layoutL1KTileScale{l1TileShape.n()};
+        AscendC::WaitFlag<AscendC::HardEvent::FIX_MTE2>(l1ScaleEventList[l1ScaleListId]);
+        copyGmToL1Scale(l1ScaleBufList[l1ScaleListId], gmScale, layoutL1KTileScale, layoutTileScale);
+        AscendC::SetFlag<AscendC::HardEvent::MTE2_FIX>(l1ScaleEventList[l1ScaleListId]);
+
         uint32_t startTileIdx = 0;
         if constexpr (ENABLE_SHUFFLE_K) {
             startTileIdx = AscendC::GetBlockIdx();
@@ -332,12 +342,14 @@ protected:
     /// Data members
     AscendC::LocalTensor<ElementA> l1ATensorList[STAGES];
     AscendC::LocalTensor<ElementB> l1BTensorList[STAGES];
+    AscendC::LocalTensor<half> l1ScaleBufList[L1_STAGES];
     AscendC::LocalTensor<ElementA> l0ATensorList[STAGES];
     AscendC::LocalTensor<ElementB> l0BTensorList[STAGES];
     AscendC::LocalTensor<ElementAccumulator> l0CTensor;
 
     int32_t l1AEventList[STAGES];
     int32_t l1BEventList[STAGES];
+    int32_t l1ScaleEventList[STAGES];
     int32_t l0AEventList[STAGES];
     int32_t l0BEventList[STAGES];
 
@@ -351,6 +363,7 @@ protected:
     CopyL1ToL0A copyL1ToL0A;
     CopyL1ToL0B copyL1ToL0B;
     CopyL0CToGm copyL0CToGm;
+    CopyGmToL1Scale copyGmToL1Scale;
 };
 
 }  // namespace Catlass::Gemm::Block
