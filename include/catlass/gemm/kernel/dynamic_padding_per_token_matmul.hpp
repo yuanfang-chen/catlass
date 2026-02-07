@@ -178,6 +178,10 @@ public:
         typename BlockMmad::LayoutC layoutC;
 
         // Represent the full gm
+        AscendC::GlobalTensor<ElementScale> gmScale;
+        gmScale.SetGlobalBuffer(params.ptrScale);
+        LayoutScale layoutScale = params.layoutScale;
+
         AscendC::GlobalTensor<ElementA> gmA;
         if constexpr (std::is_void_v<PrologueA>) {
             gmA.SetGlobalBuffer((__gm__ ElementA *)params.ptrA);
@@ -220,7 +224,7 @@ public:
         GemmCoord blockCoord;
         GemmCoord actualBlockShape;
         GemmCoord nextBlockCoord;
-        GemmCoord nextActualBlockShape;
+        GemmCoord actualBlockShapeNext;
 
         for (uint32_t loopIdx = AscendC::GetBlockIdx(); loopIdx < coreLoops; loopIdx += AscendC::GetBlockNum()) {
 
@@ -230,20 +234,21 @@ public:
                 actualBlockShape = matmulBlockScheduler.GetActualBlockShape(blockCoord);
             } else {
                 blockCoord = nextBlockCoord;
-                actualBlockShape = nextActualBlockShape;
+                actualBlockShape = actualBlockShapeNext;
             }
 
             bool hasNextBlock = false;
             if (loopIdx + AscendC::GetBlockNum() < coreLoops) {
                 hasNextBlock = true;
                 nextBlockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx + AscendC::GetBlockNum());
-                nextActualBlockShape = matmulBlockScheduler.GetActualBlockShape(nextBlockCoord);
+                actualBlockShapeNext = matmulBlockScheduler.GetActualBlockShape(nextBlockCoord);
             }
 
             // Compute initial location in logical coordinates
             MatrixCoord coordA{blockCoord.m() * params.l1TileShape.m(), blockCoord.k() * params.l1TileShape.k()};
             MatrixCoord coordB{blockCoord.k() * params.l1TileShape.k(), blockCoord.n() * params.l1TileShape.n()};
             MatrixCoord coordC{blockCoord.m() * params.l1TileShape.m(), blockCoord.n() * params.l1TileShape.n()};
+            int64_t gmOffsetScale = static_cast<int64_t>(blockCoord.n() * L1TileShape::N);
             int64_t gmOffsetA = layoutA.GetOffset(coordA);
             int64_t gmOffsetB = layoutB.GetOffset(coordB);
             int64_t gmOffsetC = layoutC.GetOffset(coordC);
@@ -256,16 +261,14 @@ public:
             int64_t gmOffsetNextB = layoutB.GetOffset(coordNextB);
 
             // Compute block-scoped matrix multiply-add
-            blockMmad(gmA[gmOffsetA],
-                layoutA,
-                gmB[gmOffsetB],
-                layoutB,
-                gmC[gmOffsetC],
-                layoutC,
+            blockMmad(gmScale[gmOffsetScale], layoutScale, 
+                gmA[gmOffsetA], layoutA,
+                gmB[gmOffsetB], layoutB,
+                gmC[gmOffsetC], layoutC,
                 gmA[gmOffsetNextA],
                 gmB[gmOffsetNextB],
                 actualBlockShape,
-                nextActualBlockShape,
+                actualBlockShapeNext, 
                 isFirstBlock,
                 hasNextBlock);
         }
