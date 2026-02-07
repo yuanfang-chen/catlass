@@ -179,10 +179,6 @@ public:
         typename BlockMmad::LayoutC layoutC;
 
         // Represent the full gm
-        AscendC::GlobalTensor<ElementScale> gmScale;
-        gmScale.SetGlobalBuffer(params.ptrScale);
-        LayoutScale layoutScale = params.layoutScale;
-
         AscendC::GlobalTensor<ElementA> gmA;
         if constexpr (std::is_void_v<PrologueA>) {
             gmA.SetGlobalBuffer((__gm__ ElementA *)params.ptrA);
@@ -261,7 +257,7 @@ public:
             int64_t gmOffsetNextB = layoutB.GetOffset(coordNextB);
 
             // Compute block-scoped matrix multiply-add
-            blockMmad(gmScale[gmOffsetScale], layoutScale, 
+            blockMmad(
                 gmA[gmOffsetA], layoutA,
                 gmB[gmOffsetB], layoutB,
                 gmC[gmOffsetC], layoutC,
