@@ -36,8 +36,8 @@ public:
     using LayoutB = typename BType_::Layout;
     using ElementC = typename CType_::Element;
     using LayoutC = typename CType_::Layout;
-    using LayoutScale = layout::VectorLayout;
-    using LayoutL1Scale = layout::VectorLayout;
+    using LayoutScale = layout::RowMajor;
+    using LayoutL1Scale = layout::ColumnMajor;
     using TileMmad = TileMmad_;
     using CopyGmToL1A = typename TileCopy_::CopyGmToL1A;
     using CopyGmToL1B = typename TileCopy_::CopyGmToL1B;
