@@ -23,7 +23,7 @@
 namespace Catlass::Gemm::Block {
 
 template <bool ENABLE_UNIT_FLAG_, bool ENABLE_SHUFFLE_K_, class L1TileShape_, class L0TileShape_, class AType_,
-    class BType_, class CType_, class BiasType_, class TileCopy_, class TileMmad_>
+    class BType_, class CType_, class ScaleType_, class BiasType_, class TileCopy_, class TileMmad_>
 struct BlockMmad<MmadAtlasA2DynamicPerTokenDequant<ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_>, L1TileShape_, L0TileShape_, AType_,
     BType_, CType_, BiasType_, TileCopy_, TileMmad_> {
 public:
@@ -36,6 +36,8 @@ public:
     using LayoutB = typename BType_::Layout;
     using ElementC = typename CType_::Element;
     using LayoutC = typename CType_::Layout;
+    using ElementScale = typename ScaleType_::Element;
+    using LayoutScale = typename ScaleType_::Layout;
     using TileMmad = TileMmad_;
     using CopyGmToL1A = typename TileCopy_::CopyGmToL1A;
     using CopyGmToL1B = typename TileCopy_::CopyGmToL1B;
@@ -117,7 +119,7 @@ public:
 
     /// Perform a block-scoped matrix multiply-accumulate
     CATLASS_DEVICE
-    void operator()(AscendC::GlobalTensor<ElementA> const &gmScale, LayoutA const &layoutScale,
+    void operator()(AscendC::GlobalTensor<ElementScale> const &gmScale, LayoutScale const &layoutScale,
         AscendC::GlobalTensor<ElementA> const &gmBlockA, LayoutA const &layoutA,
         AscendC::GlobalTensor<ElementB> const &gmBlockB, LayoutB const &layoutB,
         AscendC::GlobalTensor<ElementC> const &gmBlockC, LayoutC const &layoutC,

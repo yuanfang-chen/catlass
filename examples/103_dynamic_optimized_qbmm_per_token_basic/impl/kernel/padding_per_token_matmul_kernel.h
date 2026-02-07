@@ -162,7 +162,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // using TileCopyMmad = Catlass::Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::NO_QUANT>;
 
     // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
-    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, void, void, AType, BType, CType, void, TileCopyMmad>;
+    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, void, void, AType, BType, CType, void, ScaleType, TileCopyMmad>;
     // --------- BlockMmad
 
     // --------- Kernel
