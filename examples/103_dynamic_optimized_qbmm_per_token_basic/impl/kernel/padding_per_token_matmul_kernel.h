@@ -159,7 +159,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
 
     // using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
-    using TileCopyMmad = Catlass::Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::NO_QUANT>;
+    using TileCopyMmad = Catlass::Gemm::Tile::QuantPerTokenTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::NO_QUANT>;
 
     // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
     using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, void, void, AType, BType, CType, void, TileCopyMmad>;
