@@ -262,7 +262,8 @@ public:
             int64_t gmOffsetNextB = layoutB.GetOffset(coordNextB);
 
             // Compute block-scoped matrix multiply-add
-            blockMmad(gmScale[gmOffsetScale], layoutScale, 
+            blockMmad(
+                gmScale[gmOffsetScale], layoutScale, 
                 gmA[gmOffsetA], layoutA,
                 gmB[gmOffsetB], layoutB,
                 gmC[gmOffsetC], layoutC,
@@ -271,7 +272,8 @@ public:
                 actualBlockShape,
                 actualBlockShapeNext, 
                 isFirstBlock,
-                hasNextBlock);
+                hasNextBlock
+            );
         }
         if constexpr (!std::is_void_v<RemovePaddingC>) {
             Catlass::Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(flagAicFinish);
