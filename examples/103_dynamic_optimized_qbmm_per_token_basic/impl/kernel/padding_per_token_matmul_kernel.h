@@ -153,7 +153,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicPerTokenDequant<enableUnitFlag, enableShuffleK>;
     // using L1TileShape = Catlass::GemmShape<128, 256, 1024>;
     // using L0TileShape = Catlass::GemmShape<128, 256, 256>;
-    // using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
+    using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
     using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
     using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
     using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
