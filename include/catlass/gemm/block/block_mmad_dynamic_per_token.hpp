@@ -331,6 +331,8 @@ public:
         if constexpr (!ENABLE_UNIT_FLAG) {
             AscendC::SetFlag<AscendC::HardEvent::M_FIX>(EVENT_ID0);
             AscendC::WaitFlag<AscendC::HardEvent::M_FIX>(EVENT_ID0);
+
+            // TODO: Copy scale from L1 to FixpipeBuffer
             copyL0CToGm(gmBlockC, l0CTensor, layoutBlock, layoutInL0C);
             AscendC::SetFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
         } else {
