@@ -421,13 +421,8 @@ struct QuantPerTokenTileCopy : public TileCopy<ArchTag, AType, BType, CType, Bia
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGm<ArchTag, ElementAccumulator, CType, SCALE_GRANU, false>;
 
     using CopyGmToL1Scale = Gemm::Tile::CopyGmToL1<ArchTag,
-        Gemm::GemmType<half, layout::VectorLayout, AscendC::TPosition::GM>,
-        Gemm::GemmType<half, layout::VectorLayout, AscendC::TPosition::A1>
-    >;
-
-    using CopyL1ToFP = Gemm::Tile::CopyL1ToFP<ArchTag,
-        Gemm::GemmType<half, layout::VectorLayout, AscendC::TPosition::A1>,
-        Gemm::GemmType<half, layout::VectorLayout, AscendC::TPosition::C2PIPE2GM>
+        Gemm::GemmType<float, layout::VectorLayout, AscendC::TPosition::GM>,
+        Gemm::GemmType<float, layout::VectorLayout, AscendC::TPosition::A1>
     >;
 };
 
