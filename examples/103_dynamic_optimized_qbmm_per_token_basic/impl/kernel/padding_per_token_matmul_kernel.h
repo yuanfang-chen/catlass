@@ -152,7 +152,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     constexpr uint32_t l0CStages = 1;
     constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicPerTokenPerTokenDequant<enableShuffleK, enableShuffleK>;
+    using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicPerTokenDequant<enableShuffleK, enableShuffleK>;
     // using L1TileShape = Catlass::GemmShape<128, 256, 1024>;
     // using L0TileShape = Catlass::GemmShape<128, 256, 256>;
     // using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
