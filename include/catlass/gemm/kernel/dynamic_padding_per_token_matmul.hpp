@@ -179,6 +179,10 @@ public:
         typename BlockMmad::LayoutC layoutC;
 
         // Represent the full gm
+        AscendC::GlobalTensor<ElementScale> gmScale;
+        gmScale.SetGlobalBuffer(params.ptrScale);
+        LayoutScale layoutScale = params.layoutScale;
+
         AscendC::GlobalTensor<ElementA> gmA;
         if constexpr (std::is_void_v<PrologueA>) {
             gmA.SetGlobalBuffer((__gm__ ElementA *)params.ptrA);
@@ -245,6 +249,7 @@ public:
             MatrixCoord coordA{blockCoord.m() * params.l1TileShape.m(), blockCoord.k() * params.l1TileShape.k()};
             MatrixCoord coordB{blockCoord.k() * params.l1TileShape.k(), blockCoord.n() * params.l1TileShape.n()};
             MatrixCoord coordC{blockCoord.m() * params.l1TileShape.m(), blockCoord.n() * params.l1TileShape.n()};
+            int64_t gmOffsetScale = static_cast<int64_t>(blockCoord.n() * params.l1TileShape.n());
             int64_t gmOffsetA = layoutA.GetOffset(coordA);
             int64_t gmOffsetB = layoutB.GetOffset(coordB);
             int64_t gmOffsetC = layoutC.GetOffset(coordC);
@@ -257,7 +262,7 @@ public:
             int64_t gmOffsetNextB = layoutB.GetOffset(coordNextB);
 
             // Compute block-scoped matrix multiply-add
-            blockMmad(
+            blockMmad(gmScale[gmOffsetScale], layoutScale, 
                 gmA[gmOffsetA], layoutA,
                 gmB[gmOffsetB], layoutB,
                 gmC[gmOffsetC], layoutC,
