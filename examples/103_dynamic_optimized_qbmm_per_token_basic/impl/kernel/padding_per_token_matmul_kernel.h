@@ -131,7 +131,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using TileOneBlkColumnBroadcastMul =
         Catlass::Epilogue::Tile::TileOneBlkColumnBroadcastMul<ArchTag, OneBlkColumnBroadcastMulType, EpilogueTileShape>;
     // using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopy<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
-    using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopyPerTokenDequant<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
+    using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopyW8A8Gemm<ArchTag, CType, PerTokenScaleType, DType>;
     using TileScheduler = Catlass::Epilogue::Tile::EpilogueHorizontalTileSwizzle;
 
     using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
