@@ -46,7 +46,7 @@ size_t DynamicOptimizedMatmulGetWorkspace(TilingParams &tilingParams)
 }
 
 void ExecuteDynamicOptimizedMatmul(aclrtStream &stream, uint64_t fftsAddr, uint8_t *dA, uint8_t *dB, uint8_t *dC,
-    uint8_t *dW, uint8_t *dScale, uint8_t dPerTokenScale, uint8_t *dTilingParams, TilingParams &tilingParams)
+    uint8_t *dW, uint8_t *dScale, uint8_t *dPerTokenScale, uint8_t *dTilingParams, TilingParams &tilingParams)
 {
 
     launchKernelFuncMap[tilingParams.tilingKey.value](stream, fftsAddr, dA, dB, dC, dW, dScale, dPerTokenScale, dTilingParams, tilingParams);
