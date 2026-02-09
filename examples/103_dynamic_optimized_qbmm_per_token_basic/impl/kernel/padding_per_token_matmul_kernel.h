@@ -134,9 +134,13 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopyW8A8Gemm<ArchTag, CType, PerTokenScaleType, DType>;
     using TileScheduler = Catlass::Epilogue::Tile::EpilogueHorizontalTileSwizzle;
 
-    using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
-        EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
-        TileOneBlkColumnBroadcastMul, TileCopyEpilogue, TileScheduler>;
+    // using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
+    //     EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
+    //     TileOneBlkColumnBroadcastMul, TileCopyEpilogue, TileScheduler>;
+    using BlockEpilogue = Epilogue::Block::BlockEpilogue<
+        EpilogueDispatchPolicy, CType, PerTokenScaleType, DType, 
+        TileBroadcastOneBlk, TileOneBlkColumnBroadcastMul, 
+        TileCopy, TileScheduler>;
     // --------- Epilogue
     
     // --------- BlockScheduler
