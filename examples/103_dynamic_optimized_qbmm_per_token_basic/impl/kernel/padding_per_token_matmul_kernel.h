@@ -25,6 +25,7 @@
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/gemm/block/block_swizzle.hpp"
 #include "catlass/gemm/kernel/dynamic_padding_per_token_matmul.hpp"
+#include "catlass/gemm/kernel/w8a8_matmul_per_token_per_channel_dequant.hpp"
 #include "catlass/gemm/gemm_type.hpp"
 
 using PaddingTag = Catlass::Gemm::Kernel::PaddingTag;
@@ -156,14 +157,16 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     constexpr uint32_t l0AStages = 2;
     constexpr uint32_t l0BStages = 2;
     constexpr uint32_t l0CStages = 1;
+    constexpr uint32_t workspaceStages = 2;
+
     constexpr bool enableUnitFlag = true;
     constexpr bool enableShuffleK = true;
     // using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicPerTokenDequant<enableUnitFlag, enableShuffleK>;
     using DispatchPolicy = Catlass::Gemm::MmadAtlasA2W8A8MatmulPerTokenPerChannelDequant<
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
 
-    // using L1TileShape = Catlass::GemmShape<128, 256, 1024>;
-    // using L0TileShape = Catlass::GemmShape<128, 256, 256>;
+    using L1TileShape = Catlass::GemmShape<128, 256, 1024>;
+    using L0TileShape = Catlass::GemmShape<128, 256, 256>;
     using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
     using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
     using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
@@ -177,7 +180,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     
 
     // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
-    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, void, void, AType, BType, CType, void, TileCopyMmad>;
+    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
     // --------- BlockMmad
 
     // --------- Kernel
@@ -189,8 +192,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     
     // using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingPerTokenMatmul<
     //     PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingC>;
-    using MatmulKernel = Catlass::Gemm::Kernel::W8A8MatmulPerTokenPerChannelDequant<
-        BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementScale, LayoutScale>;
+    using MatmulKernel = Catlass::Gemm::Kernel::W8A8MatmulPerTokenPerChannelDequant<BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementScale, LayoutScale>;
     typename MatmulKernel::Params params{problemShape, l1TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC, 
         gmWA, gmWB, gmWC, gmScale, layoutScale, gmPerTokenScale, layoutPerTokenScale, swizzleOffset, swizzleDirection};
     // call a kernel
