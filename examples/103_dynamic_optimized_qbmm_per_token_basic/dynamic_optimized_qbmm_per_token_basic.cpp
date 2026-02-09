@@ -24,27 +24,38 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     size_t lenA = static_cast<size_t>(m) * k;
     size_t lenB = static_cast<size_t>(k) * n;
     size_t lenC = static_cast<size_t>(m) * n;
+    size_t lenScale = static_cast<size_t>(n);
+    size_t lenPerTokenScale = static_cast<size_t>(m);
 
     size_t sizeA = lenA * sizeof(fp16_t);
     size_t sizeB = lenB * sizeof(fp16_t);
     size_t sizeC = lenC * sizeof(fp16_t);
+    size_t sizeScale = lenScale * sizeof(float);
+    size_t sizePerTokenScale = lenPerTokenScale * sizeof(float);
 
     std::vector<fp16_t> hostA(lenA);
     std::vector<fp16_t> hostB(lenB);
     std::vector<fp16_t> hostC(lenC);
+    std::vector<float> hostScale(lenScale);
+    std::vector<float> hostPerTokenScale(lenPerTokenScale);
 
     // Catlass::golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
     // Catlass::golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
 
-    uint8_t *dA, *dB, *dC, *dW, *dTilingParams;
+    uint8_t *dA, *dB, *dC, *dW, *dScale, *dPerTokenScale, *dTilingParams;
 
     ACL_CHECK(aclrtMalloc((void **)&dA, sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMalloc((void **)&dB, sizeB, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMalloc((void **)&dC, sizeC, ACL_MEM_MALLOC_HUGE_FIRST));
+    ACL_CHECK(aclrtMalloc((void **)&dScale, sizeScale, ACL_MEM_MALLOC_HUGE_FIRST));
+    ACL_CHECK(aclrtMalloc((void **)&dPerTokenScale, sizePerTokenScale, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMalloc((void **)&dTilingParams, sizeof(TilingParams), ACL_MEM_MALLOC_HUGE_FIRST));
 
     ACL_CHECK(aclrtMemcpy(dA, sizeA, hostA.data(), sizeA, ACL_MEMCPY_HOST_TO_DEVICE));
     ACL_CHECK(aclrtMemcpy(dB, sizeB, hostB.data(), sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
+    ACL_CHECK(aclrtMemcpy(dScale, sizeScale, hostScale, sizeScale, ACL_MEMCPY_HOST_TO_DEVICE));
+    ACL_CHECK(aclrtMemcpy(dPerTokenScale, sizePerTokenScale, hostPerTokenScale,
+        sizePerTokenScale, ACL_MEMCPY_HOST_TO_DEVICE));
 
     size_t workspaceSize = DynamicOptimizedMatmulGetWorkspace(tilingParams);
     if (workspaceSize > 0) {
@@ -58,7 +69,7 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     ACL_CHECK(aclrtMemcpy(
         dTilingParams, sizeof(TilingParams), &tilingParams, sizeof(TilingParams), ACL_MEMCPY_HOST_TO_DEVICE));
 
-    ExecuteDynamicOptimizedMatmul(stream, fftsAddr, dA, dB, dC, dW, dTilingParams, tilingParams);
+    ExecuteDynamicOptimizedMatmul(stream, fftsAddr, dA, dB, dC, dW, dScale, dPerTokenScale, dTilingParams, tilingParams);
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, dC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
@@ -96,6 +107,8 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     ACL_CHECK(aclrtFree(dA));
     ACL_CHECK(aclrtFree(dB));
     ACL_CHECK(aclrtFree(dC));
+    ACL_CHECK(aclrtFree(dScale));
+    ACL_CHECK(aclrtFree(dPerTokenScale));
     ACL_CHECK(aclrtFree(dTilingParams));
     if (workspaceSize > 0) {
         ACL_CHECK(aclrtFree(dW));
