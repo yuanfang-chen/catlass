@@ -32,9 +32,9 @@ if __name__ == "__main__":
     kernel_info = {}
 
     os.makedirs(Config.WRAPPER_CODE_PATH, exist_ok=True)
-    CommonMatmulTemplate.gen_code("half", kernel_info)
+    # CommonMatmulTemplate.gen_code("half", kernel_info)
     # SmallMatmulTemplate.gen_code("half", kernel_info)
-    PaddingCommonMatmulTemplate.gen_code("half", kernel_info)
+    # PaddingCommonMatmulTemplate.gen_code("half", kernel_info)
     PaddingPerTokenMatmulTemplate.gen_code("half", kernel_info)
     # PaddingMultiCoreSplitkMatmulTemplate.gen_code("half", kernel_info)
     # PaddingStreamkMatmulTemplate.gen_code("half", kernel_info)

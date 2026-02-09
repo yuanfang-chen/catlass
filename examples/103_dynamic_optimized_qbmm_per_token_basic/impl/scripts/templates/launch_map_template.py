@@ -24,7 +24,7 @@ class LaunchMapTemplate:
 #include "tiling_params.h"
 
 #define DECLARE_KERNEL_FUNC(kernelName) \\
-    void Launch##kernelName(aclrtStream&, uint64_t, uint8_t*, uint8_t*, uint8_t*, uint8_t*, uint8_t*, TilingParams&); \\
+    void Launch##kernelName(aclrtStream&, uint64_t, uint8_t*, uint8_t*, uint8_t*, uint8_t*, uint8_t*, uint8_t*, uint8_t*, TilingParams&); \\
     size_t kernelName##GetWorkspaceSize(TilingParams&);
 
 {declare_list}
