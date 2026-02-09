@@ -115,11 +115,14 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
     using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
 
+    using LayoutScale = Catlass::layout::VectorLayout;
+    using LayoutPerTokenScale = Catlass::layout::VectorLayout;
+
     // --------- Epilogue
     constexpr uint32_t ubStages = 2;
     using EpilogueDispatchPolicy = Catlass::Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
-    using ScaleType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
-    using PerTokenScaleType = Catlass::Gemm::GemmType<float, Catlass::layout::ColumnMajor>;
+    using ScaleType = Catlass::Gemm::GemmType<float, LayoutScale>;
+    using PerTokenScaleType = Catlass::Gemm::GemmType<float, LayoutPerTokenScale>;
     using DType = Catlass::Gemm::GemmType<half, Catlass::layout::RowMajor>;
     using RowBroadcastMulType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
     using BroadcastOneBlkType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
@@ -169,9 +172,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- Kernel
     using ElementScale = float;
     using ElementPerTokenScale = float;
-    
-    using LayoutScale = Catlass::layout::RowMajor;
-    using LayoutPerTokenScale = Catlass::layout::ColumnMajor;
 
     LayoutScale layoutScale{n};
     LayoutPerTokenScale layoutPerTokenScale{m};
