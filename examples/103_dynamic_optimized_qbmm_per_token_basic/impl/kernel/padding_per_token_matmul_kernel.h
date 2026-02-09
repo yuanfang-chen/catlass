@@ -137,10 +137,10 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
     //     EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
     //     TileOneBlkColumnBroadcastMul, TileCopyEpilogue, TileScheduler>;
-    using BlockEpilogue = Epilogue::Block::BlockEpilogue<
+    using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
         EpilogueDispatchPolicy, CType, PerTokenScaleType, DType, 
         TileBroadcastOneBlk, TileOneBlkColumnBroadcastMul, 
-        TileCopy, TileScheduler>;
+        TileCopyEpilogue, TileScheduler>;
     // --------- Epilogue
     
     // --------- BlockScheduler
