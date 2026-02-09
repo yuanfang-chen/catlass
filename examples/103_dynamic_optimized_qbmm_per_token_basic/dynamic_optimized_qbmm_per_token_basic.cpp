@@ -53,8 +53,8 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
     ACL_CHECK(aclrtMemcpy(dA, sizeA, hostA.data(), sizeA, ACL_MEMCPY_HOST_TO_DEVICE));
     ACL_CHECK(aclrtMemcpy(dB, sizeB, hostB.data(), sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
-    ACL_CHECK(aclrtMemcpy(dScale, sizeScale, hostScale, sizeScale, ACL_MEMCPY_HOST_TO_DEVICE));
-    ACL_CHECK(aclrtMemcpy(dPerTokenScale, sizePerTokenScale, hostPerTokenScale,
+    ACL_CHECK(aclrtMemcpy(dScale, sizeScale, hostScale.data(), sizeScale, ACL_MEMCPY_HOST_TO_DEVICE));
+    ACL_CHECK(aclrtMemcpy(dPerTokenScale, sizePerTokenScale, hostPerTokenScale.data(),
         sizePerTokenScale, ACL_MEMCPY_HOST_TO_DEVICE));
 
     size_t workspaceSize = DynamicOptimizedMatmulGetWorkspace(tilingParams);

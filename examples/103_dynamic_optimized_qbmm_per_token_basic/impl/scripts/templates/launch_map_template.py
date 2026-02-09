@@ -30,7 +30,7 @@ class LaunchMapTemplate:
 {declare_list}
 
 std::unordered_map<uint64_t, void(*)(aclrtStream&, uint64_t, 
-    uint8_t*, uint8_t*, uint8_t*, uint8_t*, uint8_t*, TilingParams&)> launchKernelFuncMap = {{ 
+    uint8_t*, uint8_t*, uint8_t*, uint8_t*, uint8_t*, uint8_t*, uint8_t*, TilingParams&)> launchKernelFuncMap = {{ 
 {launch_func_list}
 }};
 
