@@ -108,12 +108,15 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
     using RemovePaddingBuilderC = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagC, ArchTag, ElementC, LayoutC>;
     using PaddingA = typename PaddingBuilderA::Padding;
-    using PaddingB = typename PaddingBuilderB::Padding;
-    using RemovePaddingC = typename RemovePaddingBuilderC::Padding;
+    // using PaddingB = typename PaddingBuilderB::Padding;
+    // using RemovePaddingC = typename RemovePaddingBuilderC::Padding;
 
-    using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
-    using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
-    using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
+    // using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
+    // using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
+    // using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
+    using AType = Catlass::Gemm::GemmType<ElementA, LayoutA>;
+    using BType = Catlass::Gemm::GemmType<ElementB, LayoutB>;
+    using CType = Catlass::Gemm::GemmType<half, layout::RowMajor>;
 
     // --------- Epilogue
     constexpr uint32_t ubStages = 2;
@@ -161,10 +164,13 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     using L1TileShape = Catlass::GemmShape<128, 256, 1024>;
     using L0TileShape = Catlass::GemmShape<128, 256, 256>;
-    using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
-    using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
+    // using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
+    // using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
     // using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
-    using CType = Gemm::GemmType<half, layout::RowMajor>;
+    using AType = Catlass::Gemm::GemmType<ElementA, LayoutA>;
+    using BType = Catlass::Gemm::GemmType<ElementB, LayoutB>;
+    using CType = Catlass::Gemm::GemmType<half, layout::RowMajor>;
+
     using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
 
     // using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
