@@ -28,15 +28,20 @@ add_dependencies(shared_lib catlass_kernel)
 add_dependencies(shared_lib catlass_kernel_static)
 
 if(DEFINED CATLASS_BUILD_USAGE AND CATLASS_BUILD_USAGE)
-    add_executable(basic_matmul_shared_lib basic_matmul_shared_lib.cpp)
-    target_compile_definitions(basic_matmul_shared_lib PRIVATE CATLASS_EXAMPLE_NAME=basic_matmul_shared_lib)
-    target_include_directories(basic_matmul_shared_lib PRIVATE 
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
-        ${ASCEND_HOME_PATH}/include
-        ${ASCEND_HOME_PATH}/include/aclnn)
-    target_link_libraries(basic_matmul_shared_lib PRIVATE catlass_kernel_static)
-    add_dependencies(shared_lib basic_matmul_shared_lib)
-    install(TARGETS basic_matmul_shared_lib DESTINATION bin COMPONENT shared_lib)
+    file(GLOB CATLASS_SHARED_LIB_EXAMPLES ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
+    foreach(EXAMPLE_FILE IN LISTS CATLASS_SHARED_LIB_EXAMPLES)
+        get_filename_component(EXAMPLE_NAME ${EXAMPLE_FILE} NAME)
+        get_filename_component(EXAMPLE_NAME_WE ${EXAMPLE_FILE} NAME_WE)
+        add_executable(${EXAMPLE_NAME_WE} ${EXAMPLE_NAME})
+        target_compile_definitions(${EXAMPLE_NAME_WE} PRIVATE CATLASS_EXAMPLE_NAME=${EXAMPLE_NAME_WE})
+        target_include_directories(${EXAMPLE_NAME_WE} PRIVATE
+                ${CMAKE_CURRENT_SOURCE_DIR}/include
+                ${ASCEND_HOME_PATH}/include
+                ${ASCEND_HOME_PATH}/include/aclnn)
+        target_link_libraries(${EXAMPLE_NAME_WE} PRIVATE catlass_kernel_static)
+        add_dependencies(shared_lib ${EXAMPLE_NAME_WE})
+        install(TARGETS ${EXAMPLE_NAME_WE} DESTINATION bin COMPONENT shared_lib)
+    endforeach()
 endif()
 
 install(TARGETS catlass_kernel catlass_kernel_static
