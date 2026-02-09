@@ -32,14 +32,11 @@
 namespace py = pybind11;
 using namespace CatlassKernel;
 
-#define RUN_CATLASS_KERNEL(OP_NAME, KERNEL_FUNC, KERNEL_ARGS) \
-    do { \
-        at_npu::native::OpCommand cmd; \
-        cmd.RunOpApiV2(OP_NAME, [=]() -> int { \
-            KERNEL_FUNC KERNEL_ARGS; \
-            return 0; \
-        }); \
-    } while(0)
+#define RUN_NPU_FUNC(func, ...) \
+    at_npu::native::OpCommand::RunOpApiV2(#func, [=]() -> int { \
+        func(__VA_ARGS__); \
+        return 0; \
+    });
 
 namespace CatlassKernelWrapper {
 
@@ -51,7 +48,7 @@ at::Tensor RunBasicMatmul(const at::Tensor &mat1, const at::Tensor &mat2, const 
     uint32_t aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
     // Asynchronous kernel execution
-    RUN_CATLASS_KERNEL("basic_matmul", BasicMatmul, (aicCoreNum, stream, kernelInfo));
+    RUN_NPU_FUNC(BasicMatmul, aicCoreNum, stream, kernelInfo);
     return output;
 }
 
