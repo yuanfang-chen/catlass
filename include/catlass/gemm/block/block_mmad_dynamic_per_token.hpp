@@ -140,12 +140,12 @@ public:
             AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
         }
 
-        // TODO: Copy scale from GM to L1
-        auto layoutTileScale = layoutScale.GetTileLayout(MakeCoord(l1TileShape.n()));
-        LayoutL1Scale layoutL1KTileScale{l1TileShape.n()};
-        AscendC::WaitFlag<AscendC::HardEvent::FIX_MTE2>(l1ScaleEventList[l1ScaleListId]);
-        copyGmToL1Scale(l1ScaleBufList[l1ScaleListId], gmScale, layoutL1KTileScale, layoutTileScale);
-        AscendC::SetFlag<AscendC::HardEvent::MTE2_FIX>(l1ScaleEventList[l1ScaleListId]);
+        // // TODO: Copy scale from GM to L1
+        // auto layoutTileScale = layoutScale.GetTileLayout(MakeCoord(l1TileShape.n()));
+        // LayoutL1Scale layoutL1KTileScale{l1TileShape.n()};
+        // AscendC::WaitFlag<AscendC::HardEvent::FIX_MTE2>(l1ScaleEventList[l1ScaleListId]);
+        // copyGmToL1Scale(l1ScaleBufList[l1ScaleListId], gmScale, layoutL1KTileScale, layoutTileScale);
+        // AscendC::SetFlag<AscendC::HardEvent::MTE2_FIX>(l1ScaleEventList[l1ScaleListId]);
 
         uint32_t startTileIdx = 0;
         if constexpr (ENABLE_SHUFFLE_K) {
