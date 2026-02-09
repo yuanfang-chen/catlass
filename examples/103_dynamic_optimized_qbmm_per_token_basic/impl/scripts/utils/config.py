@@ -41,7 +41,7 @@ class Config:
         "PaddingPerTokenMatmulKernel": 11, 
     }
 
-    DTYPE_MAP = {"half": 0, "float": 1}
+    DTYPE_MAP = {"half": 0, "float": 1, "int8_t": 2}
 
     @staticmethod
     def get_tiling_key(

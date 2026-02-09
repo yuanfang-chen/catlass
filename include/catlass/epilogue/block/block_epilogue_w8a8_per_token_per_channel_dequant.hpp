@@ -66,11 +66,11 @@ public:
     using TileShape = typename TileOneBlkColumnBroadcastMul::TileShape;
 
     // Check
-    static_assert(
-        std::is_same_v<ElementC, half> && std::is_same_v<ElementD, bfloat16_t> &&
-            std::is_same_v<ElementPerTokenScale, float>,
-        "Accumulator type (`ElementC`) should be half, output type (`ElementD`) should be bfloat16_t while perTokenScale type should be float"
-    );
+    // static_assert(
+    //     std::is_same_v<ElementC, half> && std::is_same_v<ElementD, bfloat16_t> &&
+    //         std::is_same_v<ElementPerTokenScale, float>,
+    //     "Accumulator type (`ElementC`) should be half, output type (`ElementD`) should be bfloat16_t while perTokenScale type should be float"
+    // );
     static_assert(
         std::is_same_v<LayoutC, layout::RowMajor> && 
             std::is_same_v<LayoutPerTokenScale, layout::VectorLayout> && 

@@ -35,7 +35,7 @@ if __name__ == "__main__":
     # CommonMatmulTemplate.gen_code("half", kernel_info)
     # SmallMatmulTemplate.gen_code("half", kernel_info)
     # PaddingCommonMatmulTemplate.gen_code("half", kernel_info)
-    PaddingPerTokenMatmulTemplate.gen_code("half", kernel_info)
+    PaddingPerTokenMatmulTemplate.gen_code("int8_t", kernel_info)
     # PaddingMultiCoreSplitkMatmulTemplate.gen_code("half", kernel_info)
     # PaddingStreamkMatmulTemplate.gen_code("half", kernel_info)
     # LocalPaddingCPaddingCommonMatmulTemplate.gen_code("half", kernel_info)

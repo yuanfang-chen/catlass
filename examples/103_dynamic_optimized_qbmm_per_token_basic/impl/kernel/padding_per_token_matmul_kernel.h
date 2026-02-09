@@ -143,7 +143,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using TileScheduler = Catlass::Epilogue::Tile::EpilogueHorizontalTileSwizzle;
 
     using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
-        EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
+        EpilogueDispatchPolicy, CType, PerTokenScaleType, DType, TileBroadcastOneBlk,
         TileOneBlkColumnBroadcastMul, TileCopyEpilogue, TileScheduler>;
     // --------- Epilogue
     
