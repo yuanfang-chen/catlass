@@ -170,13 +170,17 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
     using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
     using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
+    // static_assert(std::is_same_v<AType::Element, half>, "AType is not half");
+    // static_assert(std::is_same_v<AType::Element, int8_t>, "AType is not int8_t");
+    // static_assert(std::is_same_v<BType::Element, half>, "BType is not half");
+    // static_assert(std::is_same_v<BType::Element, int8_t>, "BType is not int8_t");
     using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
 
     using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
 
     // using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
     // using TileCopyMmad = Catlass::Gemm::Tile::QuantPerTokenTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::NO_QUANT>;
-    using TileCopyMmad = Catlass::Gemm::Tile::QuantTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::PER_CHANNEL>;
+    using TileCopyMmad = Catlass::Gemm::Tile::QuantW8A8TileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::PER_CHANNEL>;
     
 
     // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
@@ -192,9 +196,16 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     
     // using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingPerTokenMatmul<
     //     PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingC>;
-    using MatmulKernel = Catlass::Gemm::Kernel::W8A8MatmulPerTokenPerChannelDequant<BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementScale, LayoutScale>;
-    typename MatmulKernel::Params params{problemShape, l1TileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC, 
-        gmWA, gmWB, gmWC, gmScale, layoutScale, gmPerTokenScale, layoutPerTokenScale, swizzleOffset, swizzleDirection};
+    using MatmulKernel = Catlass::Gemm::Kernel::W8A8MatmulPerTokenPerChannelDequant<
+        BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementScale, LayoutScale>;
+    typename MatmulKernel::Params params{
+        problemShape, 
+        gmA, layoutA, 
+        gmB, layoutB,  
+        gmScale, layoutScale, 
+        gmPerTokenScale, layoutPerTokenScale, 
+        gmC, layoutC, 
+        gmWC};
     // call a kernel
     MatmulKernel matmul;
     // --------- Kernel
