@@ -247,7 +247,7 @@ public:
             // Compute block-scoped matrix multiply-add
             if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
                 blockMmad(
-                    gmScale[gmOffsetScale], layoutScale,
+                    // gmScale[gmOffsetScale], layoutScale,
                     gmA[gmOffsetA], layoutA,
                     gmB[gmOffsetB], layoutB,
                     gmC[gmOffsetC], layoutC,
@@ -257,7 +257,7 @@ public:
             } else {
                 callbackBeforeFixpipe();
                 blockMmad(
-                    gmScale[gmOffsetScale], layoutScale,
+                    // gmScale[gmOffsetScale], layoutScale,
                     gmA[gmOffsetA], layoutA,
                     gmB[gmOffsetB], layoutB,
                     gmC[gmOffsetC], layoutC,
