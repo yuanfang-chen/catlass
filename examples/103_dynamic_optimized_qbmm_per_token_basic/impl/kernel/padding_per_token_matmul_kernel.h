@@ -24,7 +24,6 @@
 #include "catlass/layout/layout.hpp"
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/gemm/block/block_swizzle.hpp"
-#include "catlass/gemm/kernel/dynamic_padding_per_token_matmul.hpp"
 #include "catlass/gemm/kernel/w8a8_matmul_per_token_per_channel_dequant.hpp"
 #include "catlass/gemm/gemm_type.hpp"
 

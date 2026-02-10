@@ -127,20 +127,6 @@ struct MmadAtlasA2W4A4MatmulPerTokenPerChannelDequant :
         ENABLE_SHUFFLE_K_
     > {
 };
-
-template <uint32_t PRELOAD_STAGES_, uint32_t L1_STAGES_, uint32_t L0A_STAGES_, uint32_t L0B_STAGES_,
-    uint32_t L0C_STAGES_, bool ENABLE_UNIT_FLAG_, bool ENABLE_SHUFFLE_K_>
-struct MmadAtlasA2W8A8MatmulPerTokenPerChannelDequant :
-    public MmadAtlasA2PreloadAsyncWithCallback<
-        PRELOAD_STAGES_,
-        L1_STAGES_,
-        L0A_STAGES_,
-        L0B_STAGES_,
-        L0C_STAGES_,
-        ENABLE_UNIT_FLAG_,
-        ENABLE_SHUFFLE_K_
-    > {
-};
 ////////////////////
 // new add
 template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false, bool ENABLE_ABBA_ = false>
@@ -207,13 +193,6 @@ struct MmadAtlasA2W8A16 : public MmadAtlasA2 {
 
 template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false>
 struct MmadAtlasA2DynamicCommon : public MmadAtlasA2 {
-    static constexpr uint32_t STAGES = 2;
-    static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
-    static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
-};
-
-template <bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false>
-struct MmadAtlasA2DynamicPerTokenDequant : public MmadAtlasA2 {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
     static constexpr bool ENABLE_SHUFFLE_K = ENABLE_SHUFFLE_K_;
