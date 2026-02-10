@@ -143,6 +143,7 @@ foreach(EXAMPLE
     39_big_matmul_tla
     40_flash_attention_infer_tla
     41_sparse_matmul_tla
+    42_quant_optimized_matmul_tla
     102_dynamic_optimized_matmul
 )
 if(NOT DEFINED CATLASS_BISHENG_ARCH OR NOT CATLASS_BISHENG_ARCH OR CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
