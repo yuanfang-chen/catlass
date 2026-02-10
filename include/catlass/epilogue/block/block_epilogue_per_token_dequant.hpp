@@ -396,8 +396,8 @@ public:
 
     // Tile copy
     using CopyGmToUbC = typename TileCopy_::CopyGmToUbC;
-    using CopyGmToUbScale = typename TileCopy_::CopyGmToUbScale;
-    using CopyGmToUbPerTokenScale = typename TileCopy_::CopyGmToUbPerTokenScale;
+    using CopyGmToUbScale = typename TileCopy_::CopyGmToUbX;
+    using CopyGmToUbPerTokenScale = typename TileCopy_::CopyGmToUbY;
     using CopyUbToGmD = typename TileCopy_::CopyUbToGmD;
 
     using EpilogueTileSwizzle = EpilogueTileSwizzle_;

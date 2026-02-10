@@ -95,7 +95,7 @@ size_t {get_workspace_func_name}(TilingParams& tilingParams)
 
             element_a = dtype
             element_b = dtype
-            element_c = dtype
+            element_c = "half"
             layout_a = Config.LAYOUT_TAG_MAP[l_tag_a]
             layout_b = Config.LAYOUT_TAG_MAP[l_tag_b]
             layout_c = "Catlass::layout::RowMajor"

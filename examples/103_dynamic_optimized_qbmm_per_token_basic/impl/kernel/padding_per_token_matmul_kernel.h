@@ -100,7 +100,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     uint32_t swizzleDirection = static_cast<uint32_t>(tiling->swizzleDirection);
 
     Catlass::GemmCoord problemShape(m, n, k);
-    Catlass::GemmCoord l1TileShape(m1, n1, k1);
+    // Catlass::GemmCoord l1TileShape(m1, n1, k1);
     LayoutA layoutA{m, k, strideA};
     LayoutB layoutB{k, n, strideB};
     LayoutC layoutC{m, n, strideC};
@@ -137,11 +137,11 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         Catlass::Epilogue::Tile::TileBroadcastOneBlk<ArchTag, BroadcastOneBlkType, EpilogueTileShape::ROW>;
     using TileOneBlkColumnBroadcastMul =
         Catlass::Epilogue::Tile::TileOneBlkColumnBroadcastMul<ArchTag, OneBlkColumnBroadcastMulType, EpilogueTileShape>;
-    using TileCopy = Catlass::Epilogue::Tile::TileCopy<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
+    using TileCopy = Catlass::Epilogue::Tile::TileCopy<ArchTag, MatMulType, ScaleType, PerTokenScaleType, CType>;
     using TileScheduler = Catlass::Epilogue::Tile::EpilogueHorizontalTileSwizzle;
 
     using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
-        EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
+        EpilogueDispatchPolicy, MatMulType, ScaleType, PerTokenScaleType, CType, TileRowBroadcastMul, TileBroadcastOneBlk,
         TileOneBlkColumnBroadcastMul, TileCopy, TileScheduler>;
     // using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopyW8A8Gemm<ArchTag, MatMulType, PerTokenScaleType, CType>;
     // using TileScheduler = Catlass::Epilogue::Tile::EpilogueHorizontalTileSwizzle;
@@ -156,30 +156,13 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- BlockScheduler
     
     // --------- BlockMmad
-    constexpr uint32_t preloadStages = 1;
-    constexpr uint32_t l1Stages = 2;
-    constexpr uint32_t l0AStages = 2;
-    constexpr uint32_t l0BStages = 2;
-    constexpr uint32_t l0CStages = 1;
-    constexpr uint32_t workspaceStages = 2;
 
-    constexpr bool enableUnitFlag = true;
-    constexpr bool enableShuffleK = true;
     // using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicPerTokenDequant<enableUnitFlag, enableShuffleK>;
-    using DispatchPolicy = Catlass::Gemm::MmadAtlasA2W8A8MatmulPerTokenPerChannelDequant<
-        preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
+    // using DispatchPolicy = Catlass::Gemm::MmadAtlasA2W8A8MatmulPerTokenPerChannelDequant<
+    //     preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
 
-    using L1TileShape = Catlass::GemmShape<128, 256, 1024>;
-    using L0TileShape = Catlass::GemmShape<128, 256, 256>;
-    using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
-    // using AType = Catlass::Gemm::GemmType<ElementA, LayoutA>;
-    // using BType = Catlass::Gemm::GemmType<ElementB, LayoutB>;
-    // static_assert(std::is_same_v<AType::Element, half>, "AType is not half");
-    // static_assert(std::is_same_v<AType::Element, int8_t>, "AType is not int8_t");
-    // static_assert(std::is_same_v<BType::Element, half>, "BType is not half");
-    // static_assert(std::is_same_v<BType::Element, int8_t>, "BType is not int8_t");
-    // using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
-
+    using L1TileShape = Catlass::GemmShape<128, 256, 512>;
+    using L0TileShape = Catlass::GemmShape<128, 256, 128>;
     using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
 
     // using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
@@ -187,7 +170,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // using TileCopyMmad = Catlass::Gemm::Tile::QuantW8A8TileCopy<ArchTag, AType, BType, MatMulType, void, ScaleGranularity::PER_CHANNEL>;
     
     // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
-    using ArchTag = Arch::AtlasA2;
+    constexpr uint32_t workspaceStages = 2;
     constexpr uint32_t preloadStages = 1;
     constexpr uint32_t l1Stages = 2;
     constexpr uint32_t l0AStages = 2;
@@ -195,9 +178,9 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     constexpr uint32_t l0CStages = 1;
     constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
+    using DispatchPolicy = Catlass::Gemm::MmadAtlasA2PreloadAsyncWithCallback<
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
-    using BlockMmad = Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType>;
+    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, MatMulType>;
     // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, MatMulType>;
     // --------- BlockMmad
 
