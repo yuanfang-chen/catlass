@@ -153,7 +153,7 @@ endif()
 endforeach()
 
 if(CATLASS_BISHENG_ARCH STREQUAL "950")
-    add_subdirectory(41_950_basic_matmul)
+    add_subdirectory(42_950_basic_matmul)
 endif()
 
 # advanded examples
