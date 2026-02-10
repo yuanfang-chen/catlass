@@ -90,11 +90,6 @@ struct EpilogueAtlasA2PerTokenDequant {
 struct EpilogueAtlasA2W4A4PerTokenPerChannelDequant {
     using ArchTag = Arch::AtlasA2;
 };
-
-// For AtlasA2, W8A8 epilogue process
-struct EpilogueAtlasA2W8A8PerTokenPerChannelDequant {
-    using ArchTag = Arch::AtlasA2;
-};
 ////////////////////////////
 /// new add
 // For AtlasA2, GEMM

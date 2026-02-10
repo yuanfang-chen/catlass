@@ -426,38 +426,6 @@ struct QuantPerTokenTileCopy : public TileCopy<ArchTag, AType, BType, CType, Bia
     >;
 };
 
-// fixpipe开启随路量化
-template <
-    /// Tag indicating architecture
-    class ArchTag,
-    /// GemmType for A matrix operand
-    class AType,
-    /// GemmType type for B matrix operand
-    class BType,
-    /// GemmType type for C matrix operand
-    class CType,
-    /// GemmType type for Bias operand
-    class BiasType = void,
-    /// GemmType type for Bias operand
-    ScaleGranularity SCALE_GRANU = ScaleGranularity::PER_TENSOR
->
-struct QuantW8A8TileCopy : public TileCopy<ArchTag, AType, BType, CType, BiasType> {
-    // 重写 CopyL0CToGm
-    // using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<int8_t, int8_t>::ElementAccumulator;
-    using ElementAccumulator = typename TileCopy<ArchTag, AType, BType, CType, BiasType>::ElementAccumulator;
-    using CopyL0CToGm = Gemm::Tile::CopyL0CToGm<ArchTag, ElementAccumulator, CType, SCALE_GRANU, false>;
-
-    using CopyGmToL1Scale = Gemm::Tile::CopyGmToL1<ArchTag,
-        Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::GM>,
-        Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::A1>
-    >;
-
-    using CopyL1ToFP = Gemm::Tile::CopyL1ToFP<ArchTag,
-        Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::A1>,
-        Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::C2PIPE2GM>
-    >;
-};
-
 // sparse Tile
 template <
     /// Tag indicating architecture
