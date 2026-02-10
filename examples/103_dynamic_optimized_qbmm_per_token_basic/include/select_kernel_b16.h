@@ -339,6 +339,15 @@ bool PaddingCommonMatmulB16Handler(TilingParams &params, PlatformInfo& platformI
     return false;
 }
 
+bool PaddingPerTokenMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
+{
+    uint8_t kernelSerial = 11;
+    
+    params.tilingKey.SetTilingKey(kernelSerial, 
+        params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC); 
+    return true;
+}
+
 bool PaddingMultiCoreSplitkMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
 {
     // The template does not support cases where the stride of matrix C is greater than its shape.
@@ -545,13 +554,14 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
 
     using HandlerPtr = bool (*)(TilingParams& tilingParams, PlatformInfo& platformInfo);
     HandlerPtr handlers[] = {
-        AivMatmulB16Handler,
-        SmallMatmulB16Handler,
-        PaddingMultiCoreSplitkMatmulB16Handler,
-        PaddingStreamkMatmulB16Handler,
-        LocalPaddingCPaddingCommonMatmulB16Handler,
-        PaddingCommonMatmulB16Handler,
-        CommonMatmulB16Handler
+        // AivMatmulB16Handler,
+        // SmallMatmulB16Handler,
+        // PaddingMultiCoreSplitkMatmulB16Handler,
+        // PaddingStreamkMatmulB16Handler,
+        // LocalPaddingCPaddingCommonMatmulB16Handler,
+        // PaddingCommonMatmulB16Handler,
+        // CommonMatmulB16Handler, 
+        PaddingPerTokenMatmulB16Handler
     };
 
     for (auto handler : handlers) {
