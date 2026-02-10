@@ -342,9 +342,9 @@ bool PaddingCommonMatmulB16Handler(TilingParams &params, PlatformInfo& platformI
 bool PaddingPerTokenMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
     uint8_t kernelSerial = 11;
-    
+    // dtype int8_t -> 2
     params.tilingKey.SetTilingKey(kernelSerial, 
-        params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC); 
+        params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 2); 
     return true;
 }
 

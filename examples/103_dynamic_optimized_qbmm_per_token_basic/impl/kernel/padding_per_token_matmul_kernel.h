@@ -100,7 +100,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     uint32_t swizzleDirection = static_cast<uint32_t>(tiling->swizzleDirection);
 
     Catlass::GemmCoord problemShape(m, n, k);
-    // Catlass::GemmCoord l1TileShape(m1, n1, k1);
     LayoutA layoutA{m, k, strideA};
     LayoutB layoutB{k, n, strideB};
     LayoutC layoutC{m, n, strideC};
@@ -123,9 +122,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- Epilogue
     constexpr uint32_t ubStages = 2;
     using EpilogueDispatchPolicy = Catlass::Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
-
-    // using EpilogueDispatchPolicy = Catlass::Epilogue::EpilogueAtlasA2W8A8PerTokenPerChannelDequant;
-
     using ScaleType = Catlass::Gemm::GemmType<float, LayoutScale>;
     using PerTokenScaleType = Catlass::Gemm::GemmType<float, LayoutPerTokenScale>;
     using RowBroadcastMulType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
@@ -143,12 +139,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
         EpilogueDispatchPolicy, MatMulType, ScaleType, PerTokenScaleType, CType, TileRowBroadcastMul, TileBroadcastOneBlk,
         TileOneBlkColumnBroadcastMul, TileCopy, TileScheduler>;
-    // using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopyW8A8Gemm<ArchTag, MatMulType, PerTokenScaleType, CType>;
-    // using TileScheduler = Catlass::Epilogue::Tile::EpilogueHorizontalTileSwizzle;
-
-    // using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
-    //     EpilogueDispatchPolicy, CType, PerTokenScaleType, MatMulType, TileBroadcastOneBlk,
-    //     TileOneBlkColumnBroadcastMul, TileCopyEpilogue, TileScheduler>;
+    
     // --------- Epilogue
     
     // --------- BlockScheduler
@@ -156,20 +147,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- BlockScheduler
     
     // --------- BlockMmad
-
-    // using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicPerTokenDequant<enableUnitFlag, enableShuffleK>;
-    // using DispatchPolicy = Catlass::Gemm::MmadAtlasA2W8A8MatmulPerTokenPerChannelDequant<
-    //     preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
-
     using L1TileShape = Catlass::GemmShape<128, 256, 256>;
     using L0TileShape = Catlass::GemmShape<128, 256, 64>;
-    // using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
-
-    // using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
-    // using TileCopyMmad = Catlass::Gemm::Tile::QuantPerTokenTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::NO_QUANT>;
-    // using TileCopyMmad = Catlass::Gemm::Tile::QuantW8A8TileCopy<ArchTag, AType, BType, MatMulType, void, ScaleGranularity::PER_CHANNEL>;
-    
-    // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
     constexpr uint32_t workspaceStages = 2;
     constexpr uint32_t preloadStages = 1;
     constexpr uint32_t l1Stages = 2;
@@ -182,7 +161,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
     
     using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, MatMulType>;
-    // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, MatMulType>;
     // --------- BlockMmad
 
     // --------- Kernel
@@ -192,8 +170,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     LayoutScale layoutScale{n};
     LayoutPerTokenScale layoutPerTokenScale{m};
     
-    // using MatmulKernel = Catlass::Gemm::Kernel::DynamicPaddingPerTokenMatmul<
-    //     PaddingA, PaddingB, BlockMmad, BlockEpilogue, BlockScheduler, RemovePaddingC>;
     using MatmulKernel = Catlass::Gemm::Kernel::W8A8MatmulPerTokenPerChannelDequant<
         BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementScale, LayoutScale>;
     typename MatmulKernel::Params params{
