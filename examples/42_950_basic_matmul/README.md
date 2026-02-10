@@ -1,5 +1,8 @@
-# BasicMatmulTla Example Readme
+# 950BasicMatmulTla Example Readme
+**注意：社区包8.5.0及更早版本暂不支持950能力**
+
 ## 代码组织
+
 ```
 ├── 42_950_basic_matmul
 │   ├── CMakeLists.txt     # CMake编译文件
