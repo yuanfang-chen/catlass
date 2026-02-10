@@ -27,7 +27,7 @@ struct CopyUb2Gm {
 };
 
 template <typename Element>
-struct CopyUb2Gm<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMajor>> {
+struct CopyUb2Gm<Arch::AtlasA2, Gemm::GemmType<Element, layout::RowMajor>> {
     using LayoutDst = layout::RowMajor;
     using LayoutSrc = layout::RowMajor;
 
@@ -57,7 +57,7 @@ struct CopyUb2Gm<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMajor>> {
 
 // new add vectorlayout version
 template <typename Element>
-struct CopyUb2Gm<Arch::Ascend910B, Gemm::GemmType<Element, layout::VectorLayout>> {
+struct CopyUb2Gm<Arch::AtlasA2, Gemm::GemmType<Element, layout::VectorLayout>> {
     using LayoutSrc = layout::VectorLayout;
     using LayoutDst = layout::VectorLayout;
 
@@ -94,7 +94,7 @@ struct CopyUb2GmAligned {
 };
 
 template <typename Element>
-struct CopyUb2GmAligned<Arch::Ascend910B, Gemm::GemmType<Element, layout::RowMajor>> {
+struct CopyUb2GmAligned<Arch::AtlasA2, Gemm::GemmType<Element, layout::RowMajor>> {
     using LayoutSrc = layout::RowMajor;
     using LayoutDst = layout::RowMajor;
 

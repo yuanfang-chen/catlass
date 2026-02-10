@@ -164,7 +164,7 @@ void Run(Options const &options)
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     constexpr uint32_t L1A_STAGES = 2;
     constexpr uint32_t L1B_STAGES = 2;
     constexpr uint32_t L0A_STAGES = 2;
@@ -172,7 +172,7 @@ void Run(Options const &options)
     constexpr uint32_t L0C_STAGES = 1;
     constexpr bool ENABLE_UNIT_FLAG = false;
     using DispatchPolicy =
-        Conv::Conv910BPingpong<L1A_STAGES, L1B_STAGES, L0A_STAGES, L0B_STAGES, L0C_STAGES, ENABLE_UNIT_FLAG>;
+        Conv::ConvAtlasA2Pingpong<L1A_STAGES, L1B_STAGES, L0A_STAGES, L0B_STAGES, L0C_STAGES, ENABLE_UNIT_FLAG>;
     using FmapL1TileShape = Catlass::Conv2dFmapL1Shape<8, 12, 8>;  // (hoBlock, woBlock, cin1BlockSmall)
     using FilterL1TileShape = Catlass::Conv2dFilterL1Shape<96, 8>; // (coutBlock, cin1BlockBig)
     using L0TileShape = Catlass::Conv2dL0Shape<16, 96, 16>;        // (mL0, nL0, kL0)

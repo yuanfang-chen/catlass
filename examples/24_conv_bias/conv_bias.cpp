@@ -180,9 +180,9 @@ static void Run(const Options &options) {
     constexpr uint32_t l0BStages = 2;
     constexpr uint32_t l0CStages = 1;
     constexpr bool enableUnitFlag = true;
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     using DispatchPolicy =
-        Conv::Conv910BPingpong<l1AStages, l1BStages, l0AStages, l0BStages, l0CStages, enableUnitFlag>;
+        Conv::ConvAtlasA2Pingpong<l1AStages, l1BStages, l0AStages, l0BStages, l0CStages, enableUnitFlag>;
 
     using FmapType = Gemm::GemmType<half, LayoutFmap>;
     using FilterType = Gemm::GemmType<half, LayoutFilter>;
