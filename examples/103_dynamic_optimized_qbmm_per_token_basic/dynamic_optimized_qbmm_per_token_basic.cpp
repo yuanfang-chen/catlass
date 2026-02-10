@@ -39,8 +39,8 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     std::vector<float> hostScale(lenScale);
     std::vector<float> hostPerTokenScale(lenPerTokenScale);
 
-    // Catlass::golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-    // Catlass::golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+    Catlass::golden::FillRandomData<int8_t>(hostA, -5, 5);
+    Catlass::golden::FillRandomData<int8_t>(hostB, -5, 5);
 
     uint8_t *dA, *dB, *dC, *dW, *dScale, *dPerTokenScale, *dTilingParams;
 
@@ -74,35 +74,35 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, dC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
-    // std::vector<float> hostGolden(lenC);
-    // Catlass::GemmCoord problemShape{m, n, k};
-    // if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagRowMajor) {
-    //     Catlass::layout::RowMajor layoutA{m, k};
-    //     Catlass::layout::RowMajor layoutB{k, n};
-    //     Catlass::layout::RowMajor layoutC{m, n};
-    //     Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
-    // } else if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagColumnMajor) {
-    //     Catlass::layout::RowMajor layoutA{m, k};
-    //     Catlass::layout::ColumnMajor layoutB{k, n};
-    //     Catlass::layout::RowMajor layoutC{m, n};
-    //     Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
-    // } else if (layoutTagA == LayoutTag::TagColumnMajor && layoutTagB == LayoutTag::TagRowMajor) {
-    //     Catlass::layout::ColumnMajor layoutA{m, k};
-    //     Catlass::layout::RowMajor layoutB{k, n};
-    //     Catlass::layout::RowMajor layoutC{m, n};
-    //     Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
-    // } else {
-    //     Catlass::layout::ColumnMajor layoutA{m, k};
-    //     Catlass::layout::ColumnMajor layoutB{k, n};
-    //     Catlass::layout::RowMajor layoutC{m, n};
-    //     Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
-    // }
-    // std::vector<uint64_t> errorIndices = Catlass::golden::CompareData(hostC, hostGolden, k);
-    // if (errorIndices.empty()) {
-    //     std::cout << "Compare success." << std::endl;
-    // } else {
-    //     std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
-    // }
+    std::vector<float> hostGolden(lenC);
+    Catlass::GemmCoord problemShape{m, n, k};
+    if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagRowMajor) {
+        Catlass::layout::RowMajor layoutA{m, k};
+        Catlass::layout::RowMajor layoutB{k, n};
+        Catlass::layout::RowMajor layoutC{m, n};
+        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+    } else if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagColumnMajor) {
+        Catlass::layout::RowMajor layoutA{m, k};
+        Catlass::layout::ColumnMajor layoutB{k, n};
+        Catlass::layout::RowMajor layoutC{m, n};
+        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+    } else if (layoutTagA == LayoutTag::TagColumnMajor && layoutTagB == LayoutTag::TagRowMajor) {
+        Catlass::layout::ColumnMajor layoutA{m, k};
+        Catlass::layout::RowMajor layoutB{k, n};
+        Catlass::layout::RowMajor layoutC{m, n};
+        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+    } else {
+        Catlass::layout::ColumnMajor layoutA{m, k};
+        Catlass::layout::ColumnMajor layoutB{k, n};
+        Catlass::layout::RowMajor layoutC{m, n};
+        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+    }
+    std::vector<uint64_t> errorIndices = Catlass::golden::CompareData(hostC, hostGolden, k);
+    if (errorIndices.empty()) {
+        std::cout << "Compare success." << std::endl;
+    } else {
+        std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
+    }
 
     ACL_CHECK(aclrtFree(dA));
     ACL_CHECK(aclrtFree(dB));
