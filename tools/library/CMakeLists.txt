@@ -14,7 +14,7 @@ else()
     message(STATUS "CATLASS_LIBRARY_KERNELS=${CATLASS_LIBRARY_KERNELS}")
 endif()
 
-set(ARCH "910B")
+set(ARCH "AtlasA2")
 
 find_package(Python COMPONENTS Interpreter REQUIRED)
 execute_process(

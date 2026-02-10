@@ -47,8 +47,8 @@ void ConvBiasImpl(const uint32_t blockNum, aclrtStream stream, const ConvKernelI
     constexpr uint32_t l0BStages = 2;
     constexpr uint32_t l0CStages = 1;
     constexpr bool enableUnitFlag = true;
-    using ArchTag = Arch::Ascend910B;
-    using DispatchPolicy = Conv::Conv910BPingpong<
+    using ArchTag = Arch::AtlasA2;
+    using DispatchPolicy = Conv::ConvAtlasA2Pingpong<
         l1AStages, l1BStages,
         l0AStages, l0BStages,
         l0CStages, enableUnitFlag

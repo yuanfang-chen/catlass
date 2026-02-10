@@ -25,13 +25,13 @@ template <
     class InputType_
 >
 class BlockEpilogue <
-    Epilogue910BFARescaleO,
+    EpilogueAtlasA2FARescaleO,
     OutputType_,
     InputType_
 > {
 public:
     // Type aliases
-    using DispatchPolicy = Epilogue910BFARescaleO;
+    using DispatchPolicy = EpilogueAtlasA2FARescaleO;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using ElementOutput = typename OutputType_::Element;
     using ElementInput = typename InputType_::Element;

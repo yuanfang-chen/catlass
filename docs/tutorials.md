@@ -146,8 +146,8 @@ static void Run(const Options &options)  //
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
     /* 第二步，选择优化策略 */
-    using ArchTag = Arch::Ascend910B;
-    using DispatchPolicy = Gemm::Mmad910BPingpong<true>;
+    using ArchTag = Arch::AtlasA2;
+    using DispatchPolicy = Gemm::MmadAtlasA2Pingpong<true>;
 
     // 定义tiling切分策略
     using L1TileShape = GemmShape<128, 256, 256>;
@@ -488,8 +488,8 @@ void Run(const Options &options)
     uint8_t *deviceC{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceC), sizeC, ACL_MEM_MALLOC_HUGE_FIRST));
 
-    using ArchTag = Arch::Ascend910B;
-    using DispatchPolicy = Gemm::Mmad910BPingpong<true>;
+    using ArchTag = Arch::AtlasA2;
+    using DispatchPolicy = Gemm::MmadAtlasA2Pingpong<true>;
     using L1TileShape = GemmShape<128, 256, 256>;
     using L0TileShape = GemmShape<128, 256, 64>;
 
@@ -808,15 +808,15 @@ aclError Run(const Options &options)  //
     /* 第二步，选择优化策略 */
 
     /* 配置一 */
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     constexpr bool enableUnitFlag = true;
-    using DispatchPolicy = Gemm::Mmad910BPingpong<enableUnitFlag>;
+    using DispatchPolicy = Gemm::MmadAtlasA2Pingpong<enableUnitFlag>;
     using L1TileShape = GemmShape<128, 256, 256>;
     using L0TileShape = GemmShape<128, 256, 64>;
     using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<1, 1>;
 
     /* 配置二 */
-    // using ArchTag = Arch::Ascend910B;
+    // using ArchTag = Arch::AtlasA2;
     // constexpr uint32_t preloadStages = 1;
     // constexpr uint32_t l1Stages = 2;
     // constexpr uint32_t l0AStages = 2;
@@ -824,7 +824,7 @@ aclError Run(const Options &options)  //
     // constexpr uint32_t l0CStages = 1;
     // constexpr bool enableUnitFlag = true;
     // constexpr bool enableShuffleK = true;
-    // using DispatchPolicy = Gemm::Mmad910BPreloadAsync<preloadStages,
+    // using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsync<preloadStages,
     //     l1Stages,
     //     l0AStages,
     //     l0BStages,

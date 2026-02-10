@@ -18,7 +18,7 @@ class ArchTag(Enum):
 
     def to_code(self):
         code_map = {
-            ArchTag.A2: 'Arch::Ascend910B'
+            ArchTag.A2: 'Arch::AtlasA2'
         }
         if self in code_map.keys():
             return code_map[self]

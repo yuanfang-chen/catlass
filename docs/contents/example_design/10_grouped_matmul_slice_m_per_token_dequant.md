@@ -17,7 +17,7 @@ CATLASS GMM_sliceM_perToken_Dequant样例算子是基于CATLASS Gemm Api实现�
     - 通用的mmad组件[block_mmad_preload_async_with_callback.hpp](../../../include/catlass/gemm/block/block_mmad_preload_async_with_callback.hpp)
     - 定制的后处理组件[block_epilogue_per_token_dequant.hpp](../../../include/catlass/epilogue/block/block_epilogue_per_token_dequant.hpp)；
 - **Tile组件**，除一些基本Tile_copy和tile_mmad组件外，重点关注组件：
-    - `BlockMmad`[CopyGmToL1GMMPTD](../../../include/catlass/gemm/tile/copy_gm_to_l1_910b.hpp)
+    - `BlockMmad`[CopyGmToL1GMMPTD](../../../include/catlass/gemm/tile/copy_gm_to_l1.hpp)
     - 后处理中[`TileRowBroadcastMul`](../../../include/catlass/epilogue/tile/tile_broadcast_mul.hpp#L32)
     - 后处理中[`TileBroadcastOneBlk`](../../../include/catlass/epilogue/tile/tile_broadcast_one_blk.hpp#L23)
     - 后处理中[`TileOneBlkColumnBroadcastMul`](../../../include/catlass/epilogue/tile/tile_broadcast_mul.hpp#L88)
@@ -31,14 +31,14 @@ CATLASS GMM_sliceM_perToken_Dequant样例算子是基于CATLASS Gemm Api实现�
 
 ### 组装`BlockMmad`
 - [定义各输入的layout](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L131)，[layout详见](../../docs/tla/01_layout.md)
-- [设置DispatchPolicy](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L152)为[Mmad910BPreloadAsyncWithCallback](../../docs/dispatch_policies.md#L72)，即选取BlockMmad组件
+- [设置DispatchPolicy](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L152)为[MmadAtlasA2PreloadAsyncWithCallback](../../docs/dispatch_policies.md#L72)，即选取BlockMmad组件
 - 设置[L1TileShape和L0TileShape](../../docs/dispatch_policies.md#L154)，用于基本块分核和L1/L0切块。需要注意TileShape和DispatchPolicy的设置有约束关系，例如当前L1::M=128、L1::K=128时，l0AStages不能超过4，以免超出L0A大小、在样例编译时被BlockMmad侧静态校验拦截。TileShape计算可参考[TileShape约束](../../docs/catlass_optimize_guidance.md)
 - [设置blockMmad输入输出Type](../../docs/dispatch_policies.md#L157)
 - 为了专门使用CopyGmToL1GMMPTD来做CopyGmToL1A的动作，重新[定义](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L49)并[组装](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L161)了新的TileCopyMmad，若不使能CopyGmToL1GMMPTD可以跳过此步骤，BlockMmad会使用默认TileCopyMmad。
 - 使用上述模板入参[组装BlockMmad](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L162)
 
 ### 组装blockEpilogue
-- [设置EpilogueDispatchPolicy](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L166)为[Epilogue910BPerTokenDequant](../../docs/dispatch_policies.md#L72)，即选取block_epilogue组件
+- [设置EpilogueDispatchPolicy](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L166)为[EpilogueAtlasA2PerTokenDequant](../../docs/dispatch_policies.md#L72)，即选取block_epilogue组件
 - 定义后处理[相关入参的Type](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L167)：ScaleType、PerTokenScaleType、DType
 - 定义后处理[各计算步骤的Type](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L171)：RowBroadcastMulType、BroadcastOneBlkType、OneBlkColumnBroadcastMulType
 - 定义后处理[单次计算的Tile大小](../../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L175)：<m0,n0>
@@ -83,7 +83,7 @@ CATLASS GMM_sliceM_perToken_Dequant样例算子是基于CATLASS Gemm Api实现�
 - [static size_t GetWorkspaceSize](../../../include/catlass/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace.hpp#L121)：根据Arguments计算算子执行时需要的workspace
 - [void operator()<AscendC::AIC>](../../../include/catlass/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace.hpp#L167)：AIC执行代码
 - [void operator()<AscendC::AIV>](../../../include/catlass/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace.hpp#L277)：AIV执行代码
-- [struct AicWaitFunc](../../../include/catlass/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace.hpp#L350)：封装AIC等待AIV的MTE3搬运完成的核间同步。AIC上由于使用Mmad910BPreloadAsyncWithCallback方案，需要将callback传入blockMmad侧，由blockMmad决定调用核间同步的时机。
+- [struct AicWaitFunc](../../../include/catlass/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace.hpp#L350)：封装AIC等待AIV的MTE3搬运完成的核间同步。AIC上由于使用MmadAtlasA2PreloadAsyncWithCallback方案，需要将callback传入blockMmad侧，由blockMmad决定调用核间同步的时机。
 - [struct AicSetFunc](../../../include/catlass/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace.hpp#L367)：封装AIV等待AIC的FIXPIPE搬运完成的核间同步。
 ### AIC流程
 - 初始化BlockScheduler和BlockMmad，[代码](../../../include/catlass/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace.hpp#L170)

@@ -262,12 +262,12 @@ static void Run(Options &options) {
     RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
 
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     constexpr bool enableUnitFlag = true;
     constexpr bool enableShuffleK = true;
     constexpr bool enableABBA = true;
-    using GemmBlockDispatchPolicy = Gemm::Gemm910B<enableUnitFlag, enableShuffleK, enableABBA>;
-    using EpilogueBlockDispatchPolicy = Epilogue::Epilogue910BGemm;
+    using GemmBlockDispatchPolicy = Gemm::GemmAtlasA2<enableUnitFlag, enableShuffleK, enableABBA>;
+    using EpilogueBlockDispatchPolicy = Epilogue::EpilogueAtlasA2Gemm;
     using AType = Gemm::GemmType<half, LayoutA>;
     using BType = Gemm::GemmType<half, LayoutB>;
     using CType = Gemm::GemmType<half, LayoutX>;

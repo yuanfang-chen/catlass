@@ -37,7 +37,7 @@ template <
     class TileMmad_
 >
 struct BlockConv2d <
-    Conv910BPingpong<
+    ConvAtlasA2Pingpong<
         L1A_STAGES_,
         L1B_STAGES_,
         L0A_STAGES_,
@@ -57,7 +57,7 @@ struct BlockConv2d <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = Conv910BPingpong<
+    using DispatchPolicy = ConvAtlasA2Pingpong<
         L1A_STAGES_,
         L1B_STAGES_,
         L0A_STAGES_,
