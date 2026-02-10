@@ -535,13 +535,13 @@ public:
             );
             
             auto tensorBlockScale = GetTile(
-                tensorScale, tla::MakeCoord(blockCoord.n() * L1_TILE_N),
-                tla::MakeShape(actualBlockShapeMNK.n())
+                tensorScale, tla::MakeCoord(tla::Int<0>{}, blockCoord.n() * L1_TILE_N),
+                tla::MakeShape(tla::Int<1>{}, actualBlockShapeMNK.n())
             );
             
             auto tensorBlockPerTokenScaleScale = GetTile(
-                tensorPerTokenScale, tla::MakeCoord(blockCoord.m() * L1_TILE_M),
-                tla::MakeShape(actualBlockShapeMNK.m())
+                tensorPerTokenScale, tla::MakeCoord(tla::Int<0>{}, blockCoord.m() * L1_TILE_M),
+                tla::MakeShape(tla::Int<1>{}, actualBlockShapeMNK.m())
             );
             
             auto tensorBlockD = GetTile(

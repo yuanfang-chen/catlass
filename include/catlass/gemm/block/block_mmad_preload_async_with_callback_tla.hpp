@@ -43,7 +43,7 @@ template <
     class TileMmad_
 >
 struct BlockMmadTla <
-    MmadAtlasA2PreloadAsyncWithCallback<
+    MmadAtlasA2PreloadAsyncWithCallbackTla<
         PRELOAD_STAGES_,
         L1_STAGES_,
         L0A_STAGES_,
@@ -63,7 +63,7 @@ struct BlockMmadTla <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA2PreloadAsyncWithCallback<
+    using DispatchPolicy = MmadAtlasA2PreloadAsyncWithCallbackTla<
         PRELOAD_STAGES_,
         L1_STAGES_,
         L0A_STAGES_,
@@ -389,8 +389,8 @@ private:
                     auto &l0BTile = l0BTensorList[l0BListId];
                     auto layoutBInL0 = tla::MakeLayout<ElementB, LayoutTagL0B>(kPartActual, nPartActual);
                     auto tensorL0B = tla::MakeTensor(l0BTile, layoutBInL0, Arch::PositionL0B{});
-                    auto l1BOffset = MakeCoord(kPartIdx, nPartIdx) * L0TileShape::ToCoordKN();
-                    auto l1BTile = l1BTensor[L1B_LAYOUT.GetOffset(l1BOffset)];
+                    // auto l1BOffset = MakeCoord(kPartIdx, nPartIdx) * L0TileShape::ToCoordKN();
+                    // auto l1BTile = l1BTensor[L1B_LAYOUT.GetOffset(l1BOffset)];
                     auto tensorTileL1B = GetTile(tensorL1B, 
                                                  tla::MakeCoord(kPartIdx * L0_TILE_K, nPartIdx * L0_TILE_N),
                                                  tla::MakeShape(kPartActual, nPartActual));
@@ -406,7 +406,7 @@ private:
 
                     AscendC::SetFlag<AscendC::HardEvent::MTE1_M>(EVENT_ID0);
                     AscendC::WaitFlag<AscendC::HardEvent::MTE1_M>(EVENT_ID0);
-                    
+
                     // If the current tile is the first tile on the k axis, the accumulator needs to be reset to 0
                     bool initC = (params.isKLoopFirst && (kPartIdx == 0));
                     // If the unit flag is enabled, the unit flag is set according to the calculation progress
@@ -441,10 +441,10 @@ private:
             if constexpr (!ENABLE_UNIT_FLAG) {
                 AscendC::SetFlag<AscendC::HardEvent::M_FIX>(l0CEventList[l0CListId]);
                 AscendC::WaitFlag<AscendC::HardEvent::M_FIX>(l0CEventList[l0CListId]);
-                copyL0CToDst(tensorTileC, tensorL0C);
+                copyL0CToGm(tensorTileC, tensorL0C);
                 AscendC::SetFlag<AscendC::HardEvent::FIX_M>(l0CEventList[l0CListId]);
             } else {
-                copyL0CToDst(tensorTileC, tensorL0C, 0b11);
+                copyL0CToGm(tensorTileC, tensorL0C, 0b11);
             }
             l0CListId = (l0CListId + 1 < L0C_STAGES) ? (l0CListId + 1) : 0;
 
