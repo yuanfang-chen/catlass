@@ -443,7 +443,8 @@ template <
 >
 struct QuantW8A8TileCopy : public TileCopy<ArchTag, AType, BType, CType, BiasType> {
     // 重写 CopyL0CToGm
-    using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<int8_t, int8_t>::ElementAccumulator;
+    // using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<int8_t, int8_t>::ElementAccumulator;
+    using ElementAccumulator = typename TileCopy<ArchTag, AType, BType, CType, BiasType>::ElementAccumulator;
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGm<ArchTag, ElementAccumulator, CType, SCALE_GRANU, false>;
 
     using CopyGmToL1Scale = Gemm::Tile::CopyGmToL1<ArchTag,

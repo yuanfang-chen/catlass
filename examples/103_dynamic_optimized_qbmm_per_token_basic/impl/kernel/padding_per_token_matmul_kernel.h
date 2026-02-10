@@ -112,22 +112,22 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using PaddingB = typename PaddingBuilderB::Padding;
     using RemovePaddingC = typename RemovePaddingBuilderC::Padding;
 
-    using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
-    using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
+    using AType = Catlass::Gemm::GemmType<ElementA, LayoutA>;
+    using BType = Catlass::Gemm::GemmType<ElementB, LayoutB>;
+    using MatMulType = Catlass::Gemm::GemmType<int32_t, Catlass::layout::RowMajor>;
     using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
 
     using LayoutScale = Catlass::layout::VectorLayout;
     using LayoutPerTokenScale = Catlass::layout::VectorLayout;
 
     // --------- Epilogue
-    // constexpr uint32_t ubStages = 2;
-    // using EpilogueDispatchPolicy = Catlass::Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
+    constexpr uint32_t ubStages = 2;
+    using EpilogueDispatchPolicy = Catlass::Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
 
-    using EpilogueDispatchPolicy = Catlass::Epilogue::EpilogueAtlasA2W8A8PerTokenPerChannelDequant;
+    // using EpilogueDispatchPolicy = Catlass::Epilogue::EpilogueAtlasA2W8A8PerTokenPerChannelDequant;
 
     using ScaleType = Catlass::Gemm::GemmType<float, LayoutScale>;
     using PerTokenScaleType = Catlass::Gemm::GemmType<float, LayoutPerTokenScale>;
-    using DType = Catlass::Gemm::GemmType<half, Catlass::layout::RowMajor>;
     using RowBroadcastMulType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
     using BroadcastOneBlkType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
     using OneBlkColumnBroadcastMulType = Catlass::Gemm::GemmType<float, Catlass::layout::RowMajor>;
@@ -137,14 +137,18 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         Catlass::Epilogue::Tile::TileBroadcastOneBlk<ArchTag, BroadcastOneBlkType, EpilogueTileShape::ROW>;
     using TileOneBlkColumnBroadcastMul =
         Catlass::Epilogue::Tile::TileOneBlkColumnBroadcastMul<ArchTag, OneBlkColumnBroadcastMulType, EpilogueTileShape>;
-    // using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopy<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
-    // using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopyPerTokenDequant<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
-    using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopyW8A8Gemm<ArchTag, CType, PerTokenScaleType, DType>;
+    using TileCopy = Catlass::Epilogue::Tile::TileCopy<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
     using TileScheduler = Catlass::Epilogue::Tile::EpilogueHorizontalTileSwizzle;
 
     using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
-        EpilogueDispatchPolicy, CType, PerTokenScaleType, DType, TileBroadcastOneBlk,
-        TileOneBlkColumnBroadcastMul, TileCopyEpilogue, TileScheduler>;
+        EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
+        TileOneBlkColumnBroadcastMul, TileCopy, TileScheduler>;
+    // using TileCopyEpilogue = Catlass::Epilogue::Tile::TileCopyW8A8Gemm<ArchTag, MatMulType, PerTokenScaleType, CType>;
+    // using TileScheduler = Catlass::Epilogue::Tile::EpilogueHorizontalTileSwizzle;
+
+    // using BlockEpilogue = Catlass::Epilogue::Block::BlockEpilogue<
+    //     EpilogueDispatchPolicy, CType, PerTokenScaleType, MatMulType, TileBroadcastOneBlk,
+    //     TileOneBlkColumnBroadcastMul, TileCopyEpilogue, TileScheduler>;
     // --------- Epilogue
     
     // --------- BlockScheduler
@@ -168,23 +172,33 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using L1TileShape = Catlass::GemmShape<128, 256, 1024>;
     using L0TileShape = Catlass::GemmShape<128, 256, 256>;
     using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
-    using AType = Catlass::Gemm::GemmType<ElementA, typename PaddingBuilderA::LayoutAfterPadding>;
-    using BType = Catlass::Gemm::GemmType<ElementB, typename PaddingBuilderB::LayoutAfterPadding>;
+    // using AType = Catlass::Gemm::GemmType<ElementA, LayoutA>;
+    // using BType = Catlass::Gemm::GemmType<ElementB, LayoutB>;
     // static_assert(std::is_same_v<AType::Element, half>, "AType is not half");
     // static_assert(std::is_same_v<AType::Element, int8_t>, "AType is not int8_t");
     // static_assert(std::is_same_v<BType::Element, half>, "BType is not half");
     // static_assert(std::is_same_v<BType::Element, int8_t>, "BType is not int8_t");
-    using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
+    // using CType = Catlass::Gemm::GemmType<ElementC, LayoutC>;
 
     using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
 
     // using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
     // using TileCopyMmad = Catlass::Gemm::Tile::QuantPerTokenTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::NO_QUANT>;
-    using TileCopyMmad = Catlass::Gemm::Tile::QuantW8A8TileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::PER_CHANNEL>;
+    // using TileCopyMmad = Catlass::Gemm::Tile::QuantW8A8TileCopy<ArchTag, AType, BType, MatMulType, void, ScaleGranularity::PER_CHANNEL>;
     
-
     // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
-    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, void, TileCopyMmad>;
+    using ArchTag = Arch::AtlasA2;
+    constexpr uint32_t preloadStages = 1;
+    constexpr uint32_t l1Stages = 2;
+    constexpr uint32_t l0AStages = 2;
+    constexpr uint32_t l0BStages = 2;
+    constexpr uint32_t l0CStages = 1;
+    constexpr bool enableUnitFlag = false;
+    constexpr bool enableShuffleK = true;
+    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
+        preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
+    using BlockMmad = Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType>;
+    // using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, MatMulType>;
     // --------- BlockMmad
 
     // --------- Kernel

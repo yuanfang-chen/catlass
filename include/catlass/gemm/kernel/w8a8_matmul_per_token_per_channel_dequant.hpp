@@ -183,11 +183,11 @@ public:
 
     template <int32_t CORE_TYPE = g_coreType>
     CATLASS_DEVICE
-    void operator()(Params const &params);
+    void operator()(Params const &params, Catlass::Arch::Resource<ArchTag> &resource);
 
     template <>
     CATLASS_DEVICE
-    void operator()<AscendC::AIC>(Params const &params)
+    void operator()<AscendC::AIC>(Params const &params, Catlass::Arch::Resource<ArchTag> &resource)
     {
         BlockScheduler blockScheduler;
         BlockMmad blockMmad(resource);
@@ -285,7 +285,7 @@ public:
 
     template <>
     CATLASS_DEVICE
-    void operator()<AscendC::AIV>(Params const &params)
+    void operator()<AscendC::AIV>(Params const &params, Catlass::Arch::Resource<ArchTag> &resource)
     {
         BlockScheduler blockScheduler;
         BlockEpilogue blockEpilogue(resource);
@@ -378,7 +378,6 @@ private:
 
     AicWaitFunc aicWaitFuncList[WORKSPACE_STAGES];
     AicSetFunc aicSetFuncList[WORKSPACE_STAGES];
-    Arch::Resource<ArchTag> resource;
 };
 
 } // namespace Catlass::Gemm::Kernel
