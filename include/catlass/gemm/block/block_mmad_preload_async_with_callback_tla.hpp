@@ -622,10 +622,10 @@ private:
             if constexpr (!ENABLE_UNIT_FLAG) {
                 AscendC::SetFlag<AscendC::HardEvent::M_FIX>(l0CEventList[l0CListId]);
                 AscendC::WaitFlag<AscendC::HardEvent::M_FIX>(l0CEventList[l0CListId]);
-                copyL0CToDst(tensorTileC, tensorL0C);
+                copyL0CToGm(tensorTileC, tensorL0C);
                 AscendC::SetFlag<AscendC::HardEvent::FIX_M>(l0CEventList[l0CListId]);
             } else {
-                copyL0CToDst(tensorTileC, tensorL0C, 0b11);
+                copyL0CToGm(tensorTileC, tensorL0C, 0b11);
             }
             l0CListId = (l0CListId + 1 < L0C_STAGES) ? (l0CListId + 1) : 0;
 
