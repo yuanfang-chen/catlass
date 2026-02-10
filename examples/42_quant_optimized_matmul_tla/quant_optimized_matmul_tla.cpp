@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -14,15 +14,19 @@
 #define K_MAX_SHAPE_DIM 0
 #endif
 
-#include "catlass/gemm/kernel/optimized_matmul_tla.hpp"
-
 #include "catlass/arch/arch.hpp"
 #include "catlass/catlass.hpp"
+#include "catlass/epilogue/block/block_epilogue.hpp"
+#include "catlass/epilogue/dispatch_policy.hpp"
+#include "catlass/epilogue/tile/tile_broadcast_mul.hpp"
+#include "catlass/epilogue/tile/tile_broadcast_one_blk.hpp"
+#include "catlass/epilogue/tile/tile_swizzle.hpp"
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/gemm/block/block_swizzle.hpp"
 #include "catlass/gemm/device/device_gemm.hpp"
 #include "catlass/gemm/dispatch_policy.hpp"
 #include "catlass/gemm/gemm_type.hpp"
+#include "catlass/gemm/kernel/quant_optimized_matmul_tla.hpp"
 #include "catlass/status.hpp"
 #include "tla/layout.hpp"
 #include "tla/tensor.hpp"
@@ -83,29 +87,42 @@ static void Run(const Options &options) {
 
     size_t lenA = static_cast<size_t>(m) * k;
     size_t lenB = static_cast<size_t>(k) * n;
-    size_t lenC = static_cast<size_t>(m) * n;
+    size_t lenScale = static_cast<size_t>(n);
+    size_t lenPerTokenScale = static_cast<size_t>(m);
+    size_t lenD = static_cast<size_t>(m) * n;
 
-    size_t sizeA = lenA * sizeof(fp16_t);
-    size_t sizeB = lenB * sizeof(fp16_t);
-    size_t sizeC = lenC * sizeof(fp16_t);
+    size_t sizeA = lenA * sizeof(int8_t);
+    size_t sizeB = lenB * sizeof(int8_t);
+    size_t sizeScale = lenScale * sizeof(float);
+    size_t sizePerTokenScale = lenPerTokenScale * sizeof(float);
+    size_t sizeD = lenD * sizeof(bfloat16_t);
     size_t sizeWorkspace;
 
-    using ElementA = half;
-    using ElementB = half;
-    using ElementC = half;
+    using ElementA = int8_t;
+    using ElementB = int8_t;
+    using ElementC = int32_t;
+    using ElementScale = float;
+    using ElementPerTokenScale = float;
+    using ElementD = bfloat16_t;
     using ArchTag = Arch::AtlasA2;
 
     const uint32_t align = 256;
     using LayoutTagA = layout::RowMajor;
     using LayoutTagB = layout::ColumnMajor;
     using LayoutTagC = layout::RowMajor;
-    LayoutTagA tagA{m, k};
-    LayoutTagB tagB{k, n};
-    LayoutTagC tagC{m, n};
+    using LayoutTagScale = layout::VectorLayout;
+    using LayoutTagPerTokenScale = LayoutTagScale;
+    using LayoutTagD = LayoutTagC;
+    LayoutTagA tagA = LayoutTagA::MakeLayout<ElementA>(m, k);
+    LayoutTagB tagB = LayoutTagB::MakeLayout<ElementB>(k, n);
+    LayoutTagC tagC = LayoutTagC::MakeLayout<ElementC>(m, n);
     
     auto layoutA = MakeLayoutFromTag(tagA);
     auto layoutB = MakeLayoutFromTag(tagB);
     auto layoutC = MakeLayoutFromTag(tagC);
+    auto layoutScale = MakeLayout(n);
+    auto layoutPerTokenScale = MakeLayout(m);
+    auto layoutD = MakeLayoutFromTag(tagC);
     using TensorA =
         Tensor<AscendC::GlobalTensor<ElementA>, decltype(layoutA), tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::GM>;
     using TensorB =
@@ -128,18 +145,22 @@ static void Run(const Options &options) {
     using BlockScheduler30 = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
     using BlockScheduler31 = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 1>;
 
-    size_t sizeWA = GetWorkspaceLen(tagA, get<0>(L1TileShape{}), get<2>(L1TileShape{})) * sizeof(fp16_t);
-    size_t sizeWB = GetWorkspaceLen(tagB, get<2>(L1TileShape{}), get<1>(L1TileShape{})) * sizeof(fp16_t);
+    size_t sizeWA = GetWorkspaceLen(tagA, get<0>(L1TileShape{}), get<2>(L1TileShape{})) * sizeof(int8_t);
+    size_t sizeWB = GetWorkspaceLen(tagB, get<2>(L1TileShape{}), get<1>(L1TileShape{})) * sizeof(int8_t);
 
     constexpr const uint32_t computeLengthA = 96 * 1024 / sizeof(ElementA);
     using PaddingA = Catlass::Gemm::Kernel::PaddingMatrixBlockND<ArchTag, TensorA, computeLengthA>;
     constexpr const uint32_t computeLengthB = 96 * 1024 / sizeof(ElementB);
     using PaddingB = Catlass::Gemm::Kernel::PaddingMatrixBlockND<ArchTag, TensorB, computeLengthB>;
 
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
-    golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-    golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+    std::vector<int8_t> hostA(lenA);
+    std::vector<int8_t> hostB(lenB);
+    std::vector<float> hostScale(lenScale);
+    std::vector<float> hostPerTokenScale(lenPerTokenScale);
+    golden::FillRandomData(hostA, -5, 5);              // Fill with random data, ranging from -5 to 5.
+    golden::FillRandomData(hostB, -5, 5);              // Fill with random data, ranging from -5 to 5.
+    golden::FillRandomData(hostScale, 0.0, 1.0);         // Fill with random data, ranging from 0.0 to 1.0
+    golden::FillRandomData(hostPerTokenScale, 0.0, 1.0); // Fill with random data, ranging from 0.0 to 1.0
 
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -149,8 +170,17 @@ static void Run(const Options &options) {
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceB), sizeB, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceB, sizeB, hostB.data(), sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
 
-    uint8_t *deviceC{nullptr};
-    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceC), sizeC, ACL_MEM_MALLOC_HUGE_FIRST));
+    uint8_t *deviceScale{nullptr};
+    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceScale), sizeScale, ACL_MEM_MALLOC_HUGE_FIRST));
+    ACL_CHECK(aclrtMemcpy(deviceScale, sizeScale, hostScale.data(), sizeScale, ACL_MEMCPY_HOST_TO_DEVICE));
+
+    uint8_t *devicePerTokenScale{nullptr};
+    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&devicePerTokenScale), sizePerTokenScale, ACL_MEM_MALLOC_HUGE_FIRST));
+    ACL_CHECK(aclrtMemcpy(
+        devicePerTokenScale, sizePerTokenScale, hostPerTokenScale.data(), sizePerTokenScale, ACL_MEMCPY_HOST_TO_DEVICE));
+
+    uint8_t *deviceD{nullptr};
+    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceD), sizeD, ACL_MEM_MALLOC_HUGE_FIRST));
 
     uint8_t *deviceWA{nullptr};
     if (isNeedPaddingA) {
@@ -168,7 +198,6 @@ static void Run(const Options &options) {
         // no need to padding B
         deviceWB = deviceB;
     }
-    uint8_t *deviceWorkspace{nullptr};
     // Prepare FFTS address
     uint64_t fftsAddr{0};
     uint32_t fftsLen{0};
@@ -176,10 +205,38 @@ static void Run(const Options &options) {
 
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
+    constexpr uint32_t workspaceStages = 2;
 
-    constexpr bool enableUnitFlag = true;
+    using ArchTag = Arch::AtlasA2;
+    constexpr uint32_t preloadStages = 1;
+    constexpr uint32_t l1Stages = 2;
+    constexpr uint32_t l0AStages = 2;
+    constexpr uint32_t l0BStages = 2;
+    constexpr uint32_t l0CStages = 1;
+    constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2Preload<enableUnitFlag, enableShuffleK>;
+    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
+        preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
+
+    // Block level, define BlockEpilogue
+    constexpr uint32_t ubStages = 2;
+    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequantTla<ubStages>;
+    using ElementCompute = float;
+    using EpilogueTileShape = MatrixShape<32, 256>;
+
+    using TileRowBroadcastMul = Epilogue::Tile::TileRowBroadcastMulTla<ArchTag, ElementCompute, EpilogueTileShape>;
+    using TileBroadcastOneBlk =
+        Epilogue::Tile::TileBroadcastOneBlkTla<ArchTag, ElementCompute, EpilogueTileShape::ROW>;
+    using TileOneBlkColumnBroadcastMul =
+        Epilogue::Tile::TileOneBlkColumnBroadcastMulTla<ArchTag, ElementCompute, EpilogueTileShape>;
+    using EpilogueTileCopy = Epilogue::Tile::TileCopyDequantTla<
+        ArchTag, ElementC, LayoutTagC, ElementScale, LayoutTagScale, ElementPerTokenScale, LayoutTagPerTokenScale,
+        ElementD, LayoutTagD>;
+    using EpilogueTileScheduler = Epilogue::Tile::EpilogueHorizontalTileSwizzle;
+
+    using BlockEpilogue = Epilogue::Block::BlockEpilogue<
+        EpilogueDispatchPolicy, ElementC, ElementScale, ElementPerTokenScale, ElementD, TileRowBroadcastMul, TileBroadcastOneBlk,
+        TileOneBlkColumnBroadcastMul, EpilogueTileCopy, EpilogueTileScheduler>;
 
     if (!isNeedPaddingA && !isNeedPaddingB) {
         // no need to padding A and B.
@@ -194,44 +251,30 @@ static void Run(const Options &options) {
         using BlockMmad = Gemm::Block::BlockMmadTla<
             DispatchPolicy, L1TileShape, L0TileShape, TensorWA, TensorWB, TensorC, void, TileCopy>;
         if (options.problemShape.m() > options.problemShape.n()) {
-            using BlockEpilogue = void;
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, void, void>;
+                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, void, void, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-            MatmulKernel::Arguments arguments{options.problemShape,
-                                              deviceA,
-                                              layoutA,
-                                              deviceB,
-                                              layoutB,
-                                              deviceC,
-                                              layoutC,
-                                              deviceWA,
-                                              layoutWA,
-                                              deviceWB,
-                                              layoutWB};
+            MatmulKernel::Arguments arguments{
+                options.problemShape, aicCoreNum,
+                {deviceA, layoutA, deviceB, layoutB, deviceWA, layoutWA, deviceWB, layoutWB},
+                {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
+            };
 
             MatmulAdapter matmulOp;
             RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
         } else {
-            using BlockEpilogue = void;
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, void, void>;
+                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, void, void, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-            MatmulKernel::Arguments arguments{options.problemShape,
-                                              deviceA,
-                                              layoutA,
-                                              deviceB,
-                                              layoutB,
-                                              deviceC,
-                                              layoutC,
-                                              deviceWA,
-                                              layoutWA,
-                                              deviceWB,
-                                              layoutWB};
+            MatmulKernel::Arguments arguments{
+                options.problemShape, aicCoreNum,
+                {deviceA, layoutA, deviceB, layoutB, deviceWA, layoutWA, deviceWB, layoutWB},
+                {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
+            };
 
             MatmulAdapter matmulOp;
             RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
@@ -249,44 +292,30 @@ static void Run(const Options &options) {
         using BlockMmad = Gemm::Block::BlockMmadTla<
             DispatchPolicy, L1TileShape, L0TileShape, TensorWA, TensorWB, TensorC, void, TileCopy>;
         if (options.problemShape.m() > options.problemShape.n()) {
-            using BlockEpilogue = void;
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, void, PaddingB>;
+                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, void, PaddingB, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-            MatmulKernel::Arguments arguments{options.problemShape,
-                                              deviceA,
-                                              layoutA,
-                                              deviceB,
-                                              layoutB,
-                                              deviceC,
-                                              layoutC,
-                                              deviceWA,
-                                              layoutWA,
-                                              deviceWB,
-                                              layoutWB};
+            MatmulKernel::Arguments arguments{
+                options.problemShape, aicCoreNum,
+                {deviceA, layoutA, deviceB, layoutB, deviceWA, layoutWA, deviceWB, layoutWB},
+                {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
+            };
 
             MatmulAdapter matmulOp;
             RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
         } else {
-            using BlockEpilogue = void;
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, void, PaddingB>;
+                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, void, PaddingB, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-            MatmulKernel::Arguments arguments{options.problemShape,
-                                              deviceA,
-                                              layoutA,
-                                              deviceB,
-                                              layoutB,
-                                              deviceC,
-                                              layoutC,
-                                              deviceWA,
-                                              layoutWA,
-                                              deviceWB,
-                                              layoutWB};
+            MatmulKernel::Arguments arguments{
+                options.problemShape, aicCoreNum,
+                {deviceA, layoutA, deviceB, layoutB, deviceWA, layoutWA, deviceWB, layoutWB},
+                {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
+            };
 
             MatmulAdapter matmulOp;
             RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
@@ -304,44 +333,30 @@ static void Run(const Options &options) {
         using BlockMmad = Gemm::Block::BlockMmadTla<
             DispatchPolicy, L1TileShape, L0TileShape, TensorWA, TensorWB, TensorC, void, TileCopy>;
         if (options.problemShape.m() > options.problemShape.n()) {
-            using BlockEpilogue = void;
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, PaddingA, void>;
+                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, PaddingA, void, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-            MatmulKernel::Arguments arguments{options.problemShape,
-                                              deviceA,
-                                              layoutA,
-                                              deviceB,
-                                              layoutB,
-                                              deviceC,
-                                              layoutC,
-                                              deviceWA,
-                                              layoutWA,
-                                              deviceWB,
-                                              layoutWB};
+            MatmulKernel::Arguments arguments{
+                options.problemShape, aicCoreNum,
+                {deviceA, layoutA, deviceB, layoutB, deviceWA, layoutWA, deviceWB, layoutWB},
+                {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
+            };
 
             MatmulAdapter matmulOp;
             RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
         } else {
-            using BlockEpilogue = void;
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, PaddingA, void>;
+                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, PaddingA, void, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-            MatmulKernel::Arguments arguments{options.problemShape,
-                                              deviceA,
-                                              layoutA,
-                                              deviceB,
-                                              layoutB,
-                                              deviceC,
-                                              layoutC,
-                                              deviceWA,
-                                              layoutWA,
-                                              deviceWB,
-                                              layoutWB};
+            MatmulKernel::Arguments arguments{
+                options.problemShape, aicCoreNum,
+                {deviceA, layoutA, deviceB, layoutB, deviceWA, layoutWA, deviceWB, layoutWB},
+                {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
+            };
 
             MatmulAdapter matmulOp;
             RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
@@ -359,44 +374,30 @@ static void Run(const Options &options) {
         using BlockMmad = Gemm::Block::BlockMmadTla<
             DispatchPolicy, L1TileShape, L0TileShape, TensorWA, TensorWB, TensorC, void, TileCopy>;
         if (options.problemShape.m() > options.problemShape.n()) {
-            using BlockEpilogue = void;
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, PaddingA, PaddingB>;
+                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, PaddingA, PaddingB, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-            MatmulKernel::Arguments arguments{options.problemShape,
-                                              deviceA,
-                                              layoutA,
-                                              deviceB,
-                                              layoutB,
-                                              deviceC,
-                                              layoutC,
-                                              deviceWA,
-                                              layoutWA,
-                                              deviceWB,
-                                              layoutWB};
+            MatmulKernel::Arguments arguments{
+                options.problemShape, aicCoreNum,
+                {deviceA, layoutA, deviceB, layoutB, deviceWA, layoutWA, deviceWB, layoutWB},
+                {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
+            };
 
             MatmulAdapter matmulOp;
             RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
         } else {
-            using BlockEpilogue = void;
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, PaddingA, PaddingB>;
+                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, PaddingA, PaddingB, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-            MatmulKernel::Arguments arguments{options.problemShape,
-                                              deviceA,
-                                              layoutA,
-                                              deviceB,
-                                              layoutB,
-                                              deviceC,
-                                              layoutC,
-                                              deviceWA,
-                                              layoutWA,
-                                              deviceWB,
-                                              layoutWB};
+            MatmulKernel::Arguments arguments{
+                options.problemShape, aicCoreNum,
+                {deviceA, layoutA, deviceB, layoutB, deviceWA, layoutWA, deviceWB, layoutWB},
+                {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
+            };
 
             MatmulAdapter matmulOp;
             RunAdapter(matmulOp, arguments, stream, aicCoreNum, fftsAddr);
@@ -404,13 +405,14 @@ static void Run(const Options &options) {
     }
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
-    std::vector<fp16_t> hostC(lenC);
-    ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
+    // test precision
+    std::vector<bfloat16_t> hostD(lenD);
+    ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
-    std::vector<float> hostGolden(lenC);
+    std::vector<float> hostGolden(lenD);
     golden::ComputeMatmul(options.problemShape, hostA, tagA, hostB, tagB, hostGolden, tagC);
 
-    std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k);
+    std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hostGolden, k);
     if (errorIndices.empty()) {
         std::cout << "Compare success." << std::endl;
     } else {
@@ -419,7 +421,7 @@ static void Run(const Options &options) {
 
     ACL_CHECK(aclrtFree(deviceA));
     ACL_CHECK(aclrtFree(deviceB));
-    ACL_CHECK(aclrtFree(deviceC));
+    ACL_CHECK(aclrtFree(deviceD));
     if (isNeedPaddingA) {
         ACL_CHECK(aclrtFree(deviceWA));
     }
