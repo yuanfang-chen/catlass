@@ -119,15 +119,19 @@ auto MakeLayoutFromTag(LayoutTag const& tag)
 {
     static_assert(std::is_same_v<LayoutTag, Catlass::layout::RowMajor> ||
                   std::is_same_v<LayoutTag, Catlass::layout::ColumnMajor> ||
+                  std::is_same_v<LayoutTag, Catlass::layout::VectorLayout> ||
                   std::is_same_v<LayoutTag, Catlass::layout::zN> ||
                   std::is_same_v<LayoutTag, Catlass::layout::nZ>,
         "Unsupported LayoutTag for MakeLayoutFromTag, only support Catlass::layout::RowMajor or"
-        "Catlass::layout::ColumnMajor or Catlass::layout::zN or Catlass::layout::nZ");
+        "Catlass::layout::ColumnMajor or Catlass::layout::zN or Catlass::layout::nZ or"
+        "Catlass::layout::VectorLayout");
 
     if constexpr (std::is_same_v<LayoutTag, Catlass::layout::RowMajor>) {
         return MakeLayout(MakeShape(tag.shape(0), tag.shape(1)), MakeStride(tag.stride(0), Int<1>{}));
     } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::ColumnMajor>) {
         return MakeLayout(MakeShape(tag.shape(0), tag.shape(1)), MakeStride(Int<1>{}, tag.stride(1)));
+    } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::VectorLayout>) {
+        return MakeLayout(MakeShape(tag.shape(0)), MakeStride(Int<1>{}));
     } else {  // zN or nZ
         return MakeLayout(MakeShape(MakeShape(tag.shape(0), tag.shape(1)), MakeShape(tag.shape(2), tag.shape(3))),
             MakeStride(MakeStride(tag.stride(0), tag.stride(1)), MakeStride(tag.stride(2), tag.stride(3))));
@@ -242,6 +246,16 @@ struct is_layout<Layout<Shape, Stride>> : true_type {};
 namespace detail {
 
 template <class Layout, class Enable = void>
+struct isVector {
+    static bool const value = false;
+};
+
+template <class Layout>
+struct isVector<Layout, std::enable_if_t<Layout::depth == 1 && Layout::rank == 1>> {
+    static bool const value = (stride<0>(Layout{}) == 1);
+};
+
+template <class Layout, class Enable = void>
 struct isRowMajor {
     static bool const value = false;
 };
@@ -309,6 +323,14 @@ struct isnZ<Element, Layout, std::enable_if_t<Layout::depth == 2 && Layout::rank
 } // end namespace detail
 
 // Advanced Layout constructions
+// Make a vector layout.
+template <class T>
+CATLASS_HOST_DEVICE constexpr
+auto MakeLayout(T const& len)
+{
+    return MakeLayout(MakeShape(len), MakeStride(Int<1>{}));
+}
+
 // Make a inner layout with Rows and Cols.
 template <class Element, class LayoutTag, class T, class U>
 CATLASS_HOST_DEVICE constexpr
@@ -316,6 +338,7 @@ auto MakeLayout(T const& rows, U const& cols)
 {
     static_assert(std::is_same_v<LayoutTag, Catlass::layout::RowMajor> ||
                   std::is_same_v<LayoutTag, Catlass::layout::ColumnMajor> ||
+                  std::is_same_v<LayoutTag, Catlass::layout::VectorLayout> ||
                   std::is_same_v<LayoutTag, Catlass::layout::zN> ||
                   std::is_same_v<LayoutTag, Catlass::layout::nZ> ||
                   std::is_same_v<LayoutTag, Catlass::layout::zZ>,
@@ -325,7 +348,9 @@ auto MakeLayout(T const& rows, U const& cols)
     constexpr uint32_t ELE_NUM_PER_C0 = Catlass::BYTE_PER_C0 / sizeof(Element);
     constexpr uint32_t ELE_NUM_PER_FRACTAL = Catlass::BYTE_PER_FRACTAL / sizeof(Element);
 
-    if constexpr (std::is_same_v<LayoutTag, Catlass::layout::RowMajor>) {
+    if constexpr (std::is_same_v<LayoutTag, Catlass::layout::VectorLayout>) {
+        return MakeLayout(MakeShape(cols), MakeStride(Int<1>{}));
+    } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::RowMajor>) {
         return MakeLayout(MakeShape(rows, cols), MakeStride((int64_t)cols, Int<1>{}));
     } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::ColumnMajor>) {
         return MakeLayout(MakeShape(rows, cols), MakeStride(Int<1>{}, (int64_t)rows));
