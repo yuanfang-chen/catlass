@@ -144,18 +144,18 @@ CATLASS_GLOBAL __attribute__((aiv)) void AivMatmulKernel(
     constexpr uint32_t SCALAR_BUFFER_ELE_NUM = 256;
     if constexpr (dispatchPolicyTag == DispatchPolicyTag::DEFAULT) {
         constexpr uint32_t STAGES = 2;
-        using DispatchPolicy = Catlass::Gemm::Mmad910BDynamicAiv<SCALAR_BUFFER_ELE_NUM, STAGES>;
+        using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicAiv<SCALAR_BUFFER_ELE_NUM, STAGES>;
         AivMatmul<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC, DispatchPolicy>(
             problemShape, taskTileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC, resource
         );
     } else if constexpr (dispatchPolicyTag == DispatchPolicyTag::MATMUL_AIV_SIMPLE) {
         constexpr bool IS_TILE_M = true;
-        using DispatchPolicy = Catlass::Gemm::Mmad910BDynamicAivSimple<SCALAR_BUFFER_ELE_NUM, IS_TILE_M>;
+        using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicAivSimple<SCALAR_BUFFER_ELE_NUM, IS_TILE_M>;
         AivMatmul<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC, DispatchPolicy>(
             problemShape, taskTileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC, resource
         );
     } else if constexpr (dispatchPolicyTag == DispatchPolicyTag::MATMUL_AIV_TRANS) {
-        using DispatchPolicy = Catlass::Gemm::Mmad910BDynamicAivTrans<SCALAR_BUFFER_ELE_NUM>;
+        using DispatchPolicy = Catlass::Gemm::MmadAtlasA2DynamicAivTrans<SCALAR_BUFFER_ELE_NUM>;
         AivMatmul<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC, DispatchPolicy>(
             problemShape, taskTileShape, gmA, layoutA, gmB, layoutB, gmC, layoutC, resource
         );

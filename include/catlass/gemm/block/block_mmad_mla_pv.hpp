@@ -36,7 +36,7 @@ template <
     class TileCopy_,
     class TileMmad_>
 struct BlockMmad<
-    Mmad910BMLAPV,
+    MmadAtlasA2MLAPV,
     L1TileShape_,
     L0TileShape_,
     AType_,
@@ -47,7 +47,7 @@ struct BlockMmad<
     TileMmad_> {
 public:
     // Type Aliases
-    using DispatchPolicy = Mmad910BMLAPV;
+    using DispatchPolicy = MmadAtlasA2MLAPV;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using L1TileShape = L1TileShape_;
     using L0TileShape = L0TileShape_;

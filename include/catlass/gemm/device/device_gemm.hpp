@@ -85,7 +85,7 @@ public:
         Adx::AdumpPrintWorkSpace(ptrDump, ALL_DUMPSIZE, stream, "device_gemm");
         aclCheck(aclrtFree(ptrDump));
 #else
-#if defined(CATLASS_ARCH_910B_ENABLED)
+#if defined(CATLASS_ARCH_A2_ENABLED)
         if (fftsAddr == 0) {
             Catlass::KernelAdapter<GemmKernel><<<blockDim, nullptr, stream>>>(params_);
         } else {

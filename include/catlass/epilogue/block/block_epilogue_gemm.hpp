@@ -31,7 +31,7 @@ template<
     class TileCopy_
 >
 class BlockEpilogue<
-    Epilogue910BGemm,
+    EpilogueAtlasA2Gemm,
     CType_,
     XType_,
     DType_,
@@ -42,7 +42,7 @@ class BlockEpilogue<
 >{
 public:
     // Type aliases
-    using DispatchPolicy = Epilogue910BGemm;
+    using DispatchPolicy = EpilogueAtlasA2Gemm;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using ElementC = typename CType_::Element;
     using LayoutC = typename CType_::Layout;

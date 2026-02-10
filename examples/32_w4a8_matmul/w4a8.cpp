@@ -105,10 +105,10 @@ void Run(Options const &options)
     ACL_CHECK(aclrtMemcpy(deviceA, sizeA, hostA, sizeA, ACL_MEMCPY_HOST_TO_DEVICE));
     ACL_CHECK(aclrtMemcpy(deviceB, sizeB, hostB, sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
 
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
 
     constexpr bool enableUnitFlag = false;
-    using DispatchPolicy = Gemm::Mmad910BPingPongWithPrologue<enableUnitFlag>;
+    using DispatchPolicy = Gemm::MmadAtlasA2PingpongWithPrologue<enableUnitFlag>;
 
     // if LayoutA and LayoutB is both ColumnMajor
     // L1TileShape using MatmulShape<256, 128, 256> can achieve better performance.
