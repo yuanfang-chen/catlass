@@ -263,7 +263,7 @@ struct L0ALayoutSelector {
 };
 
 template<>
-struct L0ALayoutSelector<Arch::Ascend910B> {
+struct L0ALayoutSelector<Arch::AtlasA2> {
     using Layout = layout::zZ;
 };
 

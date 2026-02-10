@@ -31,7 +31,7 @@ template <
     class TileCopy_
 >
 class BlockEpilogue<
-    Epilogue910BGemv,
+    EpilogueAtlasA2Gemv,
     CType_,
     YType_,
     ZType_,
@@ -40,7 +40,7 @@ class BlockEpilogue<
     TileCopy_
 > {
 public:
-    using DispatchPolicy = Epilogue910BGemv;
+    using DispatchPolicy = EpilogueAtlasA2Gemv;
     using ArchTag = typename DispatchPolicy::ArchTag;
 
     using ElementC = typename CType_::Element;

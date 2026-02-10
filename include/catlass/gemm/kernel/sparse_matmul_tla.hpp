@@ -51,10 +51,10 @@ public:
     static constexpr uint32_t L0_M = tla::get<0>(L0Shape{});
     static constexpr uint32_t L0_N = tla::get<1>(L0Shape{});
     static constexpr uint32_t L0_K = tla::get<2>(L0Shape{});
-    static constexpr uint32_t L0A_SIZE = BlockMmad::DispatchPolicy::ArchTag::Ascend910B::L0A_SIZE;
-    static constexpr uint32_t L0B_SIZE = BlockMmad::DispatchPolicy::ArchTag::Ascend910B::L0B_SIZE;
-    static constexpr uint32_t L0C_SIZE = BlockMmad::DispatchPolicy::ArchTag::Ascend910B::L0C_SIZE;
-    static constexpr uint32_t L1_SIZE = BlockMmad::DispatchPolicy::ArchTag::Ascend910B::L1_SIZE;
+    static constexpr uint32_t L0A_SIZE = BlockMmad::DispatchPolicy::ArchTag::AtlasA2::L0A_SIZE;
+    static constexpr uint32_t L0B_SIZE = BlockMmad::DispatchPolicy::ArchTag::AtlasA2::L0B_SIZE;
+    static constexpr uint32_t L0C_SIZE = BlockMmad::DispatchPolicy::ArchTag::AtlasA2::L0C_SIZE;
+    static constexpr uint32_t L1_SIZE = BlockMmad::DispatchPolicy::ArchTag::AtlasA2::L1_SIZE;
     static constexpr uint32_t STAGES = 2;
     static constexpr uint32_t DENSE_MATRIX_B_OFFSET = 2;
     static constexpr uint32_t INDEX_MATRIX_OFFSET = 8;

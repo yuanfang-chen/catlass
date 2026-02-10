@@ -11,10 +11,10 @@
 if(DEFINED CATLASS_LIBRARY_KERNELS)
     set(CCE_AICORE_ARCH_BASE dav-c220)
 
-    if(CATLASS_BISHENG_ARCH STREQUAL "910B" OR CATLASS_BISHENG_ARCH STREQUAL "910_93")
+    if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
         set(CCE_AICORE_ARCH_BASE dav-c220)
         add_compile_definitions(
-            $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_910B_ENABLED>)
+            $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_A2_ENABLED>)
         add_compile_options(
             "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-stack-size=0x8000>"
             "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-function-stack-size=0x8000>"

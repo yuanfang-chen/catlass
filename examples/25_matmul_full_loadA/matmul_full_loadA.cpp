@@ -78,7 +78,7 @@ static void Run(const Options &options) {
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    using ArchTag = Arch::Ascend910B;
+    using ArchTag = Arch::AtlasA2;
     using AType = Gemm::GemmType<half, LayoutA>;
     using BType = Gemm::GemmType<half, LayoutB>;
     using CType = Gemm::GemmType<half, LayoutC>;
@@ -99,7 +99,7 @@ static void Run(const Options &options) {
         ACL_CHECK(aclFinalize());
         return;
     }
-    using DispatchPolicy = Gemm::Mmad910BFullLoadA<true>;
+    using DispatchPolicy = Gemm::MmadAtlasA2FullLoadA<true>;
     using BlockMmad = Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType>;
     using BlockEpilogue = void;
 
