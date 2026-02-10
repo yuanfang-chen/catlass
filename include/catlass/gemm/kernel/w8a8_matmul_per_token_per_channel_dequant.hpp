@@ -302,11 +302,14 @@ public:
 
         GemmCoord problemShape{params.problemShape.m(), params.problemShape.n(), params.problemShape.k()};
 
+        LayoutScale layoutScale =
+            params.layoutScale.GetTileLayout(problemShape.template GetCoordByAxis<0>());
         LayoutPerTokenScale layoutPerTokenScale =
             params.layoutPerTokenScale.GetTileLayout(problemShape.template GetCoordByAxis<0>());
         LayoutD layoutD = params.layoutD.GetTileLayout(problemShape.GetCoordMN());
 
         EpilogueParams epilogueParams{
+            params.ptrScale, layoutScale,
             params.ptrPerTokenScale, layoutPerTokenScale,
             params.ptrD, layoutD
         };

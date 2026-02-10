@@ -93,8 +93,8 @@ size_t {get_workspace_func_name}(TilingParams& tilingParams)
             # file name can be padding_per_token_matmul_kernel_half_layout_00.cpp
             file_name = Config.camel_to_snake(kernel_func_name) + ".cpp"
 
-            element_a = dtype
-            element_b = dtype
+            element_a = "int8_t"
+            element_b = "int8_t"
             element_c = "half"
             layout_a = Config.LAYOUT_TAG_MAP[l_tag_a]
             layout_b = Config.LAYOUT_TAG_MAP[l_tag_b]

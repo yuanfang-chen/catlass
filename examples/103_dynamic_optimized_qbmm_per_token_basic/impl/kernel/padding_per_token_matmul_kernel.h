@@ -161,9 +161,9 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // using DispatchPolicy = Catlass::Gemm::MmadAtlasA2W8A8MatmulPerTokenPerChannelDequant<
     //     preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
 
-    using L1TileShape = Catlass::GemmShape<128, 256, 512>;
-    using L0TileShape = Catlass::GemmShape<128, 256, 128>;
-    using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
+    using L1TileShape = Catlass::GemmShape<128, 256, 256>;
+    using L0TileShape = Catlass::GemmShape<128, 256, 64>;
+    // using ScaleGranularity = Catlass::Gemm::Tile::ScaleGranularity;
 
     // using TileCopyMmad = TileCopyDynamicOptimized<ArchTag, AType, BType, CType>;
     // using TileCopyMmad = Catlass::Gemm::Tile::QuantPerTokenTileCopy<ArchTag, AType, BType, CType, void, ScaleGranularity::NO_QUANT>;
