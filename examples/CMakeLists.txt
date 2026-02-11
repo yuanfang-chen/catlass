@@ -137,6 +137,7 @@ foreach(EXAMPLE
     40_flash_attention_infer_tla
     41_sparse_matmul_tla
     102_dynamic_optimized_matmul
+    10000_fag_sdp_matmul
 )
     add_subdirectory(${EXAMPLE})
 endforeach()
