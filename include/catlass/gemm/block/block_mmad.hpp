@@ -99,6 +99,7 @@ struct BlockMmadAiv {
 #include "catlass/gemm/block/block_mmad_pingpong.hpp"
 #include "catlass/gemm/block/block_mmad_fa_qk.hpp"
 #include "catlass/gemm/block/block_mmad_fa_pv.hpp"
+#include "catlass/gemm/block/block_mmad_fag_sdp.hpp"
 #include "catlass/gemm/block/block_mmad_mla_qk.hpp"
 #include "catlass/gemm/block/block_mmad_mla_pv.hpp"
 #include "catlass/gemm/block/block_mmad_mla_qk_tp1_spec.hpp"
