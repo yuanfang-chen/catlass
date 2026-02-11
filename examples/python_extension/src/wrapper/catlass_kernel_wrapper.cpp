@@ -16,6 +16,8 @@
 #include <torch_npu/csrc/core/npu/NPUFormat.h>
 #include <torch_npu/csrc/core/npu/NPUFunctions.h>
 #include <torch_npu/csrc/core/npu/NPUStream.h>
+#include <torch_npu/csrc/framework/utils/CalcuOpUtil.h>
+#include <torch_npu/csrc/framework/utils/OpAdapter.h>
 
 #include <numeric>
 #include <sstream>
@@ -30,6 +32,14 @@
 namespace py = pybind11;
 using namespace CatlassKernel;
 
+#define RUN_NPU_FUNC(func, ...)                                   \
+    do {                                                          \
+    at_npu::native::OpCommand::RunOpApiV2(#func, [=]() -> int {   \
+        func(__VA_ARGS__);                                        \
+        return 0;                                                 \
+    });                                                           \
+    } while(0)
+
 namespace CatlassKernelWrapper {
 
 at::Tensor RunBasicMatmul(const at::Tensor &mat1, const at::Tensor &mat2, const std::string &outDType)
@@ -38,7 +48,9 @@ at::Tensor RunBasicMatmul(const at::Tensor &mat1, const at::Tensor &mat2, const 
     at::Tensor output = MatmulLike::AllocOutput(kernelInfo);
     aclrtStream stream = c10_npu::getCurrentNPUStream().stream(false);
     uint32_t aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
-    BasicMatmul(aicCoreNum, stream, kernelInfo);
+
+    // Asynchronous kernel execution
+    RUN_NPU_FUNC(BasicMatmul, aicCoreNum, stream, kernelInfo);
     return output;
 }
 
@@ -54,7 +66,7 @@ at::Tensor RunGroupedMatmul(const at::Tensor &mat1,
     at::Tensor output = GroupedMatmulLike::AllocOutput(kernelInfo);
     aclrtStream stream = c10_npu::getCurrentNPUStream().stream(false);
     uint32_t aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
-    GroupedMatmul(aicCoreNum, stream, kernelInfo);
+    RUN_NPU_FUNC(GroupedMatmul, aicCoreNum, stream, kernelInfo);
     return output;
 }
 
@@ -64,7 +76,8 @@ at::Tensor RunOptimizedMatmul(const at::Tensor &mat1, const at::Tensor &mat2, co
     at::Tensor output = MatmulLike::AllocOutput(kernelInfo);
     aclrtStream stream = c10_npu::getCurrentNPUStream().stream(false);
     uint32_t aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
-    OptimizedMatmul(aicCoreNum, stream, kernelInfo);
+
+    RUN_NPU_FUNC(OptimizedMatmul, aicCoreNum, stream, kernelInfo);
     return output;
 }
 
@@ -78,7 +91,7 @@ at::Tensor RunConvBias(const at::Tensor &fmap, const at::Tensor &filter, const a
     at::Tensor output = ConvLike::AllocOutput(kernelInfo);
     aclrtStream stream = c10_npu::getCurrentNPUStream().stream(false);
     uint32_t aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
-    ConvBias(aicCoreNum, stream, kernelInfo);
+    RUN_NPU_FUNC(ConvBias, aicCoreNum, stream, kernelInfo);
     return output;
 }
 } // namespace CatlassKernelWrapper
