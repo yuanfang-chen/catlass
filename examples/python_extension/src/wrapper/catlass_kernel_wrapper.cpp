@@ -66,7 +66,7 @@ at::Tensor RunGroupedMatmul(const at::Tensor &mat1,
     at::Tensor output = GroupedMatmulLike::AllocOutput(kernelInfo);
     aclrtStream stream = c10_npu::getCurrentNPUStream().stream(false);
     uint32_t aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
-    GroupedMatmul(aicCoreNum, stream, kernelInfo);
+    RUN_NPU_FUNC(GroupedMatmul, aicCoreNum, stream, kernelInfo);
     return output;
 }
 
@@ -76,7 +76,8 @@ at::Tensor RunOptimizedMatmul(const at::Tensor &mat1, const at::Tensor &mat2, co
     at::Tensor output = MatmulLike::AllocOutput(kernelInfo);
     aclrtStream stream = c10_npu::getCurrentNPUStream().stream(false);
     uint32_t aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
-    OptimizedMatmul(aicCoreNum, stream, kernelInfo);
+
+    RUN_NPU_FUNC(OptimizedMatmul, aicCoreNum, stream, kernelInfo);
     return output;
 }
 
@@ -90,7 +91,7 @@ at::Tensor RunConvBias(const at::Tensor &fmap, const at::Tensor &filter, const a
     at::Tensor output = ConvLike::AllocOutput(kernelInfo);
     aclrtStream stream = c10_npu::getCurrentNPUStream().stream(false);
     uint32_t aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
-    ConvBias(aicCoreNum, stream, kernelInfo);
+    RUN_NPU_FUNC(ConvBias, aicCoreNum, stream, kernelInfo);
     return output;
 }
 } // namespace CatlassKernelWrapper
