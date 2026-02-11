@@ -187,7 +187,7 @@ public:
 
         // main loop
         uint32_t kTileCount = CeilDiv<L1TileShape::K>(actualShape.k());
-        for (uint32_t kLoopIdx = 0; kLoopIdx < kTileCount; kLoopIdx++) {
+        for (uint32_t kLoopIdx = 0; kLoopIdx < kTileCount; kLoopIdx++) { // DDR到L1的LoopK
             uint32_t l1ListIdNext = (l1ListId + 1 < STAGES) ? (l1ListId + 1) : 0;
             uint32_t kActualNext{0};
             // preload next tile from GM to L1
