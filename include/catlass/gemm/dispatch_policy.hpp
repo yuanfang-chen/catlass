@@ -298,6 +298,13 @@ struct MmadFAITailPV : public MmadBase<ArchTag_, false> {
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
 
+template <uint32_t L1A_STAGES_, uint32_t L1B_STAGES_, bool ENABLE_UNIT_FLAG_ = false>
+struct MmadAtlasA2FagSdp : public MmadAtlasA2  {
+    static constexpr uint32_t L1A_STAGES_ = 2;
+    static constexpr uint32_t L1B_STAGES_ = 2;
+    static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
+};
+
 }  // namespace Catlass::Gemm
 
 #endif  // CATLASS_GEMM_DISPATCH_POLICY_HPP
