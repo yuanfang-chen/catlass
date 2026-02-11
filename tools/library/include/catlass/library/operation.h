@@ -72,6 +72,7 @@ enum class GemmKind {
     MatmulBias,
     BasicMatmulPreload,
     PaddingSplitkMatmul,
+    MatmulGelu,
 
     Invalid
 };
