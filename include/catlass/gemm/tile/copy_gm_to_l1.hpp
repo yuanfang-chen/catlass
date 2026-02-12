@@ -1663,44 +1663,6 @@ struct TileCopyTla<Arch::AtlasA2,
     }
 };
 
-/// Partial specialization for CopyGmToL1, AtlasA2, VectorLayout in and VectorLayout out.
-template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct TileCopyTla<Arch::AtlasA2,
-    tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
-    tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
-    std::enable_if_t<tla::detail::isVector<LayoutSrc>::value &&
-                     tla::detail::isVector<LayoutDst>::value>> {
-    static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<ElementSrc>::value;
-
-    // Methods
-
-    CATLASS_DEVICE
-    TileCopyTla() {};
-
-    template <class TensorDst, class TensorSrc>
-    CATLASS_DEVICE
-    void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
-    {
-        static_assert(tla::detail::isVector<typename TensorSrc::Layout>::value &&
-                      tla::detail::isVector<typename TensorDst::Layout>::value &&
-                      TensorSrc::position == AscendC::TPosition::GM &&
-                      TensorDst::position == AscendC::TPosition::A1,
-            "The input parameters do not match. TensorSrc must be GM and Vector, "
-            "while TensorDst must be L1 and Vector");
-
-        AscendC::DataCopyParams intriParams;
-        intriParams.blockCount = 1;
-        intriParams.blockLen = CeilDiv(tla::get<0>(srcTensor.shape()), ELE_NUM_PER_C0);
-        intriParams.srcStride = 0;
-        intriParams.dstStride = 0;
-
-        auto dstOffset = dstTensor.layout()(dstTensor.coord());
-        auto srcOffset = srcTensor.layout()(srcTensor.coord());
-
-        AscendC::DataCopy(dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], intriParams);
-    }
-};
-
 ///////////////////////////////////////////TileCopyTlaExt//////////////////////////////////////////////////////
 /// Partial specialization for TileCopyTlaExt, CopyGmToL1, AtlasA2, PaddingRowMajor in and zN out.
 template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
