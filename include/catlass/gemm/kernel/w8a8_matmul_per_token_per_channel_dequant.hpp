@@ -282,13 +282,13 @@ public:
                 );
                 callbackAfterFixpipe();
             }
-            #if defined(ENABLE_ASCENDC_DUMP)
-                AscendC::InitDump(false, params.ptrDump, ALL_DUMPSIZE);
-                cce::printf("DumpTensor in Loop");
-                AscendC::DumpTensor(gmA, 4, 32);
-                AscendC::DumpTensor(gmB, 5, 32);
-                AscendC::DumpTensor(gmC, 6, 32);
-            #endif
+            // #if defined(ENABLE_ASCENDC_DUMP)
+            //     AscendC::InitDump(false, params.ptrDump, ALL_DUMPSIZE);
+            //     cce::printf("DumpTensor in Loop");
+            //     AscendC::DumpTensor(gmA, 4, 32);
+            //     AscendC::DumpTensor(gmB, 5, 32);
+            //     AscendC::DumpTensor(gmC, 6, 32);
+            // #endif
 
             stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
         }

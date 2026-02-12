@@ -414,10 +414,10 @@ private:
             }
             l0CListId = (l0CListId + 1 < L0C_STAGES) ? (l0CListId + 1) : 0;
 
-            #if defined(ENABLE_ASCENDC_DUMP)
-                cce::printf("DumpTensor mmad");
-                AscendC::DumpTensor(params.gmBlockC, 3, 32);
-            #endif
+            // #if defined(ENABLE_ASCENDC_DUMP)
+            //     cce::printf("DumpTensor mmad");
+            //     AscendC::DumpTensor(params.gmBlockC, 3, 32);
+            // #endif
 
             params.callbackAfterFixpipe();
         }
