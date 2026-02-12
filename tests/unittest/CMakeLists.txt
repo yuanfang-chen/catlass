@@ -16,7 +16,7 @@ target_sources(catlass_unittest PRIVATE ${CATLASS_UNITTEST_SRCS})
 
 target_include_directories(catlass_unittest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
     ${CATLASS_INCLUDE_DIR}
-    ${CATLASS_UTILS_DIR}
+    ${CATLASS_UTILS_INCLUDE_DIR}
 )
 
 target_link_libraries(catlass_unittest PRIVATE gtest gtest_main m ascendcl)
