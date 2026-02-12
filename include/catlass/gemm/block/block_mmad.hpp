@@ -140,4 +140,8 @@ struct BlockMmadTla {
 #include "catlass/gemm/block/block_mmad_preload_tla.hpp"
 #include "catlass/gemm/block/block_mmad_preload_async_with_callback_tla.hpp"
 
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
+#include "catlass/gemm/block/block_mmad_fai_pv_tla.hpp"
+#include "catlass/gemm/block/block_mmad_fai_qk_tla.hpp"
+#endif
 #endif // CATLASS_GEMM_BLOCK_BLOCK_MMAD_HPP
