@@ -434,19 +434,33 @@ public:
                 tla::MakeShape(actualBlockShape.m(), actualBlockShape.n())
             );
 
-            // Compute block-scoped matrix multiply-add
-            if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
-                blockMmad(
-                    tensorBlockA, tensorBlockB, tensorBlockC, actualBlockShape,
-                    callbackBeforeFixpipe, callbackAfterFixpipe
-                );
-            } else {
-                callbackBeforeFixpipe();
-                blockMmad(
-                    tensorBlockA, tensorBlockB, tensorBlockC, actualBlockShape
-                );
-                callbackAfterFixpipe();
+            bool isFirstBlock = (loopIdx == coreIdx);
+            bool hasNextBlock = false;
+            GemmCoord nextBlockCoord;
+            GemmCoord nextActualBlockShape;
+            if (loopIdx + coreNum < coreLoops) {
+                hasNextBlock = true;
+                nextBlockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx + coreNum);
+                nextActualBlockShape = matmulBlockScheduler.GetActualBlockShape(nextBlockCoord);
             }
+
+            auto nextTensorBlockA = GetTile(
+                tensorA,
+                tla::MakeCoord(nextBlockCoord.m() * L1_TILE_M, nextBlockCoord.k() * L1_TILE_K),
+                tla::MakeShape(nextActualBlockShape.m(), nextActualBlockShape.k())
+            );
+            auto nextTensorBlockB = GetTile(
+                tensorB,
+                tla::MakeCoord(nextBlockCoord.k() * L1_TILE_K, nextBlockCoord.n() * L1_TILE_N),
+                tla::MakeShape(nextActualBlockShape.k(), nextActualBlockShape.n())
+            );
+
+            // Compute block-scoped matrix multiply-add
+            blockMmad(
+                tensorBlockA, tensorBlockB, tensorBlockC, nextTensorBlockA, nextTensorBlockB,
+                actualBlockShape, nextActualBlockShape, isFirstBlock, hasNextBlock,
+                callbackBeforeFixpipe, callbackAfterFixpipe
+            );
 
             stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
         }

@@ -95,7 +95,7 @@ static void Run(const Options &options) {
     size_t sizeB = lenB * sizeof(int8_t);
     size_t sizeScale = lenScale * sizeof(float);
     size_t sizePerTokenScale = lenPerTokenScale * sizeof(float);
-    size_t sizeD = lenD * sizeof(bfloat16_t);
+    size_t sizeD = lenD * sizeof(bfloat16);
     size_t sizeWorkspace;
 
     using ElementA = int8_t;
@@ -118,6 +118,7 @@ static void Run(const Options &options) {
     LayoutTagC tagC = LayoutTagC::MakeLayout<ElementC>(m, n);
     LayoutTagC tagScale = LayoutTagScale::MakeLayout<ElementScale>(1, n);
     LayoutTagC tagPerTokenScale = LayoutTagPerTokenScale::MakeLayout<ElementPerTokenScale>(1, m);
+    LayoutTagD tagD = LayoutTagD::MakeLayout<ElementD>(m, n);
     
     auto layoutA = MakeLayoutFromTag(tagA);
     auto layoutB = MakeLayoutFromTag(tagB);
@@ -210,15 +211,9 @@ static void Run(const Options &options) {
     constexpr uint32_t workspaceStages = 2;
 
     using ArchTag = Arch::AtlasA2;
-    constexpr uint32_t preloadStages = 1;
-    constexpr uint32_t l1Stages = 2;
-    constexpr uint32_t l0AStages = 2;
-    constexpr uint32_t l0BStages = 2;
-    constexpr uint32_t l0CStages = 1;
-    constexpr bool enableUnitFlag = false;
+    constexpr bool enableUnitFlag = true;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallbackTla<
-        preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
+    using DispatchPolicy = Gemm::MmadAtlasA2Preload<enableUnitFlag, enableShuffleK>;
 
     // Block level, define BlockEpilogue
     constexpr uint32_t ubStages = 2;
@@ -408,17 +403,30 @@ static void Run(const Options &options) {
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
     // test precision
-    std::vector<bfloat16_t> hostD(lenD);
+    std::vector<bfloat16> hostD(lenD);
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenD);
-    golden::ComputeMatmul(options.problemShape, hostA, tagA, hostB, tagB, hostGolden, tagC);
+    golden::QuantMatmul(
+        options.problemShape, hostA, tagA, hostB, tagB, hostScale, tagScale,
+        hostPerTokenScale, tagPerTokenScale, hostGolden, tagD
+    );
 
     std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hostGolden, k);
     if (errorIndices.empty()) {
         std::cout << "Compare success." << std::endl;
     } else {
         std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
+        size_t num_print = 10 < errorIndices.size() ? 10 : errorIndices.size();
+        for (size_t i = 0; i < num_print; ++i) {
+            int idx = errorIndices[i];
+            float actual = static_cast<float>(hostD[idx]);
+            float expect = static_cast<float>(hostGolden[idx]);
+            float diff = actual - expect;
+            std::cout << "idx: " << idx << "\tdiff: " << diff
+                        << "\thostD: " << actual << "\tgolden: " << expect
+                        << std::endl;
+        }
     }
 
     ACL_CHECK(aclrtFree(deviceA));

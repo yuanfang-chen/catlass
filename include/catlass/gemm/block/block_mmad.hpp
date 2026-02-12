@@ -111,7 +111,6 @@ struct BlockMmadTla {
 #include "catlass/gemm/block/block_mmad_preload.hpp"
 #include "catlass/gemm/block/block_mmad_preload_async.hpp"
 #include "catlass/gemm/block/block_mmad_preload_async_with_callback.hpp"
-#include "catlass/gemm/block/block_mmad_preload_async_with_callback_tla.hpp"
 #include "catlass/gemm/block/block_mmad_gemm.hpp"
 #include "catlass/gemm/block/block_mmad_pingpong_bias.hpp"
 #include "catlass/gemm/block/block_mmad_fai_qk_head_tail.hpp"
