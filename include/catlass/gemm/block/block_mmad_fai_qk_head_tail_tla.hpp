@@ -212,7 +212,7 @@ public:
                 bool initMmad = kIdx == 0;
                 preStackTile = stackTile;
                 stackTile += actualShape[1];
-                auto layoutS = tla::MakeLayout(MakeShape(rowNum, stackTile), MakeStride(Int<512>{}, Int<1>{}));
+                auto layoutS = tla::MakeLayout(tla::MakeShape(rowNum, stackTile), tla::MakeStride(Int<512>{}, Int<1>{}));
                 auto tensorCOffset = tla::MakeTensor(gC[gCOffset], layoutS, Arch::PositionGM{});
                 computeQK(tensorA, tensorB, tensorCOffset, gBOffset, gBNextOffset, 
                           actualShape, actualNextShape, blockStackIdx, nkBlockNextIdx, nkBlockLoop, strideKV, firstItr, endItr, initMmad, firstQtr, endQItr, preloadFlag);
