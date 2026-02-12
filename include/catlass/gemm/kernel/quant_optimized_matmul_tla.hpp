@@ -294,13 +294,13 @@ public:
      * @brief Kernel arguments for the host side
      */
     struct BlockMmadArguments {
-        GM_ADDR ptrA{nullptr};       ///< The global memory address of matrix A
+        GM_ADDR ptrA{nullptr};          ///< The global memory address of matrix A
         LayoutA layoutA;
-        GM_ADDR ptrB{nullptr};       ///< The global memory address of matrix B
+        GM_ADDR ptrB{nullptr};          ///< The global memory address of matrix B
         LayoutB layoutB;
-        GM_ADDR ptrWA{nullptr};       ///< The global memory address of padding matrix A
+        GM_ADDR ptrWA{nullptr};         ///< The global memory address of padding matrix A
         LayoutWA layoutWA;
-        GM_ADDR ptrWB{nullptr};       ///< The global memory address of padding matrix B
+        GM_ADDR ptrWB{nullptr};         ///< The global memory address of padding matrix B
         LayoutWB layoutWB;
     };
 
@@ -549,12 +549,12 @@ public:
             );
             
             auto tensorBlockScale = GetTile(
-                tensorScale, tla::MakeCoord(tla::Int<0>{}, blockCoord.n() * L1_TILE_N),
+                tensorScale, tla::MakeCoord(0, blockCoord.n() * L1_TILE_N),
                 tla::MakeShape(tla::Int<1>{}, actualBlockShapeMNK.n())
             );
             
             auto tensorBlockPerTokenScaleScale = GetTile(
-                tensorPerTokenScale, tla::MakeCoord(tla::Int<0>{}, blockCoord.m() * L1_TILE_M),
+                tensorPerTokenScale, tla::MakeCoord(0, blockCoord.m() * L1_TILE_M),
                 tla::MakeShape(tla::Int<1>{}, actualBlockShapeMNK.m())
             );
             
