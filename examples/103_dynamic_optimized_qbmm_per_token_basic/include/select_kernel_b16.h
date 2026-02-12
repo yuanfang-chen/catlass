@@ -342,6 +342,9 @@ bool PaddingCommonMatmulB16Handler(TilingParams &params, PlatformInfo& platformI
 bool PaddingPerTokenMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
     uint8_t kernelSerial = 11;
+    uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
+    params.blockDim = taskBlocks > platformInfo.coreNum ? platformInfo.coreNum : taskBlocks;
+    
     // dtype int8_t -> 2
     params.tilingKey.SetTilingKey(kernelSerial, 
         params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 2); 

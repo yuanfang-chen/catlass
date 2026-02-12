@@ -33,6 +33,11 @@
 #include "catlass/gemm/kernel/w8a8_matmul_per_token_per_channel_dequant.hpp"
 #include "catlass/gemm/gemm_type.hpp"
 
+#if defined(ENABLE_ASCENDC_DUMP)
+#include "catlass/debug.hpp"
+using namespace Adx;
+#endif
+
 using PaddingTag = Catlass::Gemm::Kernel::PaddingTag;
 
 template <
@@ -55,7 +60,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
 [[bisheng::core_ratio(1, 2)]] CATLASS_GLOBAL void PaddingPerTokenMatmulKernel(uint64_t fftsAddr, __gm__ uint8_t *__restrict__ gmA,
     __gm__ uint8_t *__restrict__ gmB, __gm__ uint8_t *__restrict__ gmC, __gm__ uint8_t *__restrict__ gmWA,
-    __gm__ uint8_t *__restrict__ gmWB, __gm__ uint8_t *__restrict__ gmWC, __gm__ uint8_t *__restrict__ gmScale, __gm__ uint8_t *__restrict__ gmPerTokenScale, __gm__ uint8_t *__restrict__ tilingData)
+    __gm__ uint8_t *__restrict__ gmWB, __gm__ uint8_t *__restrict__ gmWC, __gm__ uint8_t *__restrict__ gmScale, __gm__ uint8_t *__restrict__ gmPerTokenScale, __gm__ uint8_t *__restrict__ tilingData, __gm__ uint8_t *__restrict__ ptrDump = nullptr)
 {
     AscendC::SetSyncBaseAddr(fftsAddr);
     Catlass::Arch::Resource<ArchTag> resource;
@@ -184,7 +189,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         gmScale, layoutScale, 
         gmPerTokenScale, layoutPerTokenScale, 
         gmC, layoutC, 
-        gmWC};
+        gmWA, 
+        ptrDump};
     // call a kernel
     MatmulKernel matmul;
     // --------- Kernel
@@ -233,9 +239,20 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
     if constexpr (paddingTagC == PaddingTag::PADDING_ND) {
         dWC = dW + sizeWA + sizeWB;
     }
-
+#if defined(ENABLE_ASCENDC_DUMP)
+    uint8_t *ptrDump{nullptr};
+    aclCheck(aclrtMalloc(reinterpret_cast<void **>(&ptrDump), ALL_DUMPSIZE, ACL_MEM_MALLOC_HUGE_FIRST));
+    // AscendC::InitDump(false, ALL_DUMPSIZE);
+    PaddingPerTokenMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, 
+    LayoutC, paddingTagA, paddingTagB, paddingTagC>
+        <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dWA, dWB, dWC, dScale, dPerTokenScale, dTilingParams, ptrDump);
+    aclCheck(aclrtSynchronizeStream(stream));
+    Adx::AdumpPrintWorkSpace(ptrDump, ALL_DUMPSIZE, stream, "device_gemm");
+    aclCheck(aclrtFree(ptrDump));
+#else
     PaddingPerTokenMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC, paddingTagA, paddingTagB, paddingTagC>
         <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dWA, dWB, dWC, dScale, dPerTokenScale, dTilingParams);
+#endif
 }
 
 template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC,

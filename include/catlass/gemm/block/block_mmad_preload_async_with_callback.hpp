@@ -21,6 +21,11 @@
 #include "catlass/gemm/tile/tile_copy.hpp"
 #include "catlass/gemm/tile/tile_mmad.hpp"
 
+#if defined(ENABLE_ASCENDC_DUMP)
+#include "catlass/debug.hpp"
+using namespace Adx;
+#endif
+
 namespace Catlass::Gemm::Block {
 
 template <
@@ -408,6 +413,11 @@ private:
                 copyL0CToGm(params.gmBlockC, l0CTensor, layoutCInGm, layoutCInL0, 0b11);
             }
             l0CListId = (l0CListId + 1 < L0C_STAGES) ? (l0CListId + 1) : 0;
+
+            #if defined(ENABLE_ASCENDC_DUMP)
+                cce::printf("DumpTensor mmad");
+                AscendC::DumpTensor(params.gmBlockC, 3, 32);
+            #endif
 
             params.callbackAfterFixpipe();
         }
