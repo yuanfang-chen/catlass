@@ -46,20 +46,12 @@ struct CopyGm2UbTla<Arch::AtlasA2,
     CATLASS_DEVICE
     void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
     {
-        // static_assert(tla::detail::isRowMajor<typename TensorSrc::Layout>::value &&
-        //               tla::detail::isRowMajor<typename TensorDst::Layout>::value &&
-        //               TensorSrc::position == AscendC::TPosition::GM &&
-        //               TensorDst::position == AscendC::TPosition::VECCALC,
-        //     "The input parameters do not match. TensorSrc must be GM and RowMajor, "
-        //     "while TensorDst must be UB and RowMajor");
-        static_assert(tla::detail::isRowMajor<typename TensorSrc::Layout>::value,
-            "11111111");
-        static_assert(tla::detail::isRowMajor<typename TensorDst::Layout>::value,
-            "11122221");
-        static_assert(TensorSrc::position == AscendC::TPosition::GM,
-            "1111333311");
-        static_assert(TensorDst::position == AscendC::TPosition::VECCALC,
-            "14444411");
+        static_assert(tla::detail::isRowMajor<typename TensorSrc::Layout>::value &&
+                      tla::detail::isRowMajor<typename TensorDst::Layout>::value &&
+                      TensorSrc::position == AscendC::TPosition::GM &&
+                      TensorDst::position == AscendC::TPosition::VECCALC,
+            "The input parameters do not match. TensorSrc must be GM and RowMajor, "
+            "while TensorDst must be UB and RowMajor");
 
         AscendC::DataCopyExtParams dataCopyParams(
             tla::get<0>(srcTensor.shape()),
