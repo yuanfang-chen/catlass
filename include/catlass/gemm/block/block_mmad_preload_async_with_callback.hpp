@@ -177,6 +177,14 @@ public:
         Callback const &callbackBeforeFixpipe, Callback const &callbackAfterFixpipe
     )
     {
+        // #if defined(ENABLE_ASCENDC_DUMP)
+        //     cce::printf("DumpTensor here in mmad (local tensor)");
+        //     AscendC::DumpTensor(l1ATensorList[l1ListId], 4, 32);
+        //     AscendC::DumpTensor(l1BTensorList[l1ListId], 5, 32);
+        //     // AscendC::DumpTensor(gmBlockC, 6, 32);
+        // #endif
+        cce::printf("DumpTensor here in mmad (local tensor) cce::printf - 1\n");
+        // AscendC::DumpTensor(l1ATensorList[l1ListId], 4, 32);
         uint32_t kTileCount = CeilDiv<L1TileShape::K>(actualShape.k());
 
         uint32_t mRound = RoundUp<L1AAlignHelper::M_ALIGNED>(actualShape.m());
@@ -188,6 +196,7 @@ public:
         }
 
         for (uint32_t kLoopIdx = 0; kLoopIdx < kTileCount; ++kLoopIdx) {
+            cce::printf("DumpTensor here in mmad (local tensor) cce::printf - 2\n");
             uint32_t kTileIdx = (startTileIdx + kLoopIdx < kTileCount) ?
                 (startTileIdx + kLoopIdx) : (startTileIdx + kLoopIdx - kTileCount);
 
@@ -199,21 +208,25 @@ public:
             MatrixCoord gmTileBOffset{kTileIdx * L1TileShape::K, 0};
             auto gmTileA = gmBlockA[layoutA.GetOffset(gmTileAOffset)];
             auto gmTileB = gmBlockB[layoutB.GetOffset(gmTileBOffset)];
+            cce::printf("DumpTensor here in mmad (local tensor) cce::printf - 3\n");
             // Load first matrix A tile from GM to L1
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[l1ListId]);
             auto layoutTileA = layoutA.GetTileLayout(MakeCoord(actualShape.m(), kActual));
             copyGmToL1A(l1ATensorList[l1ListId], gmTileA, L1A_LAYOUT, layoutTileA);
+            cce::printf("DumpTensor here in mmad (local tensor) cce::printf - 4\n");
             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList[l1ListId]);
             // Load first matrix B tile from GM to L1
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[l1ListId]);
             auto layoutTileB = layoutB.GetTileLayout(MakeCoord(kActual, actualShape.n()));
             copyGmToL1B(l1BTensorList[l1ListId], gmTileB, L1B_LAYOUT, layoutTileB);
             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1BEventList[l1ListId]);
+            cce::printf("DumpTensor here in mmad (local tensor) cce::printf - 5\n");
 
             // If the number of preload instructions reaches the upper limit, perform an mmad calculation on L1 tile
             if (preloadCount == PRELOAD_STAGES) {
                 L1TileMmad(l1TileMmadParamsList[l1TileMmadParamsId]);
             }
+            cce::printf("DumpTensor here in mmad (local tensor) cce::printf - 6\n");
 
             // Store the current load status
             uint32_t preloadL1TileMmadParamsId = (l1TileMmadParamsId + preloadCount < PRELOAD_STAGES) ?
@@ -239,6 +252,7 @@ public:
             }
             l1ListId = (l1ListId + 1 < L1_STAGES) ? (l1ListId + 1) : 0;
         }
+        cce::printf("DumpTensor here in mmad (local tensor) cce::printf - 7\n");
     }
 
     CATLASS_DEVICE
