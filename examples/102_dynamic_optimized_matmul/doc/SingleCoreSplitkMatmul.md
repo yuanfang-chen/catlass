@@ -2,7 +2,7 @@
 
 ## 1 模板说明
 
-![image-20260210002058199](C:\Users\songx\AppData\Roaming\Typora\typora-user-images\image-20260210002058199.png)
+![image-20260210002058199](https://raw.gitcode.com/weixin_42818618/picture0/raw/main/image-20260210002058199.png)
 
 CommonMatmul要求个任务块的完整计算结果在一个AI Core上产生。为了避免不必要的L1->L0的重复数据搬运，且能在L0C上完成整个K方向的累加，在CommonMatmul中，要求L0TileM=L1TileM，L0TileN=L1TileN，L0TileK在L0的空间约束下取最大值。
 
@@ -16,7 +16,7 @@ L0C的空间相比L1较小（在A2上L0C为128K，L1为256K），在增大L1Tile
 
 ### 2.1 SingleCoreSplitkKLoopMiddleMatmul
 
-![image-20260210193559636](C:\Users\songx\AppData\Roaming\Typora\typora-user-images\image-20260210193559636.png)
+![image-20260210193559636](https://raw.gitcode.com/weixin_42818618/picture0/raw/main/image-20260210193559636.png)
 
 伪代码描述：
 
@@ -71,7 +71,7 @@ SingleCoreSplitkKLoopMiddleMatmul的劣势在于每个核心负责了比较大�
 
 ### 2.2 SingleCoreSplitkKLoopOuterMatmul
 
-![image-20260210194055831](C:\Users\songx\AppData\Roaming\Typora\typora-user-images\image-20260210194055831.png)
+![image-20260210194055831](https://raw.gitcode.com/weixin_42818618/picture0/raw/main/image-20260210194055831.png)
 
 伪代码描述：
 
@@ -111,4 +111,4 @@ SingleCoreSplitkKLoopOuterMatmul的劣势在于需要开辟与C矩阵相同元�
 
 此模板为针对特殊场景的模板。当K较小的时候，即K<=L1TileK时，K方向不需要进行切分，也就不需要在workspace上通过原子加累加部分和。例如当A、B矩阵类型为half时，如果C矩阵对齐，可以直接写出half数据到C矩阵空间，如果C矩阵非对齐，先将half数据按512B对齐的stride写出到workspace，然后由AIV将workspace中的数据写回到GM C。
 
-![image-20260210212742124](C:\Users\songx\AppData\Roaming\Typora\typora-user-images\image-20260210212742124.png)
+![image-20260210212742124](https://raw.gitcode.com/weixin_42818618/picture0/raw/main/image-20260210212742124.png)
