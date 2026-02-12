@@ -116,8 +116,8 @@ static void Run(const Options &options) {
     LayoutTagA tagA = LayoutTagA::MakeLayout<ElementA>(m, k);
     LayoutTagB tagB = LayoutTagB::MakeLayout<ElementB>(k, n);
     LayoutTagC tagC = LayoutTagC::MakeLayout<ElementC>(m, n);
-    LayoutTagC tagScale = LayoutTagScale::MakeLayout<ElementScale>(1, n);
-    LayoutTagC tagPerTokenScale = LayoutTagPerTokenScale::MakeLayout<ElementPerTokenScale>(1, m);
+    LayoutTagScale tagScale = LayoutTagScale::MakeLayout<ElementScale>(1, n);
+    LayoutTagPerTokenScale tagPerTokenScale = LayoutTagPerTokenScale::MakeLayout<ElementPerTokenScale>(1, m);
     LayoutTagD tagD = LayoutTagD::MakeLayout<ElementD>(m, n);
     
     auto layoutA = MakeLayoutFromTag(tagA);
@@ -417,16 +417,6 @@ static void Run(const Options &options) {
         std::cout << "Compare success." << std::endl;
     } else {
         std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
-        size_t num_print = 10 < errorIndices.size() ? 10 : errorIndices.size();
-        for (size_t i = 0; i < num_print; ++i) {
-            int idx = errorIndices[i];
-            float actual = static_cast<float>(hostD[idx]);
-            float expect = static_cast<float>(hostGolden[idx]);
-            float diff = actual - expect;
-            std::cout << "idx: " << idx << "\tdiff: " << diff
-                        << "\thostD: " << actual << "\tgolden: " << expect
-                        << std::endl;
-        }
     }
 
     ACL_CHECK(aclrtFree(deviceA));

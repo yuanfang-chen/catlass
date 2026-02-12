@@ -85,9 +85,9 @@ static void Run(const Options &options) {
     size_t lenB = static_cast<size_t>(k) * n;
     size_t lenC = static_cast<size_t>(m) * n;
 
-    size_t sizeA = lenA * sizeof(fp16_t);
-    size_t sizeB = lenB * sizeof(fp16_t);
-    size_t sizeC = lenC * sizeof(fp16_t);
+    size_t sizeA = lenA * sizeof(int8_t);
+    size_t sizeB = lenB * sizeof(int8_t);
+    size_t sizeC = lenC * sizeof(int32_t);
     size_t sizeWorkspace;
 
     const uint32_t align = 256;
@@ -105,13 +105,13 @@ static void Run(const Options &options) {
     using L1TileShape = std::conditional_t<
         std::is_same_v<LayoutTagA, layout::ColumnMajor> && std::is_same_v<LayoutTagB, layout::ColumnMajor>,
         Shape<_256, _128, _256>, Shape<_128, _256, _256>>;
-    size_t sizeWA = GetWorkspaceLen(tagA, get<0>(L1TileShape{}), get<2>(L1TileShape{})) * sizeof(fp16_t);
-    size_t sizeWB = GetWorkspaceLen(tagB, get<2>(L1TileShape{}), get<1>(L1TileShape{})) * sizeof(fp16_t);
+    size_t sizeWA = GetWorkspaceLen(tagA, get<0>(L1TileShape{}), get<2>(L1TileShape{})) * sizeof(int8_t);
+    size_t sizeWB = GetWorkspaceLen(tagB, get<2>(L1TileShape{}), get<1>(L1TileShape{})) * sizeof(int8_t);
 
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
-    golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-    golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+    std::vector<int8_t> hostA(lenA);
+    std::vector<int8_t> hostB(lenB);
+    golden::FillRandomData<int8_t>(hostA, -5, 5);
+    golden::FillRandomData<int8_t>(hostB, -5, 5);
 
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -149,9 +149,9 @@ static void Run(const Options &options) {
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    using ElementA = half;
-    using ElementB = half;
-    using ElementC = half;
+    using ElementA = int8_t;
+    using ElementB = int8_t;
+    using ElementC = int32_t;
     using ArchTag = Arch::AtlasA2;
 
     constexpr bool enableUnitFlag = true;
@@ -483,7 +483,7 @@ static void Run(const Options &options) {
     }
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
-    std::vector<fp16_t> hostC(lenC);
+    std::vector<int32_t> hostC(lenC);
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);
