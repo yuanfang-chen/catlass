@@ -131,4 +131,8 @@ struct BlockMmadAiv {
 #include "catlass/gemm/block/block_mmad_streamk.hpp"
 #include "catlass/gemm/block/block_mmad_w4a4_per_token_per_channel_dequant.hpp"
 #include "catlass/gemm/block/block_mmad_sparse_tla.hpp"
+#if defined(CATLASS_ARCH_A5_ENABLED)
+#include "catlass/gemm/block/block_mmad_fai_pv_tla.hpp"
+#include "catlass/gemm/block/block_mmad_fai_qk_tla.hpp"
+#endif
 #endif // CATLASS_GEMM_BLOCK_BLOCK_MMAD_HPP
