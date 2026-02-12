@@ -120,6 +120,7 @@ static void Run(const Options &options)
         l1AStages, l1BStages, l0AStages, l0BStages
     >;
 
+    // Or Use DispatchPolicy MmadPreloadAsyncWithCallback:
     // constexpr uint32_t preloadStages = 1;
     // constexpr bool enableShuffleK = false;  // 950 false make better performance
     // using DispatchPolicy = Gemm::MmadPreloadAsyncWithCallback<
@@ -131,9 +132,9 @@ static void Run(const Options &options)
     using L1TileShape = Shape<Int<256>, Int<256>, Int<128>>;
     using L0TileShape = Shape<Int<256>, Int<256>, Int<32>>;
 
-    auto layoutA = tla::MakeLayout<ElementA, LayoutTagA>(m, k);
-    auto layoutB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
-    auto layoutC = tla::MakeLayout<ElementC, LayoutTagC>(m, n);
+    auto layoutA = tla::MakeLayoutFromTag(tagA);
+    auto layoutB = tla::MakeLayoutFromTag(tagB);
+    auto layoutC = tla::MakeLayoutFromTag(tagC);
 
     using TileCopy = Gemm::Tile::PackedTileCopyTla<
         ArchTag, ElementA, LayoutTagA, ElementB, LayoutTagB, ElementC, LayoutTagC, ElementBias>;
