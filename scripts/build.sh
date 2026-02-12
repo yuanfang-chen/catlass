@@ -150,10 +150,7 @@ function build_torch_library() {
         -DCMAKE_INSTALL_PREFIX="$OUTPUT_DIR/python_extension" \
         -DCATLASS_INCLUDE_DIR="$CMAKE_SOURCE_DIR/include" \
         -DPython3_EXECUTABLE="$(which python3)" \
-        -DTorch_DIR="/usr/local/lib/python3.10/dist-packages/torch/share/cmake/Torch/" \
         -DBUILD_TORCH_LIB=True
-        
-        # -DTorch_DIR="/usr/local/lib/python3.10/dist-packages/torch/share/cmake/Torch/" \
     cmake --build build --target catlass_torch -j
     cmake --install build --component catlass_torch
     echo -e "${INFO}Torch library built successfully${NC}"

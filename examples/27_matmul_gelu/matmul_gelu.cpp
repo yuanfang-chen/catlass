@@ -97,12 +97,8 @@ static void Run(const Options &options) {
     // Block level, define BlockMmad
     constexpr bool enableUnitFlag = true;
     using MmadDispatchPolicy = Gemm::MmadAtlasA2Pingpong<enableUnitFlag>;
-    // using L1TileShape = GemmShape<256, 128, 128>;
-    // using L0TileShape = GemmShape<256, 128, 32>;
-
     using L1TileShape = GemmShape<128, 256, 256>;
     using L0TileShape = GemmShape<128, 256, 64>;
-
     using AType = Gemm::GemmType<half, LayoutA>;
     using BType = Gemm::GemmType<half, LayoutB>;
     using CType = Gemm::GemmType<float, LayoutC>;
@@ -111,7 +107,6 @@ static void Run(const Options &options) {
     using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2ElemWiseNoSource;
 
     constexpr uint32_t computeLength = 16384; // 64 * 128 * 2B
-    // constexpr uint32_t computeLength = 256 * 32 * 2;
     using TileElemWiseEpilogue = Epilogue::Tile::TileElemWiseGelu<ArchTag, CType, computeLength>;
     using EpilogueTileCopy = Epilogue::Tile::TileCopy<
         ArchTag,
@@ -155,12 +150,12 @@ static void Run(const Options &options) {
     golden::ComputeMatmulElemWiseGelu(options.problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutD);
 
     // Compare the result
-    // std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hostGolden, k);
-    // if (errorIndices.empty()) {
-    //     std::cout << "Compare success." << std::endl;
-    // } else {
-    //     std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
-    // }
+    std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hostGolden, k);
+    if (errorIndices.empty()) {
+        std::cout << "Compare success." << std::endl;
+    } else {
+        std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
+    }
 
     ACL_CHECK(aclrtFree(deviceA));
     ACL_CHECK(aclrtFree(deviceB));
