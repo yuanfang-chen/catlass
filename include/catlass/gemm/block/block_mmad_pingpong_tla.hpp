@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -117,13 +117,11 @@ public:
     static constexpr uint32_t L0B_TILE_SIZE = L0_TILE_K * L0_TILE_N * sizeof(ElementB);
     static constexpr uint32_t L0C_TILE_SIZE = L1_TILE_M * L1_TILE_N * sizeof(ElementAccumulator);
 
-#if defined(CATLASS_ARCH_950_ENABLED)
     // Check HF32_MODE
     static_assert(
         !USE_HF32_MODE || (USE_HF32_MODE && std::is_same_v<ElementA, float> && std::is_same_v<ElementB, float>),
         "HF32 MODE only supports in float!"
     );
-#endif
 
     // Check L0C_STAGES
     static_assert(!(ENABLE_UNIT_FLAG && L0C_STAGES != 1), "L0C_STAGES must be 1 when UnitFlag is true!");
@@ -189,14 +187,12 @@ public:
     BlockMmadTla(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
     {
         if ASCEND_IS_AIC {
-#if defined(CATLASS_ARCH_950_ENABLED)
             // use HF32 when USE_HF32_MODE is true
             if constexpr (USE_HF32_MODE) {
                 AscendC::SetHF32Mode(true);
             } else {
                 AscendC::SetHF32Mode(false);
             }
-#endif
             if constexpr (ENABLE_UNIT_FLAG && tla::detail::isRowMajor<LayoutC>::value) {
                 AscendC::SetMMLayoutTransform(true);
             }
@@ -263,11 +259,9 @@ public:
     ~BlockMmadTla()
     {
         if ASCEND_IS_AIC {
-#if defined(CATLASS_ARCH_950_ENABLED)
             if constexpr (USE_HF32_MODE) {
                 AscendC::SetHF32Mode(false);
             }
-#endif
             if constexpr (ENABLE_UNIT_FLAG && tla::detail::isRowMajor<LayoutC>::value) {
                 AscendC::SetMMLayoutTransform(false);
             }

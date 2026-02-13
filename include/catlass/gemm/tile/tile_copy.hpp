@@ -362,11 +362,9 @@ template <
     class ElementC_,
     class LayoutTagC_,
     class ElementBias = void,
-    bool ReluEnable_ = false
-#if defined(CATLASS_ARCH_950_ENABLED)
-    ,ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT
-    ,class L0CCopyMode = CopyToGM
-#endif
+    bool ReluEnable_ = false,
+    ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT,
+    class L0CCopyMode = CopyToGM
 >
 struct PackedTileCopyTla {
     using ElementA = ElementA_;
@@ -448,7 +446,7 @@ struct PackedTileCopyTla {
 #endif
 #if defined(CATLASS_ARCH_A2_ENABLED)
     template <class TensorC>
-    using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
+    using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
 #endif
 };
 
