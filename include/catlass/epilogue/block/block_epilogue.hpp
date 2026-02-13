@@ -29,6 +29,8 @@ class BlockEpilogue {
 #include "catlass/epilogue/block/block_epilogue_elemwise_one_source.hpp"
 #include "catlass/epilogue/block/block_epilogue_fa_softmax.hpp"
 #include "catlass/epilogue/block/block_epilogue_fa_rescale_o.hpp"
+#include "catlass/epilogue/block/block_epilogue_fa_softmax_a5.hpp"
+#include "catlass/epilogue/block/block_epilogue_fa_rescale_o_a5.hpp"
 #include "catlass/epilogue/block/block_epilogue_mla_softmax.hpp"
 #include "catlass/epilogue/block/block_epilogue_mla_rescale_o.hpp"
 #include "catlass/epilogue/block/block_epilogue_mla_fd_rescale_o.hpp"
