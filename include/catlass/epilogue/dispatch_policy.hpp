@@ -54,6 +54,18 @@ struct EpilogueAtlasA2RescaleO {
     using ArchTag = Arch::AtlasA2;
 };
 
+// For AtlasA5, FA Infer online Softmax
+template <bool ATTENTION_MASK_FLAG_ = false>
+struct EpilogueAtlasA5FASoftmax {
+    using ArchTag = Arch::AtlasA5;
+    static constexpr bool ATTENTION_MASK_FLAG = ATTENTION_MASK_FLAG_;
+};
+
+// For AtlasA5, FA Infer RescaleO
+struct EpilogueAtlasA5FARescaleO {
+    using ArchTag = Arch::AtlasA5;
+};
+
 // For AtlasA2, MLA RescaleO
 struct EpilogueAtlasA2MLARescaleO {
     using ArchTag = Arch::AtlasA2;
