@@ -26,7 +26,7 @@ void FillInt8OneData(std::vector<int8_t>& data)
 void FillFloatTwoData(std::vector<float>& data)
 {
     for (uint64_t i = 0; i < data.size(); ++i) {
-        data[i] = 1.0;
+        data[i] = 2.0;
     }
 }
 
@@ -117,6 +117,8 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
     FillFloatTwoData(hostScale);
     FillFloatTwoData(hostPerTokenScale);
+    PrintFloatVector(hostScale);
+    PrintFloatVector(hostPerTokenScale);
 
     uint8_t *dA, *dB, *dC, *dW, *dScale, *dPerTokenScale, *dTilingParams;
 
@@ -167,26 +169,44 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
     std::vector<float> hostGolden(lenC);
     Catlass::GemmCoord problemShape{m, n, k};
+    Catlass::layout::VectorLayout layoutScale{n};
+    Catlass::layout::VectorLayout layoutPerTokenScale{m};
     if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagRowMajor) {
         Catlass::layout::RowMajor layoutA{m, k};
         Catlass::layout::RowMajor layoutB{k, n};
         Catlass::layout::RowMajor layoutC{m, n};
-        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+        // Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+        Catlass::golden::QuantMatmul(
+            problemShape, hostA, layoutA, hostB, layoutB, 
+            hostScale, layoutScale, hostPerTokenScale, layoutPerTokenScale, hostGolden, layoutC
+        );
     } else if (layoutTagA == LayoutTag::TagRowMajor && layoutTagB == LayoutTag::TagColumnMajor) {
         Catlass::layout::RowMajor layoutA{m, k};
         Catlass::layout::ColumnMajor layoutB{k, n};
         Catlass::layout::RowMajor layoutC{m, n};
-        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+        // Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+        Catlass::golden::QuantMatmul(
+            problemShape, hostA, layoutA, hostB, layoutB, 
+            hostScale, layoutScale, hostPerTokenScale, layoutPerTokenScale, hostGolden, layoutC
+        );
     } else if (layoutTagA == LayoutTag::TagColumnMajor && layoutTagB == LayoutTag::TagRowMajor) {
         Catlass::layout::ColumnMajor layoutA{m, k};
         Catlass::layout::RowMajor layoutB{k, n};
         Catlass::layout::RowMajor layoutC{m, n};
-        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+        // Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+        Catlass::golden::QuantMatmul(
+            problemShape, hostA, layoutA, hostB, layoutB, 
+            hostScale, layoutScale, hostPerTokenScale, layoutPerTokenScale, hostGolden, layoutC
+        );
     } else {
         Catlass::layout::ColumnMajor layoutA{m, k};
         Catlass::layout::ColumnMajor layoutB{k, n};
         Catlass::layout::RowMajor layoutC{m, n};
-        Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+        // Catlass::golden::ComputeMatmul(problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+        Catlass::golden::QuantMatmul(
+            problemShape, hostA, layoutA, hostB, layoutB, 
+            hostScale, layoutScale, hostPerTokenScale, layoutPerTokenScale, hostGolden, layoutC
+        );
     }
     std::cout << "=== hostGolden ===" << std::endl;
     PrintFloatVector(hostGolden);

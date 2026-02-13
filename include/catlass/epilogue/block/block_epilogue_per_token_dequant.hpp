@@ -504,7 +504,7 @@ public:
         LayoutC const &layoutBlockC, Callback &&callback = Callback{}
     )
     {
-        cce::printf("here in block epilogue cce::printf - 1\n");
+        // cce::printf("here in block epilogue cce::printf - 1\n");
         if (actualBlockShapeMNK.k() == 0) {
             return;
         }
@@ -517,13 +517,13 @@ public:
 
         AscendC::GlobalTensor<ElementScale> gmScale;
         gmScale.SetGlobalBuffer(params.ptrScale);
-        cce::printf("here in block epilogue cce::printf - 2\n");
+        // cce::printf("here in block epilogue cce::printf - 2\n");
         AscendC::GlobalTensor<ElementPerTokenScale> gmPerTokenScale;
         gmPerTokenScale.SetGlobalBuffer(params.ptrPerTokenScale);
-        cce::printf("here in block epilogue cce::printf - 3\n");
+        // cce::printf("here in block epilogue cce::printf - 3\n");
         AscendC::GlobalTensor<ElementD> gmD;
         gmD.SetGlobalBuffer(params.ptrD);
-        cce::printf("here in block epilogue cce::printf - 4\n");
+        // cce::printf("here in block epilogue cce::printf - 4\n");
         
 
         auto ubTileStride = MakeCoord(static_cast<int64_t>(TileShape::COLUMN), 1L);
@@ -532,7 +532,7 @@ public:
         uint32_t tileLoops = epilogueTileSwizzle.GetLoops();
         uint32_t subblockIdx = AscendC::GetSubBlockIdx();
         uint32_t subblockNum = AscendC::GetSubBlockNum();
-        cce::printf("here in block epilogue cce::printf - 5\n");
+        // cce::printf("here in block epilogue cce::printf - 5\n");
 
         for (uint32_t loopIdx = subblockIdx; loopIdx < tileLoops; loopIdx += subblockNum) {
             auto tileCoord = epilogueTileSwizzle.GetTileCoord(loopIdx);
@@ -547,9 +547,9 @@ public:
             LayoutC layoutUbC{actualTileShape, ubTileStride};
 
             AscendC::WaitFlag<AscendC::HardEvent::V_MTE2>(eventUbCVMTE2List[ubListId]);
-            cce::printf("here in block epilogue cce::printf - 6\n");
+            // cce::printf("here in block epilogue cce::printf - 6\n");
             copyGmToUbC(ubC, gmTileC, layoutUbC, layoutGmTileC);
-            cce::printf("here in block epilogue cce::printf - 7\n");
+            // cce::printf("here in block epilogue cce::printf - 7\n");
             AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventUbCMTE2VList[ubListId]);
 
             auto scaleTileOffset = tileOffset.template GetCoordByAxis<1>();
@@ -562,9 +562,9 @@ public:
             auto layoutUbScale = LayoutScale::template MakeLayoutInUb<ElementScale>(scaleTileShape);
 
             AscendC::WaitFlag<AscendC::HardEvent::V_MTE2>(eventUbScaleVMTE2List[ubListId]);
-            cce::printf("here in block epilogue cce::printf - 8\n");
+            // cce::printf("here in block epilogue cce::printf - 8\n");
             copyGmToUbScale(ubScale, gmTileScale, layoutUbScale, layoutGmTileScale);
-            cce::printf("here in block epilogue cce::printf - 9\n");
+            // cce::printf("here in block epilogue cce::printf - 9\n");
             AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventUbScaleMTE2VList[ubListId]);
 
             auto perTokenScaleTileOffset = tileOffset.template GetCoordByAxis<0>();
@@ -578,16 +578,16 @@ public:
                 perTokenScaleTileShape);
 
             AscendC::WaitFlag<AscendC::HardEvent::V_MTE2>(eventUbPerTokenScaleVMTE2List[ubListId]);
-            cce::printf("here in block epilogue cce::printf - 10\n");
+            // cce::printf("here in block epilogue cce::printf - 10\n");
             copyGmToUbPerTokenScale(ubPerTokenScale, gmTilePerTokenScale, layoutUbPerTokenScale,
                 layoutGmTilePerTokenScale);
-            cce::printf("here in block epilogue cce::printf - 11\n");
+            // cce::printf("here in block epilogue cce::printf - 11\n");
             AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventUbPerTokenScaleMTE2VList[ubListId]);
 
             AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventUbCMTE2VList[ubListId]);
-            cce::printf("here in block epilogue cce::printf - 12\n");
+            // cce::printf("here in block epilogue cce::printf - 12\n");
             AscendC::Cast(ubCFp32, ubC, AscendC::RoundMode::CAST_RINT, TileShape::COUNT);
-            cce::printf("here in block epilogue cce::printf - 13\n");
+            // cce::printf("here in block epilogue cce::printf - 13\n");
             AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(eventUbCVMTE2List[ubListId]);
 
             AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventUbScaleMTE2VList[ubListId]);
@@ -599,9 +599,9 @@ public:
             AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(eventUbPerTokenScaleVMTE2List[ubListId]);
 
             AscendC::PipeBarrier<PIPE_V>();
-            cce::printf("here in block epilogue cce::printf - 14\n");
+            // cce::printf("here in block epilogue cce::printf - 14\n");
             tileOneBlkColumnBroadcastMul(ubPerTokenMul, ubMul, ubPerTokenScaleBrcb);
-            cce::printf("here in block epilogue cce::printf - 15\n");
+            // cce::printf("here in block epilogue cce::printf - 15\n");
             AscendC::PipeBarrier<PIPE_V>();
 
             auto &ubD = ubDList[ubListId];
@@ -615,14 +615,14 @@ public:
             auto layoutGmTileD = params.layoutD.GetTileLayout(actualTileShape);
 
             AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(eventUbDVMTE3List[ubListId]);
-            cce::printf("here in block epilogue cce::printf - 16\n");
+            // cce::printf("here in block epilogue cce::printf - 16\n");
             copyUbToGmD(gmTileD, ubD, layoutGmTileD, layoutUbD);
-            cce::printf("here in block epilogue cce::printf - 17\n");
+            // cce::printf("here in block epilogue cce::printf - 17\n");
             AscendC::SetFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
 
             ubListId = (ubListId + 1 < UB_STAGES) ? (ubListId + 1) : 0;
         }
-        cce::printf("here in block epilogue cce::printf - 18\n");
+        // cce::printf("here in block epilogue cce::printf - 18\n");
     }
 
 private:
