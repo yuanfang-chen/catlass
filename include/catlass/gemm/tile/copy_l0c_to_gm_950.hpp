@@ -42,26 +42,6 @@ struct CopyL0CToGmTla<
             "The input parameters do not match. TensorSrc must be L0C, while TensorDst must be GM and RowMajor"
         );
 
-        // AscendC::FixpipeParamsC310<AscendC::CO2Layout::ROW_MAJOR> intriParams;
-
-        // // Fixpipe layout information
-        // intriParams.nSize = tla::get<1>(dstTensor.shape());
-        // intriParams.mSize = tla::get<0>(dstTensor.shape());
-        // intriParams.srcStride = tla::get<1, 1>(srcTensor.stride()) / tla::get<0, 0>(srcTensor.stride());
-        // intriParams.dstStride = tla::get<0>(dstTensor.stride());
-
-        // // Fixpipe auxiliary arguments
-        // intriParams.quantPre = quantPre;
-        // intriParams.reluEn = reluEn;
-        // intriParams.unitFlag = unitFlag;
-
-        // auto dstOffset = dstTensor.layout()(dstTensor.coord());
-        // auto srcOffset = srcTensor.layout()(srcTensor.coord());
-
-        // // Call AscendC Fixpipe
-        // AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_ROW_MAJOR>(
-        //     dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], intriParams);
-
         AscendC::DataCopyCO12DstParams intriParams;
 
         intriParams.nSize = tla::get<1>(dstTensor.shape());

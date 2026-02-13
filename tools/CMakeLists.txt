@@ -15,13 +15,6 @@ if(DEFINED CATLASS_LIBRARY_KERNELS)
         set(CCE_AICORE_ARCH_BASE dav-c220)
         add_compile_definitions(
             $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_A2_ENABLED>)
-        add_compile_options(
-            "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-stack-size=0x8000>"
-            "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-function-stack-size=0x8000>"
-            "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-record-overflow=true>"
-            "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-dcci-insert-for-scalar=false>"
-            "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-addr-transform>"
-        )
     elseif(CATLASS_BISHENG_ARCH STREQUAL "950")
         set(CCE_AICORE_ARCH_BASE dav-c310)
         add_compile_definitions($<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_950_ENABLED>)
