@@ -265,6 +265,12 @@ struct MmadPingpong : public MmadBase<ArchTag_, false> {
 };
 
 template <class ArchTag_, bool ENABLE_UNIT_FLAG_ = false>
+struct MmadPingpongTlaNew : public MmadBase<ArchTag_, ENABLE_UNIT_FLAG_> {
+    static constexpr uint32_t STAGES = 2;
+    static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
+};
+
+template <class ArchTag_, bool ENABLE_UNIT_FLAG_ = false>
 struct SparseMatmulMultiBlockOnKAxis : public MmadBase<ArchTag_, false> {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;

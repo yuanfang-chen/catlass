@@ -110,6 +110,7 @@ foreach(EXAMPLE
     11_grouped_matmul_slice_k_per_token_dequant
     12_quant_matmul
     13_basic_matmul_tla
+    13_basic_matmul_tla_new
     14_optimized_matmul_tla
     15_gemm
     16_group_gemm
@@ -136,6 +137,7 @@ foreach(EXAMPLE
     39_big_matmul_tla
     40_flash_attention_infer_tla
     41_sparse_matmul_tla
+    42_batched_matmul_tla
     102_dynamic_optimized_matmul
 )
     add_subdirectory(${EXAMPLE})
