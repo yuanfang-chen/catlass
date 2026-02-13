@@ -211,12 +211,18 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
     uint32_t m1 = static_cast<uint32_t>(tilingParams.m1);
     uint32_t n1 = static_cast<uint32_t>(tilingParams.n1);
     uint32_t k1 = static_cast<uint32_t>(tilingParams.k1);
+    uint8_t *dwQuant = nullptr;
     uint8_t *dWA = nullptr;
     uint8_t *dWB = nullptr;
     uint8_t *dWC = nullptr;
+    
     size_t sizeWA = 0, sizeWB = 0;
+    size_t sizeWQuant = 0;
 
-    dWA = dW;
+    dwQuant = dW;
+    // LiTileShape::M * coreNum * workspaceStages * LiTileShape::N
+    sizeWQuant = 128 * 24 * 256 * 2 * sizeof(int32_t);
+    dWA = dW + sizeWQuant;
     if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
     } else if constexpr (paddingTagA == PaddingTag::PADDING_ND) {
@@ -226,7 +232,7 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k);
     }
 
-    dWB = dW + sizeWA;
+    dWB = dWA + sizeWA;
     if constexpr (paddingTagB == PaddingTag::PADDING_BLOCK_ND) {
         sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, k1, n1);
     } else if constexpr (paddingTagB == PaddingTag::PADDING_ND) {
@@ -237,7 +243,7 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
     }
 
     if constexpr (paddingTagC == PaddingTag::PADDING_ND) {
-        dWC = dW + sizeWA + sizeWB;
+        dWC = dWA + sizeWA + sizeWB;
     }
 #if defined(ENABLE_ASCENDC_DUMP)
     uint8_t *ptrDump{nullptr};
@@ -269,6 +275,8 @@ size_t PaddingPerTokenMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
     uint32_t n1 = static_cast<uint32_t>(tilingParams.n1);
     uint32_t k1 = static_cast<uint32_t>(tilingParams.k1);
     size_t sizeWA = 0, sizeWB = 0, sizeWC = 0;
+    size_t sizeWQuant = 0;
+
     if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
     } else if constexpr (paddingTagA == PaddingTag::PADDING_ND) {
@@ -290,7 +298,11 @@ size_t PaddingPerTokenMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
     if constexpr (paddingTagC == PaddingTag::PADDING_ND) {
         sizeWC = RemovePaddingC::Padding::GetWorkspaceSize(m, n, 512 / sizeof(ElementC));
     }
-    return sizeWA + sizeWB + sizeWC;
+
+    // LiTileShape::M * coreNum * workspaceStages * LiTileShape::N
+    sizeWQuant = 128 * 24 * 256 * 2 * sizeof(int32_t);
+
+    return sizeWA + sizeWB + sizeWC + sizeWQuant;
 }
 
 #endif  // PADDING_PER_TOKEN_MATMUL_KERNEL_H

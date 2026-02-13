@@ -72,16 +72,16 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     uint32_t n_ori = n;
     uint32_t k_ori = k;
     
-    std::cout << "Enter Run: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "Enter Run: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
     LayoutTag layoutTagC = LayoutTag::TagRowMajor;
     TilingParams tilingParams{m, n, k, layoutTagA, layoutTagB, layoutTagC};
-    std::cout << "Before DoTilingAndSelectKernel: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "Before DoTilingAndSelectKernel: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
     DoTilingAndSelectKernel<fp16_t>(tilingParams, platformInfo);
-    std::cout << "After DoTilingAndSelectKernel: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
-    std::cout << "After DoTilingAndSelectKernel: " << " m_ori: " << m_ori << " n_ori: " << n_ori << " k_ori: " << k_ori << std::endl;
+    // std::cout << "After DoTilingAndSelectKernel: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "After DoTilingAndSelectKernel: " << " m_ori: " << m_ori << " n_ori: " << n_ori << " k_ori: " << k_ori << std::endl;
 
     PrintTilingParams<fp16_t>(tilingParams, platformInfo);
-    std::cout << std::dec << "After PrintTilingParams: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << std::dec << "After PrintTilingParams: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     size_t lenA = static_cast<size_t>(m) * k;
     size_t lenB = static_cast<size_t>(k) * n;
@@ -89,7 +89,7 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     size_t lenScale = static_cast<size_t>(n);
     size_t lenPerTokenScale = static_cast<size_t>(m);
 
-    std::cout << "after set len: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "after set len: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     size_t sizeA = lenA * sizeof(int8_t);
     size_t sizeB = lenB * sizeof(int8_t);
@@ -97,7 +97,7 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     size_t sizeScale = lenScale * sizeof(float);
     size_t sizePerTokenScale = lenPerTokenScale * sizeof(float);
 
-    std::cout << "after set size: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "after set size: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     std::vector<int8_t> hostA(lenA);
     std::vector<int8_t> hostB(lenB);
@@ -105,7 +105,7 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     std::vector<float> hostScale(lenScale);
     std::vector<float> hostPerTokenScale(lenPerTokenScale);
 
-    std::cout << "after set host: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "after set host: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     // 全1
     // Catlass::golden::FillRandomData<int8_t>(hostA, -5, 5);
@@ -120,7 +120,7 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
     uint8_t *dA, *dB, *dC, *dW, *dScale, *dPerTokenScale, *dTilingParams;
 
-    std::cout << "before malloc: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "before malloc: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     ACL_CHECK(aclrtMalloc((void **)&dA, sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMalloc((void **)&dB, sizeB, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -129,7 +129,7 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     ACL_CHECK(aclrtMalloc((void **)&dPerTokenScale, sizePerTokenScale, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMalloc((void **)&dTilingParams, sizeof(TilingParams), ACL_MEM_MALLOC_HUGE_FIRST));
 
-    std::cout << "after malloc: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "after malloc: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     ACL_CHECK(aclrtMemcpy(dA, sizeA, hostA.data(), sizeA, ACL_MEMCPY_HOST_TO_DEVICE));
     ACL_CHECK(aclrtMemcpy(dB, sizeB, hostB.data(), sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
@@ -137,14 +137,14 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     ACL_CHECK(aclrtMemcpy(dPerTokenScale, sizePerTokenScale, hostPerTokenScale.data(),
         sizePerTokenScale, ACL_MEMCPY_HOST_TO_DEVICE));
 
-    std::cout << "before getworkspace: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "before getworkspace: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     size_t workspaceSize = DynamicOptimizedMatmulGetWorkspace(tilingParams);
     if (workspaceSize > 0) {
         ACL_CHECK(aclrtMalloc((void **)&dW, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST));
     }
 
-    std::cout << "after workspace size: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "after workspace size: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     uint64_t fftsAddr{0};
     uint32_t fftsLen{0};
@@ -162,8 +162,8 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     PrintFp16Vector(hostC);
     std::cout << "=== hostC ===" << std::endl;
 
-    std::cout << "before create hostGolden: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
-    std::cout << "before create hostGolden: " << " tilingParams.m: " << tilingParams.m << " tilingParams.n: " << tilingParams.n << " tilingParams.k: " << tilingParams.k << std::endl;
+    // std::cout << "before create hostGolden: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "before create hostGolden: " << " tilingParams.m: " << tilingParams.m << " tilingParams.n: " << tilingParams.n << " tilingParams.k: " << tilingParams.k << std::endl;
 
     std::vector<float> hostGolden(lenC);
     Catlass::GemmCoord problemShape{m, n, k};
@@ -223,12 +223,12 @@ int main(int argc, const char **argv)
     uint32_t n = std::atoi(argv[2]);
     uint32_t k = std::atoi(argv[3]);
 
-    std::cout << "After atoi: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "After atoi: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     LayoutTag layoutTagA = static_cast<LayoutTag>(std::atoi(argv[4]));
     LayoutTag layoutTagB = static_cast<LayoutTag>(std::atoi(argv[5]));
 
-    std::cout << "Before Run: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
+    // std::cout << "Before Run: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     Run(stream, m, n, k, layoutTagA, layoutTagB, platformInfo);
 

@@ -178,7 +178,8 @@ public:
     )
     {
         // #if defined(ENABLE_ASCENDC_DUMP)
-        //     cce::printf("DumpTensor here in mmad (local tensor)");
+        //     cce::printf("DumpTensor here in mmad (local tensor) - cce printf");
+        //     AscendC::printf("DumpTensor here in mmad (local tensor) - ascendc printf");
         //     AscendC::DumpTensor(l1ATensorList[l1ListId], 4, 32);
         //     AscendC::DumpTensor(l1BTensorList[l1ListId], 5, 32);
         //     // AscendC::DumpTensor(gmBlockC, 6, 32);
