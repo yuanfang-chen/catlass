@@ -59,7 +59,7 @@ struct TileCopyDynamicOptimized : public Catlass::Gemm::Tile::TileCopy<ArchTag, 
 template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC,
     PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
 [[bisheng::core_ratio(1, 2)]] CATLASS_GLOBAL void PaddingPerTokenMatmulKernel(uint64_t fftsAddr, __gm__ uint8_t *__restrict__ gmA,
-    __gm__ uint8_t *__restrict__ gmB, __gm__ uint8_t *__restrict__ gmC, __gm__ uint8_t *__restrict__ gmWA,
+    __gm__ uint8_t *__restrict__ gmB, __gm__ uint8_t *__restrict__ gmC, __gm__ uint8_t *__restrict__ gmWQuant, __gm__ uint8_t *__restrict__ gmWA,
     __gm__ uint8_t *__restrict__ gmWB, __gm__ uint8_t *__restrict__ gmWC, __gm__ uint8_t *__restrict__ gmScale, __gm__ uint8_t *__restrict__ gmPerTokenScale, __gm__ uint8_t *__restrict__ tilingData, __gm__ uint8_t *__restrict__ ptrDump = nullptr)
 {
     AscendC::SetSyncBaseAddr(fftsAddr);
@@ -189,7 +189,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         gmScale, layoutScale, 
         gmPerTokenScale, layoutPerTokenScale, 
         gmC, layoutC, 
-        gmWA, 
+        gmWQuant,
         ptrDump};
     // call a kernel
     MatmulKernel matmul;
@@ -251,13 +251,13 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
     // AscendC::InitDump(false, ALL_DUMPSIZE);
     PaddingPerTokenMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, 
     LayoutC, paddingTagA, paddingTagB, paddingTagC>
-        <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dWA, dWB, dWC, dScale, dPerTokenScale, dTilingParams, ptrDump);
+        <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dwQuant, dWA, dWB, dWC, dScale, dPerTokenScale, dTilingParams, ptrDump);
     aclCheck(aclrtSynchronizeStream(stream));
     Adx::AdumpPrintWorkSpace(ptrDump, ALL_DUMPSIZE, stream, "device_gemm");
     aclCheck(aclrtFree(ptrDump));
 #else
     PaddingPerTokenMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC, paddingTagA, paddingTagB, paddingTagC>
-        <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dWA, dWB, dWC, dScale, dPerTokenScale, dTilingParams);
+        <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dwQuant, dWA, dWB, dWC, dScale, dPerTokenScale, dTilingParams);
 #endif
 }
 

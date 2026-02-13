@@ -80,7 +80,7 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     // std::cout << "After DoTilingAndSelectKernel: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
     // std::cout << "After DoTilingAndSelectKernel: " << " m_ori: " << m_ori << " n_ori: " << n_ori << " k_ori: " << k_ori << std::endl;
 
-    PrintTilingParams<fp16_t>(tilingParams, platformInfo);
+    // PrintTilingParams<fp16_t>(tilingParams, platformInfo);
     // std::cout << std::dec << "After PrintTilingParams: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
     size_t lenA = static_cast<size_t>(m) * k;
@@ -107,18 +107,19 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
     // std::cout << "after set host: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
 
-    // 全1
-    // Catlass::golden::FillRandomData<int8_t>(hostA, -5, 5);
-    // Catlass::golden::FillRandomData<int8_t>(hostB, -5, 5);
-    FillInt8OneData(hostA);
-    FillInt8OneData(hostB);
-    PrintInt8Vector(hostA);
-    PrintInt8Vector(hostB);
+    Catlass::golden::FillRandomData<int8_t>(hostA, -16, 16);
+    Catlass::golden::FillRandomData<int8_t>(hostB, -16, 16);
+    // FillInt8OneData(hostA);
+    // FillInt8OneData(hostB);
+    // PrintInt8Vector(hostA);
+    // PrintInt8Vector(hostB);
 
-    FillFloatTwoData(hostScale);
-    FillFloatTwoData(hostPerTokenScale);
-    PrintFloatVector(hostScale);
-    PrintFloatVector(hostPerTokenScale);
+    Catlass::golden::FillRandomData(hostScale, 0.0, 1.0);
+    Catlass::golden::FillRandomData(hostPerTokenScale, 0.0, 1.0);
+    // FillFloatTwoData(hostScale);
+    // FillFloatTwoData(hostPerTokenScale);
+    // PrintFloatVector(hostScale);
+    // PrintFloatVector(hostPerTokenScale);
 
     uint8_t *dA, *dB, *dC, *dW, *dScale, *dPerTokenScale, *dTilingParams;
 
@@ -160,9 +161,9 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, dC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
-    std::cout << "=== hostC ===" << std::endl;
-    PrintFp16Vector(hostC);
-    std::cout << "=== hostC ===" << std::endl;
+    // std::cout << "=== hostC ===" << std::endl;
+    // PrintFp16Vector(hostC);
+    // std::cout << "=== hostC ===" << std::endl;
 
     // std::cout << "before create hostGolden: " << " m: " << m << " n: " << n << " k: " << k << std::endl;
     // std::cout << "before create hostGolden: " << " tilingParams.m: " << tilingParams.m << " tilingParams.n: " << tilingParams.n << " tilingParams.k: " << tilingParams.k << std::endl;
@@ -208,14 +209,14 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
             hostScale, layoutScale, hostPerTokenScale, layoutPerTokenScale, hostGolden, layoutC
         );
     }
-    std::cout << "=== hostGolden ===" << std::endl;
-    PrintFloatVector(hostGolden);
-    std::cout << "=== hostGolden ===" << std::endl;
+    // std::cout << "=== hostGolden ===" << std::endl;
+    // PrintFloatVector(hostGolden);
+    // std::cout << "=== hostGolden ===" << std::endl;
     std::vector<uint64_t> errorIndices = Catlass::golden::CompareData(hostC, hostGolden, k);
     if (errorIndices.empty()) {
         std::cout << "Compare success." << std::endl;
     } else {
-        std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
+        std::cout << "Compare failed. Error count: " << errorIndices.size() << std::endl;
     }
 
     ACL_CHECK(aclrtFree(dA));
