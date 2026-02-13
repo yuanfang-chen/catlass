@@ -18,6 +18,11 @@
 #include "catlass/epilogue/tile/copy_ub_to_gm.hpp"
 #include "catlass/epilogue/tile/copy_gm_to_ub_tla.hpp"
 #include "catlass/epilogue/tile/copy_ub_to_gm_tla.hpp"
+#include "tla/tensor.hpp"
+
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
+#include "catlass/epilogue/tile/copy_ub_to_l1_tla.hpp"
+#endif
 
 namespace Catlass::Epilogue::Tile {
 
@@ -180,6 +185,38 @@ struct TileCopyDequantTla {
 
     template <class TensorD>
     using CopyUbToGmD = CopyUb2GmTla<ArchTag, TensorUbD, TensorD>;
+};
+
+// template <
+//     class ArchTag,
+//     class ElementMask_,
+//     class LayoutTagMask_,
+// > 
+// struct TileCopySoftmax{
+//     using ElementMask = ElementMask_;
+//     using LayoutTagMask = LayoutTagMask_;
+//     using LayoutMask = detail::TagToLayout_t<ElementMask, LayoutTagMask>;
+    
+//     using TensorGmMask = tla::Tensor<AscendC::GlobalTensor<ElementMask>, LayoutMask, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::GM>;
+//     using TensorUbMask = tla::Tensor<AscendC::LocalTensor<ElementMask>, LayoutMask, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::VECCALC>;
+
+//     using CopyGmToUbMask = Tile::CopyGm2UbTla<ArchTag, TensorGmMask, TensorUbMask>;
+// };
+
+template <
+    class ArchTag,
+    class ElementO_,
+    class LayoutTagO_,
+> 
+struct TileCopyRescaleO{
+    using ElementO = ElementO_;
+    using LayoutTagO = LayoutTagO_;
+    using LayoutO = detail::TagToLayout_t<ElementO, LayoutTagO>;
+    
+    using TensorUbO = tla::Tensor<AscendC::LocalTensor<ElementO>, LayoutO, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::VECCALC>;
+    using TensorGmO = tla::Tensor<AscendC::GlobalTensor<ElementO>, LayoutO, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::GM>;
+
+    using CopyUbToGmO = Tile::CopyUb2GmTla<ArchTag, TensorUbO, TensorGmO>;
 };
 
 } // namespace Catlass::Epilogue::Tile
