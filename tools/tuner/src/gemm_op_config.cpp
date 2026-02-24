@@ -422,7 +422,7 @@ bool MatmulGeluGemmOpConfig::InitConfig(CommandLineParser &parser)
     config_.k = k_;
     
     if (!parser.HasKey("accu_dtype")) {
-        config_.elementSize = 4; // Default: fp32/int32 as 4-bytes
+        config_.elementSize = 4; // Default: fp32 (4 bytes)
     } else {
         std::string_view accuDtype;
         GET_CHECK(parser.Get<std::string_view>("accu_dtype", accuDtype), "accu_dtype");

@@ -183,7 +183,7 @@ def tile_shape_constraint_for_preload_async(
 
     return True
 
-def tile_shape_constraint_for_pingpong_with_epilogue(
+def tile_shape_constraint_for_gelu(
     l1_tile_shape,
     l0_tile_shape,
     element_sizes_tuple,
@@ -195,7 +195,6 @@ def tile_shape_constraint_for_pingpong_with_epilogue(
     _, _, l1_k = l1_tile_shape
     l0_m, l0_n, l0_k = l0_tile_shape
     _, _, element_accumulator_size, element_d_size = element_sizes_tuple 
-    stages = stages_tuple
     operands_num = 2
     compute_length = l0_m * l0_n // 2
     
@@ -711,11 +710,8 @@ def register_gemm_27_matmul_gelu_operation(manifest):
         'Gemm::Block::GemmIdentityBlockSwizzle<3, 0>',
     ]
     # generate L1/L0TileShape search space
-    # Note: default dispatch policy: Gemm::MmadAtlasA2Pingpong
-    # ------------------------------> `tile_shape_constraint_for_pingpong`
-
     tile_shapes = list(generate_tile_shapes(
-        tile_shape_constraint_for_pingpong_with_epilogue, # 自定义减枝函数
+        tile_shape_constraint_for_gelu, # Gelu(with epilogue)减枝函数
         element_sizes=(2, 2, 4, 2), # ElementA(half), ElementB(half), ElementAccu(float), ElementD(half)
         stages=(2),
         step=16,
