@@ -43,7 +43,7 @@ using bfloat16 = op::bfloat16;
 
 
 struct Options {
-    const std::string HELPER = "503_quant_grouped_matmul_slice_m_reducesum group_count m n k [device_id]";
+    const std::string HELPER = "514_quant_grouped_matmul_slice_m_reducesum_splice group_count m n k [device_id]";
 
     uint32_t groupCount{1};
     GemmCoord problemShape{128, 128, 128};
