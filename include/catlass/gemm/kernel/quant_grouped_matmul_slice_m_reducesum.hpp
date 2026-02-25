@@ -509,7 +509,7 @@ public:
     static size_t GetWorkspaceSize(const Arguments &args)
     {
         size_t lenWorkspace = static_cast<size_t>(L1TileShape::M) * L1TileShape::N *
-            args.aicCoreNum * WORKSPACE_STAGES + args.problemShape.m() * args.problemShape.n();
+            args.aicCoreNum * WORKSPACE_STAGES + static_cast<size_t>(args.problemShape.m()) * args.problemShape.n();
         size_t sizeWorkspace = lenWorkspace * sizeof(uint32_t);
         return sizeWorkspace;
     }
