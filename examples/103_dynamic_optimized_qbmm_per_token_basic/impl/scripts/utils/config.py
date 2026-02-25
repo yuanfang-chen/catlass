@@ -27,17 +27,6 @@ class Config:
     }
 
     KERNEL_SERIAL_MAP = {
-        # "CommonMatmulKernel": 0,
-        # "SmallMatmulKernel": 1,
-        # "PaddingCommonMatmulKernel": 2,
-        # "PaddingMultiCoreSplitkMatmulKernel": 3,
-        # "PaddingStreamkMatmulKernel": 4,
-        # "SingleCoreSplitkForSmallKMatmulKernel": 5,
-        # "PaddingSingleCoreSplitkForSmallKMatmulKernel": 6,
-        # "PaddingSingleCoreSplitkKLoopOuterMatmulKernel": 7,
-        # "PaddingSingleCoreSplitkKLoopMiddleMatmulKernel": 8,
-        # "AivMatmulKernel": 9,
-        # "LocalPaddingCPaddingCommonMatmulKernel": 10,
         "PaddingPerTokenMatmulKernel": 11, 
     }
 
