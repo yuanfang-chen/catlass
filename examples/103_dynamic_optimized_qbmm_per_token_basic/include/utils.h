@@ -38,15 +38,6 @@ void SetTile(TilingParams &tilingParams, uint32_t m1, uint32_t n1, uint32_t k1)
     tilingParams.k1 = static_cast<uint16_t>(k1);
 }
 
-bool IsExStrideLimit(uint32_t rows, uint32_t cols, uint32_t layoutTag)
-{
-    if (static_cast<LayoutTag>(layoutTag) == LayoutTag::TagColumnMajor) {
-        return rows >= 65536;
-    } else {
-        return cols >= 65536;
-    }
-}
-
 template <class DType>
 bool JudgeSpace(uint32_t m1, uint32_t n1, uint32_t k1, PlatformInfo& platformInfo)
 {
@@ -67,30 +58,6 @@ uint32_t GetMaxK1(uint32_t m1, uint32_t n1, PlatformInfo& platformInfo)
         }
     }
     return k1;
-}
-
-bool IsAStrideEqualShape(TilingParams &tilingParams) {
-    if (static_cast<LayoutTag>(tilingParams.layoutTagA) == LayoutTag::TagColumnMajor) {
-        return (tilingParams.m == tilingParams.strideA);
-    } else {
-        return (tilingParams.k == tilingParams.strideA);
-    }
-}
-
-bool IsBStrideEqualShape(TilingParams &tilingParams) {
-    if (static_cast<LayoutTag>(tilingParams.layoutTagB) == LayoutTag::TagColumnMajor) {
-        return (tilingParams.k == tilingParams.strideB);
-    } else {
-        return (tilingParams.n == tilingParams.strideB);
-    }
-}
-
-bool IsCStrideEqualShape(TilingParams &tilingParams) {
-    if (static_cast<LayoutTag>(tilingParams.layoutTagC) == LayoutTag::TagColumnMajor) {
-        return (tilingParams.m == tilingParams.strideC);
-    } else {
-        return (tilingParams.n == tilingParams.strideC);
-    }
 }
 
 
