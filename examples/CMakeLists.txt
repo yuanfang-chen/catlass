@@ -15,8 +15,7 @@ add_custom_target(catlass_examples)
 # arch specific compile options
 if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
     set(CCE_AICORE_ARCH_BASE dav-c220)
-    add_compile_definitions(
-        $<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_A2_ENABLED>)
+    add_compile_definitions(CATLASS_ARCH=2201)
     add_compile_options(
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-stack-size=0x8000>"
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-function-stack-size=0x8000>"
@@ -27,7 +26,7 @@ endif()
 
 if(CATLASS_BISHENG_ARCH STREQUAL "950")
     set(CCE_AICORE_ARCH_BASE dav-c310)
-    add_compile_definitions($<$<COMPILE_LANGUAGE:ASCEND>:CATLASS_ARCH_950_ENABLED>)
+    add_compile_definitions(CATLASS_ARCH=3101)
 endif()
 # common compile options
 add_compile_options(
