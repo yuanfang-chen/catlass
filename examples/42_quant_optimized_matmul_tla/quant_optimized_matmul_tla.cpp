@@ -37,9 +37,9 @@
 using namespace Catlass;
 using namespace tla;
 
-template <class Layout>
-auto GetPaddingLayout(Layout layout, uint32_t blockRows, uint32_t blockCols) {
-    if constexpr (std::is_same_v<Layout, layout::RowMajor>) {
+template <class LayoutTag>
+auto GetPaddingLayout(LayoutTag layout, uint32_t blockRows, uint32_t blockCols) {
+    if constexpr (std::is_same_v<LayoutTag, layout::RowMajor>) {
         auto shape = MakeShape(
             MakeShape(blockRows, CeilDiv(layout.shape(0), blockRows)),
             MakeShape(blockCols, CeilDiv(layout.shape(1), blockCols))
@@ -68,8 +68,8 @@ auto GetPaddingLayout(Layout layout, uint32_t blockRows, uint32_t blockCols) {
 
 using Options = GemmOptions;
 
-template <class Layout>
-size_t GetWorkspaceLen(Layout layout, size_t blockRows, size_t blockCols) {
+template <class LayoutTag>
+size_t GetWorkspaceLen(LayoutTag layout, size_t blockRows, size_t blockCols) {
     return RoundUp(static_cast<size_t>(layout.shape(0)), blockRows)
            * RoundUp(static_cast<size_t>(layout.shape(1)), blockCols);
 }
@@ -137,13 +137,13 @@ static void Run(const Options &options) {
     bool isNeedPaddingB = IsNeedPadding(tagB, align);
 
     // if LayoutA and LayoutB is both ColumnMajor,
-    // L1TileShape using GemmShape<256, 128, 256> can achieve better performance.
+    // L1TileShape using GemmShape<256, 128, 512> can achieve better performance.
     using L1TileShape = std::conditional_t<
         std::is_same_v<LayoutTagA, layout::ColumnMajor> && std::is_same_v<LayoutTagB, layout::ColumnMajor>,
-        Shape<_256, _128, _256>, Shape<_128, _256, _256>>;
+        Shape<_256, _128, _512>, Shape<_128, _256, _512>>;
     using L0TileShape = std::conditional_t<
         std::is_same_v<LayoutTagA, layout::ColumnMajor> && std::is_same_v<LayoutTagB, layout::ColumnMajor>,
-        Shape<_256, _128, _64>, Shape<_128, _256, _64>>;
+        Shape<_256, _128, _128>, Shape<_128, _256, _128>>;
     
     using BlockScheduler30 = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
     using BlockScheduler31 = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 1>;
@@ -211,7 +211,7 @@ static void Run(const Options &options) {
     constexpr uint32_t workspaceStages = 2;
 
     using ArchTag = Arch::AtlasA2;
-    constexpr bool enableUnitFlag = true;
+    constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
     using DispatchPolicy = Gemm::MmadAtlasA2Preload<enableUnitFlag, enableShuffleK>;
 
