@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_KERNEL_OPTIMIZED_MATMUL_TLA_HPP
-#define CATLASS_GEMM_KERNEL_OPTIMIZED_MATMUL_TLA_HPP
+#ifndef CATLASS_GEMM_KERNEL_QUANT_OPTIMIZED_MATMUL_TLA_HPP
+#define CATLASS_GEMM_KERNEL_QUANT_OPTIMIZED_MATMUL_TLA_HPP
 
 #include "catlass/catlass.hpp"
 #include "catlass/coord.hpp"
@@ -27,17 +27,14 @@ namespace Catlass::Gemm::Kernel {
 template<
     class ArchTag_,
     class TensorIn_,
-    // class TensorOut_,
     uint32_t COMPUTE_LENGTH
 >
 struct PaddingMatrixBlockND {
 public:
     using ArchTag = ArchTag_;
     using TensorIn = TensorIn_;
-    // using TensorOut = TensorOut_;
     using Element = typename TensorIn::Element;
     using LayoutIn = typename TensorIn::Layout;
-    // using LayoutOut = typename TensorOut::Layout;
 
     using LayoutInner = tla::Layout<tla::Shape<uint32_t, uint32_t>, tla::Stride<int64_t, tla::Int<1>>>;
     using TensorInnerUb = tla::Tensor<AscendC::LocalTensor<Element>, LayoutInner, tla::Coord<tla::_0, tla::_0>,
@@ -321,7 +318,7 @@ public:
 
     struct Arguments {
         GemmCoord problemShape;                 ///< Problem shape
-        uint32_t aicCoreNum;
+        uint32_t aicCoreNum;                    ///< Platform related info
         BlockMmadArguments mmadArgs;            ///< MMAD parameters
         EpilogueArguments epiArgs;              ///< Epilogue parameters
         Arguments() = default;                  ///< Default constructor
@@ -625,4 +622,4 @@ private:
 
 } // namespace Catlass::Gemm::Kernel
 
-#endif // CATLASS_GEMM_KERNEL_OPTIMIZED_MATMUL_TLA_HPP
+#endif // CATLASS_GEMM_KERNEL_QUANT_OPTIMIZED_MATMUL_TLA_HPP
