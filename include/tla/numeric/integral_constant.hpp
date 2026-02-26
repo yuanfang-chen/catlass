@@ -92,6 +92,31 @@ using _128    = Int<128>;
 using _256    = Int<256>;
 using _512    = Int<512>;
 
+//
+// Underscore placeholder (for slicing semantics)
+//
+// Usage:
+// - `tla::_` is an empty tag value that can be used inside `tla::Coord` / tensor indexing
+//   to indicate "take the whole dimension" (full slice).
+struct Underscore {
+    using type = Underscore;
+};
+
+CATLASS_HOST_DEVICE constexpr Underscore _{};
+
+template <class T>
+struct is_underscore : false_type {};
+template <>
+struct is_underscore<Underscore> : true_type {};
+template <class T>
+struct is_underscore<T const> : is_underscore<T> {};
+template <class T>
+struct is_underscore<T const&> : is_underscore<T> {};
+template <class T>
+struct is_underscore<T&> : is_underscore<T> {};
+template <class T>
+struct is_underscore<T&&> : is_underscore<T> {};
+
 /***************/
 /** Operators **/
 /***************/
