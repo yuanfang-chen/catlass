@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -127,6 +127,41 @@ struct TileMmadTla {
          bool initC = true, uint8_t unitFlag = 0)
     {
         AscendC::MmadParams mmadParams;
+        mmadParams.m = m;
+        mmadParams.n = n;
+        mmadParams.k = k;
+        mmadParams.unitFlag = unitFlag;
+        mmadParams.cmatrixInitVal = initC;
+        if constexpr (std::is_same_v<ArchTag, Arch::AtlasA2> && std::is_same_v<ElementA, float> &&
+                      std::is_same_v<LayoutTagL1A, layout::nZ>) {
+            mmadParams.kDirectionAlign = true;
+        }
+
+        AscendC::Mmad(l0CTensor.data(),
+                      l0ATensor.data(),
+                      l0BTensor.data(),
+                      mmadParams);
+
+        const uint32_t PIPE_M_BARRIER_THRESHOLD = 10;
+        if ((m / C0_NUM_PER_FRACTAL) * (n / C0_NUM_PER_FRACTAL) < PIPE_M_BARRIER_THRESHOLD) {
+            AscendC::PipeBarrier<PIPE_M>();
+        }
+    }
+
+    // automatically extracts actual sizes from tensor origin_shape
+    template <class TensorC, class TensorA, class TensorB>
+    CATLASS_DEVICE
+    void operator()(TensorC const &l0CTensor,
+         TensorA const &l0ATensor,
+         TensorB const &l0BTensor,
+         bool initC = true, uint8_t unitFlag = 0)
+    {
+        // Get actual sizes from tensor origin_shape
+        uint32_t m = tla::get<0>(l0CTensor.layout().origin_shape());
+        uint32_t n = tla::get<1>(l0CTensor.layout().origin_shape());
+        uint32_t k = tla::get<1>(l0ATensor.layout().origin_shape());
+        AscendC::MmadParams mmadParams;
+        if (m == 1) m = 16; // avoid gemv mode
         mmadParams.m = m;
         mmadParams.n = n;
         mmadParams.k = k;

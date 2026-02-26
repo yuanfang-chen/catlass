@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # -----------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -126,6 +126,7 @@ normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "33_basic_conv2d 2 33 43 112 80 3 3 2 2 2 2 1 1 1 1 0",
                 "37_streamk_matmul 256 512 1024 0",
                 "34_single_core_splitk_matmul 256 512 1024 0",
+                "42_batched_matmul_tla 5 256 512 1024 0",
                 "102_dynamic_optimized_matmul 256 512 1024 0 0 0"
                 ]
 

@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -173,6 +173,7 @@ struct PackedTileCopyTla {
     using LayoutTagL1B = typename helper::L1BTypeSelector<Gemm::GemmType<ElementB, LayoutTagB>>::L1BType::Layout;
     using LayoutTagL0A = layout::zZ;
     using LayoutTagL0B = layout::nZ;
+    using LayoutTagL0C = layout::L0C;
 
     using LayoutA = detail::TagToLayout_t<ElementA, LayoutTagA>;
     using LayoutB = detail::TagToLayout_t<ElementB, LayoutTagB>;

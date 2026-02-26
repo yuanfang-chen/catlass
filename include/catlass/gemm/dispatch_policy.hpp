@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -260,6 +260,12 @@ struct MmadAtlasA2Small : public MmadAtlasA2 {
 // Now ENABLE_UNIT_FLAG_ must be false when intput element is int8
 template <class ArchTag_, bool ENABLE_UNIT_FLAG_ = false>
 struct MmadPingpong : public MmadBase<ArchTag_, false> {
+    static constexpr uint32_t STAGES = 2;
+    static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
+};
+
+template <class ArchTag_, bool ENABLE_UNIT_FLAG_ = false>
+struct MmadPingpongTlaNew : public MmadBase<ArchTag_, ENABLE_UNIT_FLAG_> {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };

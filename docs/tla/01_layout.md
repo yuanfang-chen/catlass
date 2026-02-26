@@ -35,7 +35,7 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 ### Layout
 
-`Layout` 本质上就是由2个 `IntTuple` 组成， `Shape` 和 `Stride` 。 `Shape` 定义了 `Tensor` 的形状，`Stride` 定义了元素间的距离。
+`Layout` 本质上就是由3个 `IntTuple` 组成： `Shape`、 `Stride` 和 `OriginShape`。 `Shape` 定义了用于内存布局计算的尺寸；`Stride` 定义了元素间的距离；`OriginShape` 定义了 `Tensor` 的实际逻辑形状，用于处理边界情况（如尾块场景）。
 
 ## Layout 使用
 
@@ -51,6 +51,8 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 * `stride(Layout)`: 返回 `Layout` 的 `Stride` 。
 
+* `origin_shape(Layout)`: 返回 `Layout` 的 `OriginShape` 。
+
 此外，为了便于操作，还定义了下述一些函数：
 
 * `get<I0,I1,...,IN>(x) := get<IN>(...(get<I1>(get<I0>(x)))...)`： 获取第 `I0` 个单元的第 `I1` 个单元的 ... 的第 `IN` 个单元。
@@ -61,19 +63,38 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 
 * `shape<I...>(x)  := shape(get<I...>(x))`： 获取第 `I...` 个单元的形状。
 
+* `origin_shape<I...>(x)  := origin_shape(get<I...>(x))`： 获取第 `I...` 个单元的实际形状。
+
 * ...
 
 ### Layout 构造
 
 `Layout` 有多种构造方式，可以是静态整数和动态整数的任意结合，可以定义任意维度。
-**注：在昇腾CUBE核内部，存在 `zN` 、 `nZ` 、 `zZ` 、 `nN` 格式，因此目前昇腾算子模板库中只定义与使用`行优先`、`列优先`和前述4种格式**。
+**注：在昇腾CUBE核内部，存在 `zN` 、 `nZ` 、 `zZ` 、 `nN` 、 `L0C` 等内部格式；同时在 GEMV/Scale/Bias 等场景也会用到一维 `VectorLayout`。因此目前昇腾算子模板库中常用并封装了 `VectorLayout`、`行优先`、`列优先`以及前述内部格式**。
 
 ```c++
+// MakeLayout 隐式推导 origin_shape
 Layout w2xh4 = MakeLayout(MakeShape(Int<2>{}, 4),
                           MakeStride(Int<12>{}, Int<1>{}));
+// MakeLayout 隐式推导 origin_shape = (16*2, 16*3) = (32, 48)
+Layout w32xh48 = MakeLayout(MakeShape(MakeShape(16,2), MakeShape(16,3)),
+                            MakeStride(MakeStride(16,256), MakeStride(1,512))); 
+
+// 显式指定 origin_shape
+Layout w2xh4 = MakeLayout(MakeShape(Int<2>{}, 4),
+                          MakeStride(Int<12>{}, Int<1>{}),
+                          MakeShape(2, 4));
 
 Layout w32xh48 = MakeLayout(MakeShape(MakeShape(16,2), MakeShape(16,3)),
-                            MakeStride(MakeStride(16,256), MakeStride(1,512)));
+                            MakeStride(MakeStride(16,256), MakeStride(1,512)),
+                            MakeShape(32, 48));
+
+// rank2场景中，用 LayoutTag + (rows, cols) 构造，内部会自动设置 origin_shape = (rows, cols)，shape与stride通过(rows, cols) 自动推导。
+// 例如：RowMajor / ColumnMajor / zN / nZ / zZ / L0C 等
+auto rm = MakeLayout<float, Catlass::layout::RowMajor>(2, 4);  // origin_shape=(2,4)
+
+// 一维 VectorLayout（rank=1）
+auto vec0 = MakeLayout(128);
 ```
 
  `MakeLayout` 函数返回 `Layout`。  `MakeShape` 函数返回 `Shape`。  `MakeStride` 函数返回 `Stride`。
@@ -119,7 +140,7 @@ w32xh48   :  ((16,2),(16,3)):((16,256),(1,512))
 
 定义了一个 2x3 的 tensor，2 行 3 列。至于 stride，在前一维度（行维度），stride=1，表示映射到一维空间中，按行方向递增时，内存跨度为1；在后一维度（列维度），stride=2，表示映射到一维空间中，按列方向递增时，内存跨度为2。
 
-`zN` layout（ `示例展示为4x4块，实际核内为 16x(32/sizeof(ElemType))` ），其余3种内部格式类似
+`zN` layout（ `示例展示为4x4块，实际核内为 16x(32/sizeof(ElemType))` ），其余内部格式类似
 
 ```
 ((4,2),(4,3)):((4,16),(1,32))
@@ -148,7 +169,7 @@ w32xh48   :  ((16,2),(16,3)):((16,256),(1,512))
 
 ### Layout 坐标与索引
 
-在 TLA 中，可使用 `tla::crd2offset(c, shape, stride)`  将坐标转换到索引，目前坐标需为二维。
+在 TLA 中，可使用 `tla::crd2offset(c, shape, stride)` 将坐标转换到索引。`coord/shape/stride` 的 rank 需要一致，常见为一维或二维。
 
 ```cpp
 auto shape  = Shape<Shape<_4,_2>,Shape<_4,_3>>{};
@@ -156,13 +177,49 @@ auto stride = Stride<Stride<_4,_16>,Stride<_1,_32>>{};
 print(crd2offset(tla::MakeCoord(1, 5), shape, stride));  // 37
 ```
 
-### 获取 Tilelayout
-
-Tilelayout 可以用下列方式获取：
+### 获取 TileLayout
+TileLayout 可以用下列方式获取：
 
 ```cpp
-Layout a   = Layout<Shape<Shape<_4,_2>,Shape<_4,_3>>, Stride<Stride<_4,_16>,Stride<_1,_32>>>{}; // ((4,2),(4,3)):((4,16),(1,32))
-Layout a0  = MakeLayoutTile(a, MakeShape(4, 4)); // ((4,1),(4,1)):((4,16),(1,32))
+template <class Layout, class TileShape, class Coord>
+auto GetTileLayout(Layout const& layout,
+                   TileShape const& tileShape,  // tile 的“期望尺寸”
+                   Coord const& coord);         // 元素坐标，rank 与 tileShape 一致
+
+Layout a   = Layout<Shape<Shape<_4,_2>,Shape<_4,_3>>, Stride<Stride<_4,_16>,Stride<_1,_32>>, Shape<_8, _12>>{}; // ((4,2),(4,3)):((4,16),(1,32):(8,12))
+Layout a0  = GetTileLayout(a, MakeShape(4, 4), MakeCoord(6, 10)); // ((4,1),(4,1)):((4,16),(1,32)):(2,2))
 ```
 
-`MakeLayoutTile`接口改变了原本layout的shape，不改变stride。
+`GetTileLayout` 生成一个 **tile 视图的 layout**（不改变底层数据布局），其核心语义是：
+- **stride 不变**：返回 layout 的 `stride()` 与输入 layout 相同。
+- **shape 用于内存布局**：直接保持shape或转换shape成与父 layout 同结构的嵌套 shape。
+- **origin_shape 表达逻辑有效范围**：表达该 tile 在逻辑上还剩多少有效元素, 小于等于tileShape。逻辑上为min(tileShape, max(originBase-coord, 0))
+
+**参数约束**：
+
+- `tileShape` 与 `coord` 都必须是 **一层 tuple**（`depth==1`）
+- `rank(coord) == rank(tileShape)`
+
+**具体行为**：
+- 新 layout 的 `shape()` 以 `tileShape` 表达“期望的 tile 尺寸”，但是否**直接等于** `tileShape` 取决于父 layout 的结构：
+  - 若父 layout 为普通 vector/matrix（`depth==1` 且 `rank` 与 `tileShape` 一致），则 `shape() == tileShape`。
+  - 若父 layout 为嵌套/分形结构（如 `zN/nZ/zZ/L0C` 等，`depth>1`），当前实现仅支持 `rank=2`：会按父 layout 的内层块尺寸把 `(rows, cols)` 转换成**同结构**的嵌套 `Shape`（外层维度为按块划分后的 ceildiv），以保持布局结构一致。
+- 新 layout 的 `stride()` 与原 layout 保持一致。
+- 新 layout 的 `origin_shape()` 会根据 `coord`（**元素坐标**）和父 layout 的 `origin_shape()` 计算得到：
+  - 对每个维度 \(d\)，有：`origin_shape[d] = min(tileShape[d], max(origin_base[d] - coord[d], 0))`
+  - 当 tile 触及边界时，`origin_shape()` 会被裁剪成实际剩余的逻辑尺寸，从而自动表达 tail tile。
+
+### Origin Shape 说明
+
+`OriginShape` 用于区分用于内存布局的尺寸和实际逻辑尺寸：
+
+- **Shape**：用于内存布局计算的尺寸，可以和实际逻辑尺寸相等，也可以包含对齐后的尺寸。它描述了数据在内存中的布局结构。
+- **OriginShape**：实际逻辑尺寸，用于处理边界情况（tail tile）。它描述数据“真实有效”的逻辑范围。
+
+**示例**：
+- 假设有一个 100x100 的矩阵，使用 zN 布局
+- `origin_shape = (100, 100)` - 逻辑尺寸：100行x100列
+- `shape = ((16, 7), (16, 7))` - 内存布局：fractal结构，16行x7个fractal块（行方向），16列x7个fractal块（列方向）
+- 16*7=112 > 100，shape表达了内存排布，origin_shape表达了实际有效的数据范围。
+
+这种设计使得在 block 层和 kernel 层可以不感知尾块逻辑，tile层使用origin_shape自动处理边界情况，无需手动计算实际尺寸。

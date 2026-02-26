@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -524,8 +524,8 @@ struct CopyL0CToGmTla<Catlass::Arch::AtlasA2,
         AscendC::FixpipeParamsV220 intriParams;
 
         // Fixpipe layout information
-        intriParams.nSize = tla::get<1>(dstTensor.shape());
-        intriParams.mSize = tla::get<0>(dstTensor.shape());
+        intriParams.nSize = tla::get<1>(dstTensor.origin_shape());
+        intriParams.mSize = tla::get<0>(dstTensor.origin_shape());
         intriParams.srcStride = tla::get<1, 1>(srcTensor.stride()) / tla::get<0, 0>(srcTensor.stride());
         intriParams.dstStride = tla::get<0>(dstTensor.stride());
 
@@ -576,8 +576,8 @@ struct CopyL0CToGmTla<Catlass::Arch::AtlasA2,
         AscendC::FixpipeParamsV220 intriParams;
 
         // Fixpipe layout information
-        intriParams.nSize = tla::get<1, 0>(dstTensor.shape()) * tla::get<1, 1>(dstTensor.shape());
-        intriParams.mSize = tla::get<0, 0>(dstTensor.shape()) * tla::get<0, 1>(dstTensor.shape());
+        intriParams.nSize = tla::get<1>(dstTensor.origin_shape());
+        intriParams.mSize = tla::get<0>(dstTensor.origin_shape());
         intriParams.srcStride = tla::get<1, 1>(srcTensor.stride()) / tla::get<1, 0>(srcTensor.shape());
         intriParams.dstStride = tla::get<1, 1>(dstTensor.stride()) / (BYTE_PER_C0 / sizeof(ElementDst));
 
@@ -646,9 +646,9 @@ struct CopyL0CToGmSparseTla<Catlass::Arch::AtlasA2,
 
         AscendC::FixpipeParamsV220 params;
         params.nSize =
-            tla::min<int, int>(tla::get<1, 0>(srcShape) * tla::get<1, 1>(srcShape), tla::get<1>(dstShape) - tla::get<1>(coord));
+            tla::min<int, int>(tla::get<1>(srcTensor.origin_shape()), tla::get<1>(dstTensor.origin_shape()) - tla::get<1>(coord));
         params.mSize =
-            tla::min<int, int>(tla::get<0, 0>(srcShape) * tla::get<0, 1>(srcShape), tla::get<0>(dstShape) - tla::get<0>(coord));
+            tla::min<int, int>(tla::get<0>(srcTensor.origin_shape()), tla::get<0>(dstTensor.origin_shape()) - tla::get<0>(coord));
         params.srcStride = tla::get<0, 0>(srcShape) * tla::get<0, 1>(srcShape);
         params.dstStride = tla::get<0>(dstStride);
         params.quantPre = quantPre;
