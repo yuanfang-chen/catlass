@@ -16,7 +16,7 @@
 #include "catlass/detail/tag_to_layout.hpp"
 #include "tla/tensor.hpp"
 #include "catlass/gemm/tile/tile_copy_tla.hpp"
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
 #include "catlass/gemm/tile/copy_gm_to_l1.hpp"
 #include "catlass/gemm/tile/copy_l1_to_fp.hpp"
 #include "catlass/gemm/tile/copy_l0c_to_gm.hpp"
@@ -29,7 +29,7 @@
 #include "catlass/gemm/tile/cast_int8_to_fp16.hpp"
 #include "catlass/gemm/tile/cast_fp8_to_fp16.hpp"
 #endif
-#if defined(CATLASS_ARCH_950_ENABLED)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
 #include "catlass/gemm/tile/copy_gm_to_l1_950.hpp"
 #include "catlass/gemm/tile/copy_l0c_to_gm_950.hpp"
 #include "catlass/gemm/tile/copy_l0c_to_ub_950.hpp"
@@ -42,7 +42,7 @@
 
 namespace Catlass::Gemm::Tile {
 
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
     template <
     /// Tag indicating architecture
     class ArchTag,
@@ -440,11 +440,11 @@ struct PackedTileCopyTla {
         Gemm::Tile::TileCopyTla<ArchTag, TensorL1Bias, TensorL0Bias>,
         EmptyClass>;
 
-#if defined(CATLASS_ARCH_950_ENABLED)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
     template <class TensorC>
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
 #endif
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
     template <class TensorC>
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
 #endif
@@ -517,15 +517,15 @@ struct PaddingPackedTileCopyTla {
 
     using CopyL1ToL0A = Gemm::Tile::TileCopyTla<ArchTag, TensorL1A, TensorL0A>;
     using CopyL1ToL0B = Gemm::Tile::TileCopyTla<ArchTag, TensorL1B, TensorL0B>;
-#if defined(CATLASS_ARCH_950_ENABLED)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
 #endif
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
 #endif
 };
 
-#if defined(CATLASS_ARCH_950_ENABLED)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
 template <
     /// Tag indicating architecture
     class ArchTag,

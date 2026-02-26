@@ -17,7 +17,7 @@
 
 namespace Catlass::Gemm::Block {
 
-#if defined(CATLASS_ARCH_A2_ENABLED)    
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)    
 template <
     class DispatchPolicy,
     class L1TileShape,
@@ -100,7 +100,7 @@ struct BlockMmadTla {
 
 } // namespace Catlass::Gemm::Block
 
-#if defined(CATLASS_ARCH_A2_ENABLED)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
 #include "catlass/gemm/block/block_mmad_pingpong.hpp"
 #include "catlass/gemm/block/block_mmad_fa_qk.hpp"
 #include "catlass/gemm/block/block_mmad_fa_pv.hpp"

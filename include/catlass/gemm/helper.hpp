@@ -112,7 +112,7 @@ struct ElementAccumulatorSelector<bfloat16_t, bfloat16_t> {
     using ElementAccumulator = float;
 };
 
-#if defined(CATLASS_ARCH_950_ENABLED)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
 template<>
 struct ElementAccumulatorSelector<float8_e4m3_t, float8_e4m3_t> {
     using ElementAccumulator = float;
