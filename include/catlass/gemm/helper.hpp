@@ -139,6 +139,22 @@ struct ElementAccumulatorSelector<AscendC::int4b_t, AscendC::int4b_t> {
     using ElementAccumulator = int32_t;
 };
 
+template <class Element_, bool isMx = false>
+struct GetL0Element {
+    using Element = Element_;
+};
+#if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3101
+template <>
+struct GetL0Element<float8_e4m3_t, true> {
+    using Element = AscendC::mx_fp8_e4m3_t;
+};
+
+template <>
+struct GetL0Element<float8_e5m2_t, true> {
+    using Element = AscendC::mx_fp8_e5m2_t;
+};
+#endif
+
 template<class GmAType>
 struct L1ATypeSelector {
     static_assert(DEPENDENT_FALSE<GmAType>,

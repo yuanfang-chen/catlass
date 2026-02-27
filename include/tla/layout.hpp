@@ -277,7 +277,9 @@ struct iszN {
 };
 
 template <class Element, class Layout>
-struct iszN<Element, Layout, std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>> {
+struct iszN<Element, Layout,
+    std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>, std::enable_if_t<rank_v<decltype(shape<0>(Layout{}))> == 2 &&
+        rank_v<decltype(shape<1>(Layout{}))> == 2>> {
     static constexpr uint32_t ELE_NUM_PER_C0 = Catlass::BYTE_PER_C0 / sizeof(Element);
     static constexpr uint32_t ELE_NUM_PER_FRACTAL = Catlass::BYTE_PER_FRACTAL / sizeof(Element);
     static bool const value = (shape<0, 0>(Layout{}) == Catlass::C0_NUM_PER_FRACTAL &&
@@ -292,7 +294,9 @@ struct iszZ {
 };
 
 template <class Element, class Layout>
-struct iszZ<Element, Layout, std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>> {
+struct iszZ<Element, Layout,
+    std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>, std::enable_if_t<rank_v<decltype(shape<0>(Layout{}))> == 2 &&
+        rank_v<decltype(shape<1>(Layout{}))> == 2>> {
     static constexpr uint32_t ELE_NUM_PER_C0 = Catlass::BYTE_PER_C0 / sizeof(Element);
     static constexpr uint32_t ELE_NUM_PER_FRACTAL = Catlass::BYTE_PER_FRACTAL / sizeof(Element);
     static bool const value = (shape<0, 0>(Layout{}) == Catlass::C0_NUM_PER_FRACTAL &&
@@ -307,7 +311,9 @@ struct isnZ {
 };
 
 template <class Element, class Layout>
-struct isnZ<Element, Layout, std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>> {
+struct isnZ<Element, Layout,
+    std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>, std::enable_if_t<rank_v<decltype(shape<0>(Layout{}))> == 2 &&
+        rank_v<decltype(shape<1>(Layout{}))> == 2>> {
     static constexpr uint32_t ELE_NUM_PER_C0 = Catlass::BYTE_PER_C0 / sizeof(Element);
     static constexpr uint32_t ELE_NUM_PER_FRACTAL = Catlass::BYTE_PER_FRACTAL / sizeof(Element);
     static bool const value = (shape<0, 0>(Layout{}) == ELE_NUM_PER_C0 &&
@@ -315,6 +321,102 @@ struct isnZ<Element, Layout, std::enable_if_t<Layout::depth == 2 && Layout::rank
                                stride<0, 0>(Layout{}) == 1 &&
                                stride<1, 1>(Layout{}) == ELE_NUM_PER_FRACTAL);
 };
+
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+template <class Element, class Layout, class Enable1 = void, class Enable2 = void>
+struct isMxScaleANoTrans {
+    static bool const value = false;
+};
+
+template <class Layout>
+struct isMxScaleANoTrans<AscendC::fp8_e8m0_t, Layout,
+    std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>, std::enable_if_t<rank_v<decltype(shape<0>(Layout{}))> == 1 &&
+        rank_v<decltype(shape<1>(Layout{}))> == 2>> {
+    static constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    static bool const value =
+        (shape<1, 0>(Layout{}) == ELE_NUM_PER_C0 && stride<1, 0>(Layout{}) == 1 &&
+         stride<1, 1>(Layout{}) == ELE_NUM_PER_C0);
+};
+
+template <class Element, class Layout, class Enable1 = void, class Enable2 = void>
+struct isMxScaleATrans {
+    static bool const value = false;
+};
+
+template <class Layout>
+struct isMxScaleATrans<AscendC::fp8_e8m0_t, Layout,
+    std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>, std::enable_if_t<rank_v<decltype(shape<0>(Layout{}))> == 1 &&
+        rank_v<decltype(shape<1>(Layout{}))> == 2>> {
+    static constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    static bool const value =
+        (shape<1, 0>(Layout{}) == ELE_NUM_PER_C0 && stride<1, 0>(Layout{}) == 1 &&
+         stride<0>(Layout{}) == ELE_NUM_PER_C0);
+};
+
+template <class Element, class Layout, class Enable1 = void, class Enable2 = void>
+struct isMxScaleBNoTrans {
+    static bool const value = false;
+};
+
+template <class Layout>
+struct isMxScaleBNoTrans<AscendC::fp8_e8m0_t, Layout,
+    std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>, std::enable_if_t<rank_v<decltype(shape<0>(Layout{}))> == 2 &&
+        rank_v<decltype(shape<1>(Layout{}))> == 1>> {
+    static constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    static bool const value =
+        (shape<0, 0>(Layout{}) == ELE_NUM_PER_C0 && stride<0, 0>(Layout{}) == 1 &&
+         stride<1>(Layout{}) == ELE_NUM_PER_C0);
+};
+
+template <class Element, class Layout, class Enable1 = void, class Enable2 = void>
+struct isMxScaleBTrans {
+    static bool const value = false;
+};
+
+template <class Layout>
+struct isMxScaleBTrans<AscendC::fp8_e8m0_t, Layout,
+    std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>, std::enable_if_t<rank_v<decltype(shape<0>(Layout{}))> == 2 &&
+        rank_v<decltype(shape<1>(Layout{}))> == 1>> {
+    static constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    static bool const value =
+        (shape<0, 0>(Layout{}) == ELE_NUM_PER_C0 && stride<0, 0>(Layout{}) == 1 &&
+         stride<0, 1>(Layout{}) == ELE_NUM_PER_C0);
+};
+
+template <class Element, class Layout, class Enable1 = void, class Enable2 = void>
+struct isMxScalezZ {
+    static bool const value = false;
+};
+
+template <class Layout>
+struct isMxScalezZ<AscendC::fp8_e8m0_t, Layout,
+    std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>, std::enable_if_t<rank_v<decltype(shape<0>(Layout{}))> == 2 &&
+        rank_v<decltype(shape<1>(Layout{}))> == 2>> {
+    static constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    static constexpr uint32_t ELE_NUM_PER_FRACTAL = 32;
+    static bool const value = (shape<0, 0>(Layout{}) == Catlass::C0_NUM_PER_FRACTAL &&
+                               shape<1, 0>(Layout{}) == ELE_NUM_PER_C0 &&
+                               stride<1, 0>(Layout{}) == 1 &&
+                               stride<1, 1>(Layout{}) == ELE_NUM_PER_FRACTAL);
+};
+
+template <class Element, class Layout, class Enable1 = void, class Enable2 = void>
+struct isMxScalenN {
+    static bool const value = false;
+};
+
+template <class Layout>
+struct isMxScalenN<AscendC::fp8_e8m0_t, Layout,
+    std::enable_if_t<Layout::depth == 2 && Layout::rank == 2>, std::enable_if_t<rank_v<decltype(shape<0>(Layout{}))> == 2 &&
+        rank_v<decltype(shape<1>(Layout{}))> == 2>> {
+    static constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    static constexpr uint32_t ELE_NUM_PER_FRACTAL = 32;
+    static bool const value = (shape<0, 0>(Layout{}) == ELE_NUM_PER_C0 &&
+                               shape<1, 0>(Layout{}) == Catlass::C0_NUM_PER_FRACTAL &&
+                               stride<0, 0>(Layout{}) == 1 &&
+                               stride<0, 1>(Layout{}) == ELE_NUM_PER_FRACTAL);
+};
+#endif
 
 } // end namespace detail
 
@@ -373,6 +475,75 @@ auto MakeLayout(T const& rows, U const& cols)
     }
 }
 
+// Make a MxScale layout with Rows and Cols.
+template <class Element, class LayoutTag, bool isMxScaleB, class T, class U>
+CATLASS_HOST_DEVICE constexpr
+auto MakeMxScaleLayout(T const& rows, U const& cols)
+{
+    static_assert(
+        std::is_same_v<Element, AscendC::fp8_e8m0_t> &&
+            (std::is_same_v<LayoutTag, Catlass::layout::RowMajor> ||
+             std::is_same_v<LayoutTag, Catlass::layout::ColumnMajor> ||
+             std::is_same_v<LayoutTag, Catlass::layout::zZ> || std::is_same_v<LayoutTag, Catlass::layout::nN>),
+        "only support RowMajor, ColumnMajor, zZ, nN in fp8_e8m0_t dtype"
+    );
+
+    constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    constexpr uint32_t ELE_NUM_PER_FRACTAL = 32;
+
+    if constexpr (std::is_same_v<LayoutTag, Catlass::layout::RowMajor>) {
+        if constexpr (!isMxScaleB) {
+            return MakeLayout(
+                MakeShape(rows, MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(cols, Int<ELE_NUM_PER_C0>{}))),
+                MakeStride(RoundUp(cols, Int<ELE_NUM_PER_C0>{}), MakeStride(Int<1>{}, Int<ELE_NUM_PER_C0>{}))
+            );
+        } else {
+            return MakeLayout(
+                MakeShape(MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(rows, Int<ELE_NUM_PER_C0>{})), cols),
+                MakeStride(MakeStride(Int<1>{}, cols * ELE_NUM_PER_C0), Int<ELE_NUM_PER_C0>{})
+            );
+        }
+    } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::ColumnMajor>) {
+        if constexpr (!isMxScaleB) {
+            return MakeLayout(
+                MakeShape(rows, MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(cols, Int<ELE_NUM_PER_C0>{}))),
+                MakeStride(Int<ELE_NUM_PER_C0>{}, MakeStride(Int<1>{}, rows * ELE_NUM_PER_C0))
+            );
+        } else {
+            return MakeLayout(
+                MakeShape(MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(rows, Int<ELE_NUM_PER_C0>{})), cols),
+                MakeStride(MakeStride(Int<1>{}, Int<ELE_NUM_PER_C0>{}), RoundUp(rows, Int<ELE_NUM_PER_C0>{}))
+            );
+        }
+    } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::zZ>) {
+        return MakeLayout(
+            MakeShape(
+                MakeShape(Int<Catlass::C0_NUM_PER_FRACTAL>{}, CeilDiv(rows, Int<Catlass::C0_NUM_PER_FRACTAL>{})),
+                MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(cols, Int<ELE_NUM_PER_C0>{}))
+            ),
+            MakeStride(
+                MakeStride(
+                    Int<ELE_NUM_PER_C0>{}, RoundUp((int64_t)cols, Int<ELE_NUM_PER_C0>{}) * Catlass::C0_NUM_PER_FRACTAL
+                ),
+                MakeStride(Int<1>{}, Int<ELE_NUM_PER_FRACTAL>{})
+            )
+        );
+    } else {
+        return MakeLayout(
+            MakeShape(
+                MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(rows, Int<ELE_NUM_PER_C0>{})),
+                MakeShape(Int<Catlass::C0_NUM_PER_FRACTAL>{}, CeilDiv(cols, Int<Catlass::C0_NUM_PER_FRACTAL>{}))
+            ),
+            MakeStride(
+                MakeStride(Int<1>{}, Int<ELE_NUM_PER_FRACTAL>{}),
+                MakeStride(
+                    Int<ELE_NUM_PER_C0>{}, RoundUp((int64_t)rows, Int<ELE_NUM_PER_C0>{}) * Catlass::C0_NUM_PER_FRACTAL
+                )
+            )
+        );
+    }
+}
+
 template <class Layout, class ShapeNew>
 CATLASS_HOST_DEVICE constexpr
 auto MakeLayoutTile(Layout const& layout, ShapeNew const& shapeNew)
@@ -383,6 +554,24 @@ auto MakeLayoutTile(Layout const& layout, ShapeNew const& shapeNew)
 
     if constexpr (Layout::depth == 1 && (Layout::rank == 1 || Layout::rank == 2)) {
         return MakeLayout(shapeNew, layout.stride());
+    } else if constexpr (Layout::depth == 2 && Layout::rank == 2 && rank_v<decltype(shape<0>(Layout{}))> == 1 &&
+                         rank_v<decltype(shape<1>(Layout{}))> == 2) {
+        const uint32_t rows = get<0>(shapeNew);
+        const uint32_t cols = get<1>(shapeNew);
+        constexpr uint32_t ELE_NUM_PER_C0 = decltype(shape<1, 0>(layout))::value;
+        return MakeLayout(
+            MakeShape(rows, MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(cols, Int<ELE_NUM_PER_C0>{}))),
+            layout.stride()
+        );
+    } else if constexpr (Layout::depth == 2 && Layout::rank == 2 && rank_v<decltype(shape<0>(Layout{}))> == 2 &&
+                         rank_v<decltype(shape<1>(Layout{}))> == 1) {
+        const uint32_t rows = get<0>(shapeNew);
+        const uint32_t cols = get<1>(shapeNew);
+        constexpr uint32_t ELE_NUM_PER_C0 = decltype(shape<0, 0>(layout))::value;
+        return MakeLayout(
+            MakeShape(MakeShape(Int<ELE_NUM_PER_C0>{}, CeilDiv(rows, Int<ELE_NUM_PER_C0>{})), cols),
+            layout.stride()
+        );
     } else if constexpr (is_static<decltype(shape<0, 0>(layout))>::value &&
                          is_static<decltype(shape<1, 0>(layout))>::value) {
         const uint32_t rows = get<0>(shapeNew);
