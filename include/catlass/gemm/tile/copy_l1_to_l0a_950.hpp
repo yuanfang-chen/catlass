@@ -88,6 +88,53 @@ struct TileCopyTla<
 
         AscendC::LoadData(dstTensor.data(), srcTensor.data(), loadDataParams);
     }
+
+    template <class TensorDst, class TensorSrc, class TensorMxScale>
+    CATLASS_DEVICE
+    void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor, TensorMxScale const &scaleTensor)
+    {
+        static_assert(
+            AscendC::Std::is_one_of_v<typename TensorSrc::Element, float8_e4m3_t, float8_e5m2_t, float4_e2m1x2_t, float4_e1m2x2_t> &&
+            AscendC::Std::is_one_of_v<typename TensorDst::Element, AscendC::mx_fp8_e4m3_t, AscendC::mx_fp8_e5m2_t, float4_e2m1x2_t, float4_e1m2x2_t> &&
+            std::is_same_v<typename TensorMxScale::Element, AscendC::fp8_e8m0_t> &&
+            tla::detail::iszN<typename TensorSrc::Element, typename TensorSrc::Layout>::value &&
+            tla::detail::iszN<typename TensorDst::Element, typename TensorDst::Layout>::value &&
+            tla::detail::isMxScalezZ<typename TensorMxScale::Element, typename TensorMxScale::Layout>::value &&
+            TensorSrc::position == AscendC::TPosition::A1 && TensorMxScale::position == AscendC::TPosition::A1 &&
+            TensorDst::position == AscendC::TPosition::A2,
+            "The input parameters do not match. TensorSrc must be L1 and zN, TensorMxScale must be L1 and zZ, while "
+            "TensorDst must be L0A and zN"
+        );
+
+        const uint32_t dstOuterShapeRow = tla::get<0, 1>(dstTensor.shape());
+        const uint32_t dstOuterShapeCol = tla::get<1, 1>(dstTensor.shape());
+        const uint32_t srcOuterStrideCol = tla::get<1, 1>(srcTensor.stride());
+        const uint32_t dstOuterStrideCol = tla::get<1, 1>(dstTensor.stride());
+        auto srcCoord = srcTensor.coord();
+
+        AscendC::LoadData2DParamsV2 loadDataParams;
+        loadDataParams.mStartPosition = CeilDiv<C0_NUM_PER_FRACTAL>(tla::get<0>(srcCoord));
+        loadDataParams.kStartPosition = CeilDiv<ELE_NUM_PER_C0>(tla::get<1>(srcCoord));
+        loadDataParams.mStep = dstOuterShapeRow;
+        loadDataParams.kStep = dstOuterShapeCol;
+        loadDataParams.srcStride = CeilDiv<ELE_NUM_PER_FRACTAL>(srcOuterStrideCol);
+        loadDataParams.dstStride = CeilDiv<ELE_NUM_PER_FRACTAL>(dstOuterStrideCol);
+        loadDataParams.ifTranspose = false;
+
+        auto scaleCoord = scaleTensor.coord();
+        AscendC::LoadData2DMxParams loadDataMxParams;
+        loadDataMxParams.xStartPosition = CeilDiv<C0_NUM_PER_FRACTAL>(tla::get<0>(scaleCoord));
+        loadDataMxParams.yStartPosition = CeilDiv<MX_SCALE_COPY_GROUP_NUM>(tla::get<1>(scaleCoord));
+        loadDataMxParams.xStep = tla::get<0, 1>(scaleTensor.shape());
+        loadDataMxParams.yStep = tla::get<1, 1>(scaleTensor.shape());
+        loadDataMxParams.srcStride = CeilDiv<BYTE_PER_C0>(tla::get<0, 1>(scaleTensor.stride()));
+        loadDataMxParams.dstStride = tla::get<1, 1>(scaleTensor.shape());
+
+        auto dstOffset = dstTensor.layout()(dstTensor.coord());
+        AscendC::LoadData(
+            dstTensor.data()[dstOffset], srcTensor.data(), scaleTensor.data(), loadDataParams, loadDataMxParams
+        );
+    }
 };
 
 /// Partial specialization for CopyL1ToL0A, Ascend950, not B8, nZ in and zN out. (Transpose A)

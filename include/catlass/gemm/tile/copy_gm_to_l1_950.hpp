@@ -255,6 +255,214 @@ struct TileCopyTla<
     }
 };
 
+/// Partial specialization for CopyGmToL1, Ascend950, fp8_e8m0_t, MxScaleA RowMajor in and zZ out.
+template <class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
+struct TileCopyTla<
+    Arch::Ascend950,
+    tla::Tensor<AscendC::GlobalTensor<AscendC::fp8_e8m0_t>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
+    tla::Tensor<AscendC::LocalTensor<AscendC::fp8_e8m0_t>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
+    std::enable_if_t<
+        tla::detail::isMxScaleANoTrans<AscendC::fp8_e8m0_t, LayoutSrc>::value &&
+        tla::detail::isMxScalezZ<AscendC::fp8_e8m0_t, LayoutDst>::value>> {
+
+    CATLASS_DEVICE
+    TileCopyTla() {};
+
+    template <class TensorDst, class TensorSrc>
+    CATLASS_DEVICE void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
+    {
+        static_assert(
+            std::is_same_v<typename TensorSrc::Element, AscendC::fp8_e8m0_t> &&
+            std::is_same_v<typename TensorDst::Element, AscendC::fp8_e8m0_t> &&
+            tla::detail::isMxScaleANoTrans<typename TensorSrc::Element, typename TensorSrc::Layout>::value &&
+            tla::detail::isMxScalezZ<typename TensorDst::Element, typename TensorDst::Layout>::value &&
+            TensorSrc::position == AscendC::TPosition::GM && TensorDst::position == AscendC::TPosition::A1,
+            "The input parameters do not match. TensorSrc must be fp8_e8m0_t, GM and RowMajor, while TensorDst must be "
+            "fp8_e8m0_t, L1 and zZ"
+        );
+
+        const uint32_t rows = tla::get<0>(srcTensor.shape());
+        const uint32_t cols = tla::get<1, 0>(srcTensor.shape()) * tla::get<1, 1>(srcTensor.shape());
+        const uint32_t srcDValue = tla::get<0>(srcTensor.stride());
+        const uint32_t dstOuterStrideRow = tla::get<0, 1>(dstTensor.stride());
+
+        AscendC::Dn2NzParams intriParams;
+
+        intriParams.dnNum = 1;
+        intriParams.nValue = CeilDiv<MX_SCALE_COPY_GROUP_NUM>(cols);
+        intriParams.dValue = rows;
+        intriParams.srcDnMatrixStride = 0;
+        intriParams.srcDValue = CeilDiv<MX_SCALE_COPY_GROUP_NUM>(srcDValue);
+        intriParams.dstNzC0Stride = dstOuterStrideRow / BYTE_PER_C0;
+        intriParams.dstNzNStride = 1;
+        intriParams.dstNzMatrixStride = 0;
+
+        auto dstOffset = dstTensor.layout()(dstTensor.coord());
+        auto srcOffset = srcTensor.layout()(srcTensor.coord());
+
+        auto srcHalf = srcTensor.data()[srcOffset].template ReinterpretCast<half>();
+        auto dstHalf = dstTensor.data()[dstOffset].template ReinterpretCast<half>();
+
+        AscendC::DataCopy(dstHalf, srcHalf, intriParams);
+    }
+};
+
+/// Partial specialization for CopyGmToL1, Ascend950, fp8_e8m0_t, MxScaleA ColumnMajor in and zZ out.
+template <class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
+struct TileCopyTla<
+    Arch::Ascend950,
+    tla::Tensor<AscendC::GlobalTensor<AscendC::fp8_e8m0_t>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
+    tla::Tensor<AscendC::LocalTensor<AscendC::fp8_e8m0_t>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
+    std::enable_if_t<
+        tla::detail::isMxScaleATrans<AscendC::fp8_e8m0_t, LayoutSrc>::value &&
+        tla::detail::isMxScalezZ<AscendC::fp8_e8m0_t, LayoutDst>::value>> {
+
+    CATLASS_DEVICE
+    TileCopyTla() {};
+
+    template <class TensorDst, class TensorSrc>
+    CATLASS_DEVICE void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
+    {
+        static_assert(
+            std::is_same_v<typename TensorSrc::Element, AscendC::fp8_e8m0_t> &&
+            std::is_same_v<typename TensorDst::Element, AscendC::fp8_e8m0_t> &&
+            tla::detail::isMxScaleATrans<typename TensorSrc::Element, typename TensorSrc::Layout>::value &&
+            tla::detail::isMxScalezZ<typename TensorDst::Element, typename TensorDst::Layout>::value &&
+            TensorSrc::position == AscendC::TPosition::GM && TensorDst::position == AscendC::TPosition::A1,
+            "The input parameters do not match. TensorSrc must be fp8_e8m0_t, GM and ColumnMajor, while TensorDst must "
+            "be fp8_e8m0_t, L1 and zZ"
+        );
+
+        const uint32_t rows = tla::get<0>(srcTensor.shape());
+        const uint32_t cols = tla::get<1, 0>(srcTensor.shape()) * tla::get<1, 1>(srcTensor.shape());
+        const uint32_t srcDValue = tla::get<1, 1>(srcTensor.stride());
+        const uint32_t dstOuterStrideRow = tla::get<0, 1>(dstTensor.stride());
+
+        AscendC::Nd2NzParams intriParams;
+
+        intriParams.ndNum = 1;
+        intriParams.nValue = CeilDiv<MX_SCALE_COPY_GROUP_NUM>(cols);
+        intriParams.dValue = rows;
+        intriParams.srcNdMatrixStride = 0;
+        intriParams.srcDValue = CeilDiv<MX_SCALE_COPY_GROUP_NUM>(srcDValue);
+        intriParams.dstNzC0Stride = dstOuterStrideRow / BYTE_PER_C0;
+        intriParams.dstNzNStride = 1;
+        intriParams.dstNzMatrixStride = 0;
+
+        auto dstOffset = dstTensor.layout()(dstTensor.coord());
+        auto srcOffset = srcTensor.layout()(srcTensor.coord());
+
+        auto srcHalf = srcTensor.data()[srcOffset].template ReinterpretCast<half>();
+        auto dstHalf = dstTensor.data()[dstOffset].template ReinterpretCast<half>();
+
+        AscendC::DataCopy(dstHalf, srcHalf, intriParams);
+    }
+};
+
+/// Partial specialization for CopyGmToL1, Ascend950, fp8_e8m0_t, B RowMajor in and nN out.
+template <class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
+struct TileCopyTla<
+    Arch::Ascend950,
+    tla::Tensor<AscendC::GlobalTensor<AscendC::fp8_e8m0_t>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
+    tla::Tensor<AscendC::LocalTensor<AscendC::fp8_e8m0_t>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
+    std::enable_if_t<
+        tla::detail::isMxScaleBNoTrans<AscendC::fp8_e8m0_t, LayoutSrc>::value &&
+        tla::detail::isMxScalenN<AscendC::fp8_e8m0_t, LayoutDst>::value>> {
+
+    CATLASS_DEVICE
+    TileCopyTla() {};
+
+    template <class TensorDst, class TensorSrc>
+    CATLASS_DEVICE void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
+    {
+        static_assert(
+            std::is_same_v<typename TensorSrc::Element, AscendC::fp8_e8m0_t> &&
+            std::is_same_v<typename TensorDst::Element, AscendC::fp8_e8m0_t> &&
+            tla::detail::isMxScaleBNoTrans<typename TensorSrc::Element, typename TensorSrc::Layout>::value &&
+            tla::detail::isMxScalenN<typename TensorDst::Element, typename TensorDst::Layout>::value &&
+            TensorSrc::position == AscendC::TPosition::GM && TensorDst::position == AscendC::TPosition::A1,
+            "The input parameters do not match. TensorSrc must be fp8_e8m0_t, GM and RowMajor, while TensorDst must be "
+            "fp8_e8m0_t, L1 and nN"
+        );
+
+        const uint32_t rows = tla::get<0, 0>(srcTensor.shape()) * tla::get<0, 1>(srcTensor.shape());
+        const uint32_t cols = tla::get<1>(srcTensor.shape());
+        const uint32_t srcDValue = tla::get<0, 1>(srcTensor.stride());
+        const uint32_t dstOuterStrideCol = tla::get<1, 1>(dstTensor.stride());
+
+        AscendC::Nd2NzParams intriParams;
+
+        intriParams.ndNum = 1;
+        intriParams.nValue = CeilDiv<MX_SCALE_COPY_GROUP_NUM>(rows);
+        intriParams.dValue = cols;
+        intriParams.srcNdMatrixStride = 0;
+        intriParams.srcDValue = CeilDiv<MX_SCALE_COPY_GROUP_NUM>(srcDValue);
+        intriParams.dstNzC0Stride = dstOuterStrideCol / BYTE_PER_C0;
+        intriParams.dstNzNStride = 1;
+        intriParams.dstNzMatrixStride = 0;
+
+        auto dstOffset = dstTensor.layout()(dstTensor.coord());
+        auto srcOffset = srcTensor.layout()(srcTensor.coord());
+
+        auto srcHalf = srcTensor.data()[srcOffset].template ReinterpretCast<half>();
+        auto dstHalf = dstTensor.data()[dstOffset].template ReinterpretCast<half>();
+
+        AscendC::DataCopy(dstHalf, srcHalf, intriParams);
+    }
+};
+
+/// Partial specialization for CopyGmToL1, Ascend950, fp8_e8m0_t, B ColumnMajor in and nN out.
+template <class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
+struct TileCopyTla<
+    Arch::Ascend950,
+    tla::Tensor<AscendC::GlobalTensor<AscendC::fp8_e8m0_t>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
+    tla::Tensor<AscendC::LocalTensor<AscendC::fp8_e8m0_t>, LayoutDst, CoordDst, AscendC::TPosition::A1>,
+    std::enable_if_t<
+        tla::detail::isMxScaleBTrans<AscendC::fp8_e8m0_t, LayoutSrc>::value &&
+        tla::detail::isMxScalenN<AscendC::fp8_e8m0_t, LayoutDst>::value>> {
+
+    CATLASS_DEVICE
+    TileCopyTla() {};
+
+    template <class TensorDst, class TensorSrc>
+    CATLASS_DEVICE void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
+    {
+        static_assert(
+            std::is_same_v<typename TensorSrc::Element, AscendC::fp8_e8m0_t> &&
+            std::is_same_v<typename TensorDst::Element, AscendC::fp8_e8m0_t> &&
+            tla::detail::isMxScaleBTrans<typename TensorSrc::Element, typename TensorSrc::Layout>::value &&
+            tla::detail::isMxScalenN<typename TensorDst::Element, typename TensorDst::Layout>::value &&
+            TensorSrc::position == AscendC::TPosition::GM && TensorDst::position == AscendC::TPosition::A1,
+            "The input parameters do not match. TensorSrc must be fp8_e8m0_t, GM and ColumnMajor, while TensorDst must "
+            "be fp8_e8m0_t, L1 and nN"
+        );
+
+        const uint32_t rows = tla::get<0, 0>(srcTensor.shape()) * tla::get<0, 1>(srcTensor.shape());
+        const uint32_t cols = tla::get<1>(srcTensor.shape());
+        const uint32_t srcDValue = tla::get<1>(srcTensor.stride());
+        const uint32_t dstOuterStrideCol = tla::get<1, 1>(dstTensor.stride());
+
+        AscendC::Dn2NzParams intriParams;
+
+        intriParams.dnNum = 1;
+        intriParams.nValue = CeilDiv<MX_SCALE_COPY_GROUP_NUM>(rows);
+        intriParams.dValue = cols;
+        intriParams.srcDnMatrixStride = 0;
+        intriParams.srcDValue = CeilDiv<MX_SCALE_COPY_GROUP_NUM>(srcDValue);
+        intriParams.dstNzC0Stride = dstOuterStrideCol / BYTE_PER_C0;
+        intriParams.dstNzNStride = 1;
+        intriParams.dstNzMatrixStride = 0;
+
+        auto dstOffset = dstTensor.layout()(dstTensor.coord());
+        auto srcOffset = srcTensor.layout()(srcTensor.coord());
+
+        auto srcHalf = srcTensor.data()[srcOffset].template ReinterpretCast<half>();
+        auto dstHalf = dstTensor.data()[dstOffset].template ReinterpretCast<half>();
+
+        AscendC::DataCopy(dstHalf, srcHalf, intriParams);
+    }
+};
+
 /////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 } // namespace Catlass::Gemm::Tile
