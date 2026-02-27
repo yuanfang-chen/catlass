@@ -8,13 +8,13 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <iostream>
+#include <vector>
+#include <iomanip>
 #include "golden.hpp"
 #include "helper.hpp"
 #include "catlass/layout/layout.hpp"
 #include "dynamic_optimized_matmul.h"
-#include <iostream>
-#include <vector>
-#include <iomanip>
 
 void FillInt8OneData(std::vector<int8_t>& data)
 {
