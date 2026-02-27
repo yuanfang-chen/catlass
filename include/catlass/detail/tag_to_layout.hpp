@@ -69,6 +69,28 @@ struct TagToLayout<Element, layout::nZ> {
             tla::Stride<tla::Int<ELE_NUM_PER_C0>, tla::Int<ELE_NUM_PER_FRACTAL>>>>;
 };
 
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+template <>
+struct TagToLayout<AscendC::fp8_e8m0_t, layout::zZ> {
+    static constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    static constexpr uint32_t ELE_NUM_PER_FRACTAL = 32;
+    using type = tla::Layout<
+        tla::Shape<tla::Shape<tla::Int<C0_NUM_PER_FRACTAL>, uint32_t>, tla::Shape<tla::Int<ELE_NUM_PER_C0>, uint32_t>>,
+        tla::Stride<tla::Stride<tla::Int<ELE_NUM_PER_C0>, int64_t>,
+            tla::Stride<tla::Int<1>, tla::Int<ELE_NUM_PER_FRACTAL>>>>;
+};
+
+template <>
+struct TagToLayout<AscendC::fp8_e8m0_t, layout::nN> {
+    static constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    static constexpr uint32_t ELE_NUM_PER_FRACTAL = 32;
+    using type = tla::Layout<
+        tla::Shape<tla::Shape<tla::Int<ELE_NUM_PER_C0>, uint32_t>, tla::Shape<tla::Int<C0_NUM_PER_FRACTAL>, uint32_t>>,
+        tla::Stride<tla::Stride<tla::Int<1>, tla::Int<ELE_NUM_PER_FRACTAL>>,
+            tla::Stride<tla::Int<ELE_NUM_PER_C0>, int64_t>>>;
+};
+#endif
+
 // Convenience aliases
 template <class Element, class LayoutTag>
 using TagToLayout_t = typename TagToLayout<Element, LayoutTag>::type;
