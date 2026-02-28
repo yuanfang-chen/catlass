@@ -4,8 +4,9 @@
  * This file is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
+ * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
+ * the software repository for the full text of the License.
  */
 
 // By setting the K_MAX_SHAPE_DIM macro, the dimension of the AscendC Tensor's ShapeInfo is configured to 0,
@@ -48,8 +49,8 @@ static void Run(const Options &options)
     uint32_t k = options.problemShape.k();
     uint32_t mxScaleK = CeilDiv<MX_SCALE_GROUP_NUM>(k);
 
-    using ElementA = float8_e4m3_t;
-    using ElementB = float8_e4m3_t;
+    using ElementA = float4_e2m1x2_t;
+    using ElementB = float4_e2m1x2_t;
     using ElementMxScale = AscendC::fp8_e8m0_t;
     using ElementC = float;
     // if no bias, set ElementBias to void
@@ -73,16 +74,16 @@ static void Run(const Options &options)
     size_t lenC = tagC.Capacity();
     size_t lenBias = static_cast<size_t>(n);
 
-    size_t sizeA = lenA * sizeof(ElementA);
-    size_t sizeB = lenB * sizeof(ElementB);
+    size_t sizeA = lenA / 2;
+    size_t sizeB = lenB / 2;
     size_t sizeMxScaleA = lenMxScaleA * sizeof(ElementMxScale);
     size_t sizeMxScaleB = lenMxScaleB * sizeof(ElementMxScale);
     size_t sizeC = lenC * sizeof(ElementC);
     size_t sizeBias = lenBias * sizeof(ElementBiasType);
     size_t sizeWorkspace;
 
-    std::vector<int8_t> hostA(lenA);
-    std::vector<int8_t> hostB(lenB);
+    std::vector<int8_t> hostA(sizeA);
+    std::vector<int8_t> hostB(sizeB);
     std::vector<int8_t> hostMxScaleA(lenMxScaleA);
     std::vector<int8_t> hostMxScaleB(lenMxScaleB);
     std::vector<ElementBiasType> hostBias(lenBias);
@@ -159,11 +160,11 @@ static void Run(const Options &options)
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    using ArchTag = Arch::Ascend950;
+    using ArchTag = Arch::AtlasA5;
     constexpr bool enableUnitFlag = true;
     using DispatchPolicy = Gemm::MmadMx<ArchTag, enableUnitFlag>;
-    using L1TileShape = Shape<Int<256>, Int<256>, Int<448>>;
-    using L0TileShape = Shape<Int<256>, Int<256>, Int<128>>;
+    using L1TileShape = Shape<Int<256>, Int<256>, Int<512>>;
+    using L0TileShape = Shape<Int<256>, Int<256>, Int<256>>;
 
     auto layoutA = tla::MakeLayout<ElementA, LayoutTagA>(m, k);
     auto layoutB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
