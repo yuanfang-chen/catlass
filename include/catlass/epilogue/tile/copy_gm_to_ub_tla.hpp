@@ -67,35 +67,6 @@ struct CopyGm2UbTla<Arch::AtlasA2,
     };
 };
 
-template <class ElementSrc, class ElementDst, class LayoutSrc, class LayoutDst, class CoordSrc, class CoordDst>
-struct CopyGm2UbTla<Arch::AtlasA2,
-    tla::Tensor<AscendC::GlobalTensor<ElementSrc>, LayoutSrc, CoordSrc, AscendC::TPosition::GM>,
-    tla::Tensor<AscendC::LocalTensor<ElementDst>, LayoutDst, CoordDst, AscendC::TPosition::VECCALC>,
-    std::enable_if_t<tla::detail::isVector<LayoutSrc>::value &&
-                     tla::detail::isVector<LayoutDst>::value>> {
-    static constexpr uint32_t ELE_NUM_PER_BLK = BYTE_PER_BLK / sizeof(ElementSrc);
-
-    CATLASS_DEVICE
-    CopyGm2UbTla() = default;
-
-    template <class TensorDst, class TensorSrc>
-    CATLASS_DEVICE
-    void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
-    {
-        AscendC::DataCopyExtParams dataCopyParams(
-            1,
-            tla::get<0>(srcTensor.shape()) * sizeof(ElementSrc),
-            0,
-            0,
-            0
-        );
-        auto dstOffset = dstTensor.layout()(dstTensor.coord());
-        auto srcOffset = srcTensor.layout()(srcTensor.coord());
-        AscendC::DataCopyPadExtParams<ElementSrc> padParams(false, 0, 0, 0);
-        AscendC::DataCopyPad(dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], dataCopyParams, padParams);
-    };
-};
-
 }  // namespace Catlass::Epilogue::Tile
 
 #endif // CATLASS_EPILOGUE_TILE_COPY_GM_TO_UB_TLA_HPP
