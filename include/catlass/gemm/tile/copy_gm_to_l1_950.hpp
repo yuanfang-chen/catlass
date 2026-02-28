@@ -13,8 +13,8 @@
 
 #include "catlass/arch/arch.hpp"
 #include "catlass/catlass.hpp"
-#include "catlass/gemm/tile/tile_copy_tla.hpp"
 #include "catlass/numeric_size.hpp"
+#include "catlass/gemm/tile/tile_copy_tla.hpp"
 #include "tla/tensor.hpp"
 
 namespace Catlass::Gemm::Tile {
@@ -60,8 +60,16 @@ struct TileCopyTla<
         intriParams.ndNum = ndNum;
         intriParams.nValue = nValue;
         intriParams.dValue = dValue;
+        // There is an issue with AscenC in the data migration of nd2nz of type float4: dValue needs to be passed
+        // with the length of int8, and it is uncertain whether this will be fixed in subsequent versions.
+        if constexpr (AscendC::Std::is_one_of_v<typename TensorSrc::Element, float4_e2m1x2_t, float4_e1m2x2_t>) {
+            intriParams.dValue = CeilDiv(intriParams.dValue, 2);
+        }
         intriParams.srcNdMatrixStride = srcNdMatrixStride;
         intriParams.srcDValue = srcDValue;
+        if constexpr (AscendC::Std::is_one_of_v<typename TensorSrc::Element, float4_e2m1x2_t, float4_e1m2x2_t>) {
+            intriParams.srcDValue = CeilDiv(intriParams.srcDValue, 2);
+        }
         intriParams.dstNzC0Stride = dstOuterStrideCol / ELE_NUM_PER_C0;
         intriParams.dstNzNStride = dstInnerStrideRow / ELE_NUM_PER_C0;
         intriParams.dstNzMatrixStride = dstNzMatrixStride;
@@ -159,8 +167,16 @@ struct TileCopyTla<
         intriParams.ndNum = ndNum;
         intriParams.nValue = nValue;
         intriParams.dValue = dValue;
+        // There is an issue with AscenC in the data migration of nd2nz of type float4: dValue needs to be passed
+        // with the length of int8, and it is uncertain whether this will be fixed in subsequent versions.
+        if constexpr (AscendC::Std::is_one_of_v<typename TensorSrc::Element, float4_e2m1x2_t, float4_e1m2x2_t>) {
+            intriParams.dValue = CeilDiv(intriParams.dValue, 2);
+        }
         intriParams.srcNdMatrixStride = srcNdMatrixStride;
         intriParams.srcDValue = srcDValue;
+        if constexpr (AscendC::Std::is_one_of_v<typename TensorSrc::Element, float4_e2m1x2_t, float4_e1m2x2_t>) {
+            intriParams.srcDValue = CeilDiv(intriParams.srcDValue, 2);
+        }
         intriParams.dstNzC0Stride = dstOuterStrideRow / ELE_NUM_PER_C0;
         intriParams.dstNzNStride = dstInnerStrideCol / ELE_NUM_PER_C0;
         intriParams.dstNzMatrixStride = dstNzMatrixStride;

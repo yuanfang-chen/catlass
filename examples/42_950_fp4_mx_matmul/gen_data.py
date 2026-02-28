@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -----------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
+# This program is free software, you can redistribute it and/or modify.
 # Copyright (c) 2026 Huawei Technologies Co., Ltd.
-# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-# CANN Open Software License Agreement Version 2.0 (the "License").
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# -----------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
 
 import os
 import argparse
@@ -18,9 +18,9 @@ import math
 from typing import Tuple, Optional, Union, List
 import numpy as np
 
-class MXFP8MatrixQuantizer:
+class MXFP4MatrixQuantizer:
     """
-    二维矩阵 MXFP8 量化器
+    二维矩阵 MXFP4 量化器
     支持:
     1. 自定义量化轴 (0: 行方向, 1: 列方向)
     2. 自定义分块大小
@@ -28,23 +28,23 @@ class MXFP8MatrixQuantizer:
     4. 输出量化矩阵和缩放矩阵
     """
 
-    # MXFP8 数据格式定义
+    # FP4 数据格式定义
     DATA_FORMATS = {
-        'E4M3': {
-            'exp_bits': 4,
-            'mantissa_bits': 3,
-            'bias': 7,
-            'emax': 8,
-            'max_value': 448.0,
-            'min_value': -448.0
+        'E2M1': {
+            'exp_bits': 2,
+            'mantissa_bits': 1,
+            'bias': 1,
+            'emax': 2,
+            'max_value': 6.0,
+            'min_value': -6.0
         },
-        'E5M2': {
-            'exp_bits': 5,
+        'E1M2': {
+            'exp_bits': 1,
             'mantissa_bits': 2,
-            'bias': 15,
-            'emax': 15,
-            'max_value': 57344.0,
-            'min_value': -57344.0
+            'bias': 1,
+            'emax': 0,
+            'max_value': 1.75,
+            'min_value': -1.75
         }
     }
 
@@ -63,15 +63,15 @@ class MXFP8MatrixQuantizer:
     }
 
     def __init__(self,
-                 data_format: str = 'E4M3',
+                 data_format: str = 'E2M1',
                  axis: int = 1,
                  block_size: int = 32,
                  epsilon: float = 1e-12):
         """
-        初始化 MXFP8 矩阵量化器
+        初始化 MXFP4 矩阵量化器
 
         参数:
-            data_format: 数据格式 'E4M3' 或 'E5M2'
+            data_format: 数据格式 'E2M1' 或 'E1M2'
             axis: 量化轴 (0: 行方向, 1: 列方向)
             block_size: 分块大小 (在量化轴上的元素数)
             epsilon: 防止除零的小值
@@ -91,100 +91,83 @@ class MXFP8MatrixQuantizer:
         self.epsilon = epsilon
         self.config = self.DATA_FORMATS[data_format]
 
-        # 预构建 FP8 值查找表
-        self._build_fp8_lookup_table()
+        # 预构建 FP4 值查找表
+        self._build_fp4_lookup_table()
 
-    def _build_fp8_lookup_table(self):
-        """构建 FP8 值查找表"""
-        if self.data_format == 'E4M3':
-            self._build_e4m3_lookup_table()
+    def _build_fp4_lookup_table(self):
+        """构建 FP4 值查找表"""
+        if self.data_format == 'E2M1':
+            self._build_e2m1_lookup_table()
         else:
-            self._build_e5m2_lookup_table()
+            self._build_e1m2_lookup_table()
 
-    def _build_e4m3_lookup_table(self):
-        """构建 E4M3 值查找表"""
-        values = []
+        # 创建正向查找表
+        self.fp4_lut = torch.tensor(self.value_table, dtype=torch.float32)
+        self.fp4_min = self.config['min_value']
+        self.fp4_max = self.config['max_value']
 
-        # E4M3: 总共 256 个可能值 (0-255)
-        for i in range(256):
-            # 解码
-            if i < 128:  # 正数
-                sign = 1
-                val = i
-            else:  # 负数
-                sign = -1
-                val = i - 128
+    def _build_e2m1_lookup_table(self):
+        """构建 E2M1 值查找表"""
+        # E2M1: 1位符号 + 2位指数 + 1位尾数 = 4位，共16个值
+        self.value_table = []
 
-            if val == 0:
-                value = 0.0
-            elif val == 127:  # NaN，替换为最大值
-                value = sign * self.config['max_value']
-            else:
-                exp = (val >> 3) & 0x0F
-                mantissa = val & 0x07
+        # 生成所有可能的4位值 (0-15)
+        for i in range(16):
+            # 解码4位值
+            # 位布局: [符号(1位)][指数(2位)][尾数(1位)]
+            sign = (i >> 3) & 0x01  # 第3位是符号位
+            exp = (i >> 1) & 0x03   # 第1-2位是指数
+            mantissa = i & 0x01     # 第0位是尾数
 
-                if exp == 0:
-                    # 次正规数
-                    value = (mantissa / 8.0) * (2.0 ** (1 - self.config['bias']))
+            # E2M1 格式解码
+            if exp == 0:
+                # 次正规数
+                if mantissa == 0:
+                    value = 0.0
                 else:
-                    # 正规数
-                    value = (1.0 + mantissa / 8.0) * (2.0 ** (exp - self.config['bias']))
-
-                value = sign * value
-
-            # 钳位到有效范围
-            if value > self.config['max_value']:
-                value = self.config['max_value']
-            elif value < self.config['min_value']:
-                value = self.config['min_value']
-
-            values.append(value)
-
-        self.fp8_lut = torch.tensor(values, dtype=torch.float32)
-        self.fp8_min = self.config['min_value']
-        self.fp8_max = self.config['max_value']
-
-    def _build_e5m2_lookup_table(self):
-        """构建 E5M2 值查找表"""
-        values = []
-
-        for i in range(256):
-            # 解码
-            if i < 128:  # 正数
-                sign = 1
-                val = i
-            else:  # 负数
-                sign = -1
-                val = i - 128
-
-            if val == 0:
-                value = 0.0
-            elif val >= 124 and val <= 127:  # NaN/Inf，替换为最大值
-                value = sign * self.config['max_value']
+                    # 公式: 2^(1-偏置) * (尾数/2^尾数位数)
+                    value = (mantissa / 2.0) * (2.0 ** (1 - self.config['bias']))
             else:
-                exp = (val >> 2) & 0x1F
-                mantissa = val & 0x03
+                # 正规数
+                # 公式: 2^(指数-偏置) * (1 + 尾数/2^尾数位数)
+                value = (1.0 + mantissa / 2.0) * (2.0 ** (exp - self.config['bias']))
 
-                if exp == 0:
-                    # 次正规数
+            # 应用符号
+            if sign == 1:
+                value = -value
+
+            self.value_table.append(value)
+
+    def _build_e1m2_lookup_table(self):
+        """构建 E1M2 值查找表"""
+        # E1M2: 1位符号 + 1位指数 + 2位尾数 = 4位，共16个值
+        self.value_table = []
+
+        for i in range(16):
+            # 解码4位值
+            # 位布局: [符号(1位)][指数(1位)][尾数(2位)]
+            sign = (i >> 3) & 0x01  # 第3位是符号位
+            exp = (i >> 2) & 0x01   # 第2位是指数
+            mantissa = i & 0x03     # 第0-1位是尾数 (2位)
+
+            # E1M2 格式解码
+            if exp == 0:
+                # 次正规数或零
+                if mantissa == 0:
+                    value = 0.0
+                else:
+                    # 公式: 2^(1-偏置) * (尾数/2^尾数位数)
                     value = (mantissa / 4.0) * (2.0 ** (1 - self.config['bias']))
-                else:
-                    # 正规数
-                    value = (1.0 + mantissa / 4.0) * (2.0 ** (exp - self.config['bias']))
+            else:
+                # 正规数
+                # 公式: 2^(指数-偏置) * (1 + 尾数/2^尾数位数)
+                value = (1.0 + mantissa / 4.0) * (2.0 ** (exp - self.config['bias']))
 
-                value = sign * value
+            # 应用符号
+            if sign == 1:
+                value = -value
 
-            # 钳位到有效范围
-            if value > self.config['max_value']:
-                value = self.config['max_value']
-            elif value < self.config['min_value']:
-                value = self.config['min_value']
-
-            values.append(value)
-
-        self.fp8_lut = torch.tensor(values, dtype=torch.float32)
-        self.fp8_min = self.config['min_value']
-        self.fp8_max = self.config['max_value']
+            self.value_table.append(value)
 
     def _compute_scale_fp8_e8m0fnu(self, block_data: torch.Tensor) -> Tuple[float, int]:
         """
@@ -219,31 +202,31 @@ class MXFP8MatrixQuantizer:
 
         return scale, exp
 
-    def _quantize_to_fp8(self, data: torch.Tensor) -> torch.Tensor:
+    def _quantize_to_fp4(self, data: torch.Tensor) -> torch.Tensor:
         """
-        量化数据到 FP8 格式
+        量化数据到 FP4 格式
 
         使用查找表进行最近邻量化
         """
         original_shape = data.shape
         data_flat = data.flatten()
 
-        # 钳位到 FP8 范围
-        data_clamped = torch.clamp(data_flat, self.fp8_min, self.fp8_max)
+        # 钳位到 FP4 范围
+        data_clamped = torch.clamp(data_flat, self.fp4_min, self.fp4_max)
 
         # 使用查找表量化
         quantized_flat = torch.zeros_like(data_clamped)
 
         # 向量化查找（比循环快）
-        # 为每个值找到最接近的 FP8 值
+        # 为每个值找到最接近的 FP4 值
         for i in range(len(data_clamped)):
             val = data_clamped[i].item()
 
-            # 计算到所有 FP8 值的距离
-            distances = torch.abs(self.fp8_lut - val)
+            # 计算到所有 FP4 值的距离
+            distances = torch.abs(self.fp4_lut - val)
             min_idx = torch.argmin(distances).item()
 
-            quantized_flat[i] = self.fp8_lut[min_idx]
+            quantized_flat[i] = self.fp4_lut[min_idx]
 
         return quantized_flat.view(original_shape)
 
@@ -265,8 +248,8 @@ class MXFP8MatrixQuantizer:
         else:
             scaled_data = block_data  # 缩放因子为0，不缩放
 
-        # 量化到 FP8
-        quantized_scaled = self._quantize_to_fp8(scaled_data)
+        # 量化到 FP4
+        quantized_scaled = self._quantize_to_fp4(scaled_data)
 
         return quantized_scaled, scale, exp
 
@@ -280,7 +263,7 @@ class MXFP8MatrixQuantizer:
 
         返回:
             quantized_matrix: 量化后的矩阵 [M, N]
-            scale_matrix: 缩放因子矩阵 (或编码后的缩放因子矩阵)
+            scale_matrix: 缩放因子矩阵
         """
         if matrix.dim() != 2:
             raise ValueError(f"输入必须是二维矩阵，当前维度: {matrix.dim()}")
@@ -442,34 +425,157 @@ class MXFP8MatrixQuantizer:
 
         return dequantized_matrix
 
-def gen_data_fp8_e4m3(row, col, axis):
-    matrix = torch.randn((row, col), dtype=torch.float32) * 10
+    def _fp32_to_fp4(self, value: float) -> int:
+        """
+        将FP32转为FP4格式
 
-    quantizer = MXFP8MatrixQuantizer(
-        data_format='E4M3',
-        axis=axis,
-        block_size=32
-    )
+        参数:
+        value: 输入值
 
-    # 量化
-    quantized_matrix, scale_matrix = quantizer.quantize_matrix(matrix)
+        返回:
+        FP4值
+        """
+        exp_bits = self.config['exp_bits']
+        mant_bits = self.config['mantissa_bits']
+        bias = self.config['bias']
 
-    # 反量化
-    dequantized_matrix = quantizer.dequantize_matrix(
-        quantized_matrix,
-        scale_matrix
-    )
+        max_exp = (1 << exp_bits) - bias
+        max_mant = (1 << mant_bits) - 1
 
-    quantized_matrix = quantized_matrix.to(torch.float8_e4m3fn)
-    scale_matrix = scale_matrix.to(torch.float8_e8m0fnu)
+        # 处理零值
+        if value == 0:
+            return 0
 
-    return quantized_matrix, scale_matrix, dequantized_matrix
+        # 计算符号
+        sign = 1 if value < 0 else 0
 
-def gen_data_fp8_e5m2(row, col, axis):
+        abs_val = abs(value)
+        # 计算以2为底的对数
+        log2_val = math.log2(abs_val)
+        # 计算指数
+        exp = int(math.floor(log2_val))
+
+        if exp < 0:
+            #使用非规格化数表示
+            exp_biased = 0
+            denorm_mantissa_val = abs_val / (2.0 ** (1 - bias))
+            mantissa = int(math.ceil(denorm_mantissa_val * max_mant))
+        else:
+            exp_biased = exp + bias
+            exp_biased = min(exp_biased, max_exp)
+            #计算尾数
+            mantissa_val = abs_val / (2.0 ** exp)
+            mantissa_frac = mantissa_val - 1.0
+            mantissa = int(math.ceil(mantissa_frac * max_mant))
+
+        mantissa = min(max(mantissa, 0), max_mant)
+
+        # 组合成4位
+        if self.data_format == 'E2M1':
+            # 格式: [符号(1位) | 指数(2位) | 尾数(1位)]
+            fp4_val = (sign << 3) | (exp_biased << 1) | mantissa
+        else:  # e1m2
+            # 格式: [符号(1位) | 指数(1位) | 尾数(2位)]
+            fp4_val = (sign << 3) | (exp_biased << 2) | mantissa
+
+        #高位为当前值的FP4，低位为0（占位符）
+        packed_uint8 = (fp4_val << 4)
+        return packed_uint8
+
+    def _fp4_to_fp32(self, fp4_val: int) -> float:
+        """
+        将FP4值转换回fp32
+
+        参数:
+        fp4_val: FP4值
+
+        返回:
+        转换后的fp32值
+        """
+        if fp4_val == 0:
+            return 0.0
+
+        exp_bits = self.config['exp_bits']
+        mant_bits = self.config['mantissa_bits']
+        bias = self.config['bias']
+
+        # 解析4位
+        if self.data_format == 'E2M1':
+            sign = (fp4_val >> 3) & 0x1
+            exp_biased = (fp4_val >> 1) & 0x3
+            mantissa = fp4_val & 0x1
+            div = 2.0
+        else:  # e1m2
+            sign = (fp4_val >> 3) & 0x1
+            exp_biased = (fp4_val >> 2) & 0x1
+            mantissa = fp4_val & 0x3
+            div = 4.0
+
+        if exp_biased == 0:
+            # 次正规数
+            if mantissa == 0:
+                value = 0.0
+            else:
+                # 公式: 2^(1-偏置) * (尾数/2^尾数位数)
+                value = (mantissa / div) * (2.0 ** (1 - self.config['bias']))
+        else:
+            # 正规数
+            # 公式: 2^(指数-偏置) * (1 + 尾数/2^尾数位数)
+            value = (1.0 + mantissa / div) * (2.0 ** (exp_biased - self.config['bias']))
+
+        # 应用符号
+        if sign == 1:
+            value = -value
+
+        return value
+
+    def matrix_fp32_to_fp4(self, matrix: float) -> int:
+        rows, cols = matrix.shape
+
+        matrix_uint8 = torch.zeros(rows, ((cols + 1) // 2), dtype=torch.uint8)
+        for row in range(rows):
+            for col in range(cols):
+                idx = col // 2  # 在matrix中的索引
+                pos_in_uint8 = col % 2 # 在uint8中的位置（0：低4位， 1：高4位）
+
+                # 转换单个值
+                val = float(matrix[row, col])
+                packed_uint8 = self._fp32_to_fp4(val)
+
+                #提取FP4值
+                fp4_val = (packed_uint8 >> 4) & 0x0F
+
+                # 将FP4值放入matrix的适当位置
+                if pos_in_uint8 == 0:
+                    # 放在低4位
+                    matrix_uint8[row, idx] = (matrix_uint8[row, idx] & 0xF0) | fp4_val
+                else:
+                    # 放在高4位
+                    matrix_uint8[row, idx] = (matrix_uint8[row, idx] & 0x0F) | (fp4_val << 4)
+        return matrix_uint8
+
+    def matrix_fp4_to_fp32(self, matrix: int) -> float:
+        rows, cols = matrix.shape
+
+        matrix_float = torch.ones(rows, cols * 2, dtype=torch.float32)
+        for row in range(rows):
+            for col in range(cols):
+                # 获取打包的uint8值
+                packed_val = matrix[row, col]
+
+                # 解包出两个FP4值
+                fp4_high = (packed_val >> 4) & 0x0F
+                fp4_low = packed_val & 0x0F
+
+                matrix_float[row, col * 2] = self._fp4_to_fp32(fp4_high)
+                matrix_float[row, col * 2 + 1] = self._fp4_to_fp32(fp4_low)
+        return matrix_float
+
+def gen_data_fp4_e2m1(row, col, axis, trans):
     matrix = torch.randn((row, col), dtype=torch.float32)
 
-    quantizer = MXFP8MatrixQuantizer(
-        data_format='E5M2',
+    quantizer = MXFP4MatrixQuantizer(
+        data_format='E2M1',
         axis=axis,
         block_size=32
     )
@@ -483,34 +589,61 @@ def gen_data_fp8_e5m2(row, col, axis):
         scale_matrix
     )
 
-    quantized_matrix = quantized_matrix.to(torch.float8_e5m2)
+    if trans == 1:
+        quantized_matrix = quantized_matrix.t()
+
+    quantized_matrix_uint8 = quantizer.matrix_fp32_to_fp4(quantized_matrix)
     scale_matrix = scale_matrix.to(torch.float8_e8m0fnu)
 
-    return quantized_matrix, scale_matrix, dequantized_matrix
+    return quantized_matrix_uint8, scale_matrix, dequantized_matrix
+
+def gen_data_fp4_e1m2(row, col, axis, trans):
+    matrix = torch.randn((row, col), dtype=torch.float32)
+
+    quantizer = MXFP4MatrixQuantizer(
+        data_format='E1M2',
+        axis=axis,
+        block_size=32
+    )
+
+    # 量化
+    quantized_matrix, scale_matrix = quantizer.quantize_matrix(matrix)
+
+    # 反量化
+    dequantized_matrix = quantizer.dequantize_matrix(
+        quantized_matrix,
+        scale_matrix
+    )
+
+    if trans == 1:
+        quantized_matrix = quantized_matrix.t()
+
+    quantized_matrix_uint8 = quantizer.matrix_fp32_to_fp4(quantized_matrix)
+    scale_matrix = scale_matrix.to(torch.float8_e8m0fnu)
+
+    return quantized_matrix_uint8, scale_matrix, dequantized_matrix
 
 
 def gen_data(m, n, k, trans_a, trans_b):
     os.makedirs('./input', exist_ok=True)
     os.makedirs('./golden', exist_ok=True)
 
-    a_fp8, a_scale, a_fp32 = gen_data_fp8_e4m3(m, k, 1)
-    b_fp8, b_scale, b_fp32 = gen_data_fp8_e4m3(k, n, 0)
+    a_uint8, a_scale, a_fp32 = gen_data_fp4_e2m1(m, k, 1, trans_a)
+    b_uint8, b_scale, b_fp32 = gen_data_fp4_e2m1(k, n, 0, trans_b)
 
     a_scale = a_scale.reshape(a_scale.shape[0], a_scale.shape[1] // 2, 2)
     b_scale = b_scale.reshape(b_scale.shape[0] // 2, 2, b_scale.shape[1])
 
     if(trans_a == 1):
-        a_fp8 = a_fp8.t()
         a_scale = a_scale.permute(1, 0, 2)
 
     if(trans_b == 1):
-        b_fp8 = b_fp8.t()
         b_scale = b_scale.permute(2, 0, 1)
     else:
         b_scale = b_scale.permute(0, 2, 1)
 
-    a_np = torch.tensor(a_fp8.flatten().untyped_storage(), dtype=torch.int8).numpy()
-    b_np = torch.tensor(b_fp8.flatten().untyped_storage(), dtype=torch.int8).numpy()
+    a_np = torch.tensor(a_uint8.flatten().untyped_storage(), dtype=torch.int8).numpy()
+    b_np = torch.tensor(b_uint8.flatten().untyped_storage(), dtype=torch.int8).numpy()
     a_np.tofile('./input/a_8.bin')
     b_np.tofile('./input/b_8.bin')
 
