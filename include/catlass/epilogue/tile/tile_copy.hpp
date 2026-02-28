@@ -159,11 +159,11 @@ struct TileCopyDequantTla {
 
     using LayoutX = detail::TagToLayout_t<ElementX, LayoutTagX>;
     using TensorUbX =
-        tla::Tensor<AscendC::LocalTensor<ElementX>, LayoutX, tla::Coord<tla::_0>, AscendC::TPosition::VECCALC>; // for dequant vector scale
+        tla::Tensor<AscendC::LocalTensor<ElementX>, LayoutX, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::VECCALC>;
 
     using LayoutY = detail::TagToLayout_t<ElementY, LayoutTagY>;
     using TensorUbY =
-        tla::Tensor<AscendC::LocalTensor<ElementY>, LayoutY, tla::Coord<tla::_0>, AscendC::TPosition::VECCALC>; // for dequant vector scale
+        tla::Tensor<AscendC::LocalTensor<ElementY>, LayoutY, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::VECCALC>;
 
     using LayoutD = detail::TagToLayout_t<ElementD, LayoutTagD>;
     using TensorUbD =

@@ -110,18 +110,20 @@ static void Run(const Options &options) {
     using LayoutTagA = layout::RowMajor;
     using LayoutTagB = layout::ColumnMajor;
     using LayoutTagC = layout::RowMajor;
-    using LayoutTagScale = layout::VectorLayout;
+    using LayoutTagScale = layout::RowMajor;
     using LayoutTagPerTokenScale = LayoutTagScale;
     using LayoutTagD = LayoutTagC;
     LayoutTagA tagA = LayoutTagA::MakeLayout<ElementA>(m, k);
     LayoutTagB tagB = LayoutTagB::MakeLayout<ElementB>(k, n);
     LayoutTagC tagC = LayoutTagC::MakeLayout<ElementC>(m, n);
+    LayoutTagC tagScale = LayoutTagScale::MakeLayout<ElementScale>(1, n);
+    LayoutTagC tagPerTokenScale = LayoutTagPerTokenScale::MakeLayout<ElementPerTokenScale>(1, m);
     
     auto layoutA = MakeLayoutFromTag(tagA);
     auto layoutB = MakeLayoutFromTag(tagB);
     auto layoutC = MakeLayoutFromTag(tagC);
-    auto layoutScale = MakeLayout(n);
-    auto layoutPerTokenScale = MakeLayout(m);
+    auto layoutScale = MakeLayoutFromTag(tagScale);
+    auto layoutPerTokenScale = MakeLayoutFromTag(tagPerTokenScale);
     auto layoutD = MakeLayoutFromTag(tagC);
     using TensorA =
         Tensor<AscendC::GlobalTensor<ElementA>, decltype(layoutA), tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::GM>;
@@ -215,7 +217,7 @@ static void Run(const Options &options) {
     constexpr uint32_t l0CStages = 1;
     constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
+    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallbackTla<
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
 
     // Block level, define BlockEpilogue

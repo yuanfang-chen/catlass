@@ -100,25 +100,13 @@ public:
     );
 
     struct Params {
-        __gm__ ElementScale *ptrScale{nullptr};
+        GM_ADDR ptrScale{nullptr};
         LayoutScale layoutScale{};
-        __gm__ ElementPerTokenScale *ptrPerTokenScale{nullptr};
+        GM_ADDR ptrPerTokenScale{nullptr};
         LayoutPerTokenScale layoutPerTokenScale{};
-        __gm__ ElementD *ptrD{nullptr};
+        GM_ADDR ptrD{nullptr};
         LayoutD layoutD{};
-
-        CATLASS_DEVICE
-        Params() {};
-
-        CATLASS_DEVICE
-        Params(
-            __gm__ ElementScale *ptrScale_, LayoutScale const &layoutScale_,
-            __gm__ ElementPerTokenScale *ptrPerTokenScale_, LayoutPerTokenScale const &layoutPerTokenScale_,
-            __gm__ ElementD *ptrD_, LayoutD const &layoutD_
-        ) : ptrScale(ptrScale_), layoutScale(layoutScale_),
-            ptrPerTokenScale(ptrPerTokenScale_), layoutPerTokenScale(layoutPerTokenScale_),
-            ptrD(ptrD_), layoutD(layoutD_) 
-        {}
+        Params() = default;
     };
 
     CATLASS_DEVICE
@@ -197,7 +185,7 @@ public:
 
         MatrixCoord actualBlockShape = actualBlockShapeMNK.GetCoordMN();
 
-        using CopyGmToUbC = typename TileCopy::template copyGmToUbC<TensorC>;
+        using CopyGmToUbC = typename TileCopy::template CopyGmToUbC<TensorC>;
         using CopyGmToUbScale = typename TileCopy::template CopyGmToUbX<TensorScale>;
         using CopyGmToUbPerTokenScale = typename TileCopy::template CopyGmToUbY<TensorPerTokenScaleScale>;
         using CopyUbToGmD = typename TileCopy::template CopyUbToGmD<TensorD>;
@@ -215,16 +203,19 @@ public:
         for (uint32_t loopIdx = subblockIdx; loopIdx < tileLoops; loopIdx += subblockNum) {
             auto tileCoord = epilogueTileSwizzle.GetTileCoord(loopIdx);
             auto actualTileShape = epilogueTileSwizzle.GetActualTileShape(tileCoord);
+            auto tileOffsetInBlock = tileCoord * tileShape;
+            auto tileOffsetInBlockRow = tileOffsetInBlock.template GetCoordByAxis<0>();
+            auto tileOffsetInBlockColumn = tileOffsetInBlock.template GetCoordByAxis<1>();
 
             // build tensor C block in GM
             auto tensorSubBlockC = GetTile(
-                tensorBlockC, tla::MakeCoord(tileCoord.m() * tileShape.m(), tileCoord.n() * tileShape.n()),
+                tensorBlockC, tla::MakeCoord(tileOffsetInBlockRow, tileOffsetInBlockColumn),
                 tla::MakeShape(actualTileShape.row(), actualBlockShape.column())
             );
             // build tensor C block in UB
             auto &ubC = ubCList[ubListId];
             auto layoutUbC = tla::MakeLayout(
-                tla::MakeShape(actualTileShape.row(), actualBlockShape.column()), tla::MakeStride(ubTileStride, tla::Int<1>{})
+                tla::MakeShape(actualTileShape.row(), actualBlockShape.column()), tla::MakeStride(ubTileStride, 1)
             );
             auto tensorUbC = tla::MakeTensor(ubC, layoutUbC, Arch::PositionUB{});
             // copy tensor C from GM to UB
@@ -235,13 +226,13 @@ public:
             ///////////////////////////////////////////////////
             // build tensor Scale block in GM
             auto tensorSubBlockScale = GetTile(
-                tensorBlockScale, tla::MakeCoord(tileCoord.n() * tileShape.n()),
-                tla::MakeShape(actualBlockShape.column())
+                tensorBlockScale, tla::MakeCoord(0, tileOffsetInBlockColumn),
+                tla::MakeShape(1, actualBlockShape.column())
             );
             // build tensor Scale block in UB
             auto &ubScale = ubScaleList[ubListId];
             auto layoutUbScale = tla::MakeLayout(
-                tla::MakeShape(actualBlockShape.column()), tla::MakeStride(tla::Int<1>{})
+                tla::MakeShape(1, actualBlockShape.column()), tla::MakeStride(ubTileStride, 1)
             );
             auto tensorUbScale = tla::MakeTensor(ubScale, layoutUbScale, Arch::PositionUB{});
             // copy tensor Scale from GM to UB
@@ -252,13 +243,13 @@ public:
             ///////////////////////////////////////////////////
             // build tensor Scale block in GM
             auto tensorSubBlockPerTokenScale = GetTile(
-                tensorBlockPerTokenScaleScale, tla::MakeCoord(tileCoord.m() * tileShape.m()),
-                tla::MakeShape(actualBlockShape.row())
+                tensorBlockPerTokenScaleScale, tla::MakeCoord(0, tileOffsetInBlockRow),
+                tla::MakeShape(1, actualBlockShape.row())
             );
             // build tensor Scale block in UB
             auto &ubPerTokenScale = ubPerTokenScaleList[ubListId];
             auto layoutUbPerTokenScale = tla::MakeLayout(
-                tla::MakeShape(actualBlockShape.row()), tla::MakeStride(tla::Int<1>{})
+                tla::MakeShape(1, actualBlockShape.row()), tla::MakeStride(ubTileStride, 1)
             );
             auto tensorUbPerTokenScale = tla::MakeTensor(ubPerTokenScale, layoutUbPerTokenScale, Arch::PositionUB{});
             // copy tensor PerTokenScale from GM to UB
@@ -267,6 +258,13 @@ public:
             AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventUbPerTokenScaleMTE2VList[ubListId]);
 
             ///////////////////////////////////////////////////
+            auto tensorUbScaleFp32 = tla::MakeTensor(ubScaleFp32, layoutUbScale, Arch::PositionUB{});
+            auto tensorUbPerTokenScaleFp32 = tla::MakeTensor(ubPerTokenScaleFp32, layoutUbPerTokenScale, Arch::PositionUB{});
+            auto tensorUbCFp32 = tla::MakeTensor(ubCFp32, layoutUbC, Arch::PositionUB{});
+            auto tensorUbMul = tla::MakeTensor(ubMul, layoutUbC, Arch::PositionUB{});
+            // fake layout for tensorUbPerTokenScaleFp32Brcb, not use in tileBroadcastOneBlk and tileOneBlkColumnBroadcastMul
+            auto tensorUbPerTokenScaleFp32Brcb = tla::MakeTensor(ubPerTokenScaleFp32Brcb, layoutUbPerTokenScale, Arch::PositionUB{});
+            auto tensorUbPerTokenMul = tla::MakeTensor(ubPerTokenMul, layoutUbC, Arch::PositionUB{});
 
             AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventUbCMTE2VList[ubListId]);
             AscendC::Cast(ubCFp32, ubC, AscendC::RoundMode::CAST_RINT, TileShape::COUNT);
@@ -281,10 +279,13 @@ public:
             AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(eventUbPerTokenScaleVMTE2List[ubListId]);
 
             AscendC::PipeBarrier<PIPE_V>();
-            tileRowBroadcastMul(ubMul, ubCFp32, ubScaleFp32);
-            tileBroadcastOneBlk(ubPerTokenScaleFp32Brcb, ubPerTokenScaleFp32);
+            // tileRowBroadcastMul(ubMul, ubCFp32, ubScaleFp32);
+            // tileBroadcastOneBlk(ubPerTokenScaleFp32Brcb, ubPerTokenScaleFp32);
+            tileRowBroadcastMul(tensorUbMul, tensorUbCFp32, tensorUbScaleFp32);
+            tileBroadcastOneBlk(tensorUbPerTokenScaleFp32Brcb, tensorUbPerTokenScaleFp32);
             AscendC::PipeBarrier<PIPE_V>();
-            tileOneBlkColumnBroadcastMul(ubPerTokenMul, ubMul, ubPerTokenScaleFp32Brcb);
+            // tileOneBlkColumnBroadcastMul(ubPerTokenMul, ubMul, ubPerTokenScaleFp32Brcb);
+            tileOneBlkColumnBroadcastMul(tensorUbPerTokenMul, tensorUbMul, tensorUbPerTokenScaleFp32Brcb);
             AscendC::PipeBarrier<PIPE_V>();
 
             auto &ubD = ubDList[ubListId];
@@ -295,7 +296,7 @@ public:
 
             // build tensor D block in GM
             auto tensorSubBlockD = GetTile(
-                tensorBlockD, tla::MakeCoord(tileCoord.m() * tileShape.m(), tileCoord.n() * tileShape.n()),
+                tensorBlockD, tla::MakeCoord(tileOffsetInBlockRow, tileOffsetInBlockColumn),
                 tla::MakeShape(actualTileShape.row(), actualBlockShape.column())
             );
             // build tensor D block in UB
@@ -495,7 +496,7 @@ public:
 
         MatrixCoord actualBlockShape = actualBlockShapeMNK.GetCoordMN();
 
-        using CopyGmToUbC = typename TileCopy::template copyGmToUbC<TensorC>;
+        using CopyGmToUbC = typename TileCopy::template CopyGmToUbC<TensorC>;
         using CopyGmToUbScale = typename TileCopy::template CopyGmToUbX<TensorScale>;
         using CopyGmToUbPerTokenScale = typename TileCopy::template CopyGmToUbY<TensorPerTokenScaleScale>;
         using CopyUbToGmD = typename TileCopy::template CopyUbToGmD<TensorD>;
@@ -513,16 +514,19 @@ public:
         for (uint32_t loopIdx = subblockIdx; loopIdx < tileLoops; loopIdx += subblockNum) {
             auto tileCoord = epilogueTileSwizzle.GetTileCoord(loopIdx);
             auto actualTileShape = epilogueTileSwizzle.GetActualTileShape(tileCoord);
+            auto tileOffsetInBlock = tileCoord * tileShape;
+            auto tileOffsetInBlockRow = tileOffsetInBlock.template GetCoordByAxis<0>();
+            auto tileOffsetInBlockColumn = tileOffsetInBlock.template GetCoordByAxis<1>();
 
             // build tensor C block in GM
             auto tensorSubBlockC = GetTile(
-                tensorBlockC, tla::MakeCoord(tileCoord.m() * tileShape.m(), tileCoord.n() * tileShape.n()),
+                tensorBlockC, tla::MakeCoord(tileOffsetInBlockRow, tileOffsetInBlockColumn),
                 tla::MakeShape(actualTileShape.row(), actualBlockShape.column())
             );
             // build tensor C block in UB
             auto &ubC = ubCList[ubListId];
             auto layoutUbC = tla::MakeLayout(
-                tla::MakeShape(actualTileShape.row(), actualBlockShape.column()), tla::MakeStride(ubTileStride, tla::Int<1>{})
+                tla::MakeShape(actualTileShape.row(), actualBlockShape.column()), tla::MakeStride(ubTileStride, 1)
             );
             auto tensorUbC = tla::MakeTensor(ubC, layoutUbC, Arch::PositionUB{});
             // copy tensor C from GM to UB
@@ -533,13 +537,13 @@ public:
             ///////////////////////////////////////////////////
             // build tensor Scale block in GM
             auto tensorSubBlockScale = GetTile(
-                tensorBlockScale, tla::MakeCoord(tileCoord.n() * tileShape.n()),
-                tla::MakeShape(actualBlockShape.column())
+                tensorBlockScale, tla::MakeCoord(0, tileOffsetInBlockColumn),
+                tla::MakeShape(1, actualBlockShape.column())
             );
             // build tensor Scale block in UB
             auto &ubScale = ubScaleList[ubListId];
             auto layoutUbScale = tla::MakeLayout(
-                tla::MakeShape(actualBlockShape.column()), tla::MakeStride(tla::Int<1>{})
+                tla::MakeShape(1, actualBlockShape.column()), tla::MakeStride(ubTileStride, 1)
             );
             auto tensorUbScale = tla::MakeTensor(ubScale, layoutUbScale, Arch::PositionUB{});
             // copy tensor Scale from GM to UB
@@ -550,13 +554,13 @@ public:
             ///////////////////////////////////////////////////
             // build tensor Scale block in GM
             auto tensorSubBlockPerTokenScale = GetTile(
-                tensorBlockPerTokenScaleScale, tla::MakeCoord(tileCoord.m() * tileShape.m()),
-                tla::MakeShape(actualBlockShape.row())
+                tensorBlockPerTokenScaleScale, tla::MakeCoord(0, tileOffsetInBlockRow),
+                tla::MakeShape(1, actualBlockShape.row())
             );
             // build tensor Scale block in UB
             auto &ubPerTokenScale = ubPerTokenScaleList[ubListId];
             auto layoutUbPerTokenScale = tla::MakeLayout(
-                tla::MakeShape(actualBlockShape.row()), tla::MakeStride(tla::Int<1>{})
+                tla::MakeShape(1, actualBlockShape.row()), tla::MakeStride(ubTileStride, 1)
             );
             auto tensorUbPerTokenScale = tla::MakeTensor(ubPerTokenScale, layoutUbPerTokenScale, Arch::PositionUB{});
             // copy tensor PerTokenScale from GM to UB
@@ -565,27 +569,39 @@ public:
             AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventUbPerTokenScaleMTE2VList[ubListId]);
 
             ///////////////////////////////////////////////////
+            auto tensorUbCFp32 = tla::MakeTensor(ubCFp32, layoutUbC, Arch::PositionUB{});
+            auto tensorUbMul = tla::MakeTensor(ubMul, layoutUbC, Arch::PositionUB{});
+            // fake layout for tensorUbPerTokenScaleFp32Brcb, not use in tileBroadcastOneBlk and tileOneBlkColumnBroadcastMul
+            auto tensorUbPerTokenScaleBrcb = tla::MakeTensor(ubPerTokenScaleBrcb, layoutUbPerTokenScale, Arch::PositionUB{});
+            auto tensorUbPerTokenMul = tla::MakeTensor(ubPerTokenMul, layoutUbC, Arch::PositionUB{});
+
             AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventUbCMTE2VList[ubListId]);
             AscendC::Cast(ubCFp32, ubC, AscendC::RoundMode::CAST_RINT, TileShape::COUNT);
             AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(eventUbCVMTE2List[ubListId]);
 
             AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventUbScaleMTE2VList[ubListId]);
-            tileRowBroadcastMul(ubMul, ubCFp32, ubScale);
+            // tileRowBroadcastMul(ubMul, ubCFp32, ubScale);
+            tileRowBroadcastMul(tensorUbMul, tensorUbCFp32, tensorUbScale);
             AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(eventUbScaleVMTE2List[ubListId]);
 
             AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventUbPerTokenScaleMTE2VList[ubListId]);
-            tileBroadcastOneBlk(ubPerTokenScaleBrcb, ubPerTokenScale);
+            // tileBroadcastOneBlk(ubPerTokenScaleBrcb, ubPerTokenScale);
+            tileBroadcastOneBlk(tensorUbPerTokenScaleBrcb, tensorUbPerTokenScale);
             AscendC::SetFlag<AscendC::HardEvent::V_MTE2>(eventUbPerTokenScaleVMTE2List[ubListId]);
 
+            // build tensor D block in UB
             auto &ubD = ubDList[ubListId];
+            auto tensorUbD = tla::MakeTensor(ubD, layoutUbC, Arch::PositionUB{});
             if constexpr (std::is_same_v<ElementD, float>) {
                 AscendC::PipeBarrier<PIPE_V>();
                 AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
-                tileOneBlkColumnBroadcastMul(ubD, ubMul, ubPerTokenScaleBrcb);
+                // tileOneBlkColumnBroadcastMul(ubD, ubMul, ubPerTokenScaleBrcb);
+                tileOneBlkColumnBroadcastMul(tensorUbD, tensorUbMul, tensorUbPerTokenScaleBrcb);
                 AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventUbDVMTE3List[ubListId]);
             } else if constexpr (std::is_same_v<ElementD, half>) {
                 AscendC::PipeBarrier<PIPE_V>();
-                tileOneBlkColumnBroadcastMul(ubPerTokenMul, ubMul, ubPerTokenScaleBrcb);
+                // tileOneBlkColumnBroadcastMul(ubPerTokenMul, ubMul, ubPerTokenScaleBrcb);
+                tileOneBlkColumnBroadcastMul(tensorUbPerTokenMul, tensorUbMul, tensorUbPerTokenScaleBrcb);
                 AscendC::PipeBarrier<PIPE_V>();
 
                 AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
@@ -593,7 +609,8 @@ public:
                 AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventUbDVMTE3List[ubListId]);
             } else { // std::is_same_v<ElementD, bfloat16_t>
                 AscendC::PipeBarrier<PIPE_V>();
-                tileOneBlkColumnBroadcastMul(ubPerTokenMul, ubMul, ubPerTokenScaleBrcb);
+                // tileOneBlkColumnBroadcastMul(ubPerTokenMul, ubMul, ubPerTokenScaleBrcb);
+                tileOneBlkColumnBroadcastMul(tensorUbPerTokenMul, tensorUbMul, tensorUbPerTokenScaleBrcb);
                 AscendC::PipeBarrier<PIPE_V>();
 
                 AscendC::WaitFlag<AscendC::HardEvent::MTE3_V>(eventUbDMTE3VList[ubListId]);
@@ -603,11 +620,9 @@ public:
 
             // build tensor D block in GM
             auto tensorSubBlockD = GetTile(
-                tensorBlockD, tla::MakeCoord(tileCoord.m() * tileShape.m(), tileCoord.n() * tileShape.n()),
+                tensorBlockD, tla::MakeCoord(tileOffsetInBlockRow, tileOffsetInBlockColumn),
                 tla::MakeShape(actualTileShape.row(), actualBlockShape.column())
             );
-            // build tensor D block in UB
-            auto tensorUbD = tla::MakeTensor(ubD, layoutUbC, Arch::PositionUB{});
 
             AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(eventUbDVMTE3List[ubListId]);
             copyUbToGmD(tensorSubBlockD, tensorUbD);
