@@ -58,7 +58,7 @@ message("NPU MODEL: ${NPU_MODEL}")
 
 if(DEFINED ENABLE_MSSANITIZER AND ENABLE_MSSANITIZER)
     add_compile_options("SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-g --cce-enable-sanitizer>")
-    add_link_options("SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-sanitizer --cce-aicore-arch=${CCE_AICORE_ARCH}>")
+    add_link_options("SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-sanitizer --cce-aicore-arch=${CCE_AICORE_ARCH_BASE}>")
 endif()
 
 if(DEFINED ENABLE_SIMULATOR AND ENABLE_SIMULATOR)
