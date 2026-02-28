@@ -132,6 +132,26 @@ template<>
 struct ElementAccumulatorSelector<float8_e5m2_t, float8_e4m3_t> {
     using ElementAccumulator = float;
 };
+
+template<>
+struct ElementAccumulatorSelector<float4_e2m1x2_t, float4_e2m1x2_t> {
+    using ElementAccumulator = float;
+};
+
+template<>
+struct ElementAccumulatorSelector<float4_e1m2x2_t, float4_e1m2x2_t> {
+    using ElementAccumulator = float;
+};
+
+template<>
+struct ElementAccumulatorSelector<float4_e2m1x2_t, float4_e1m2x2_t> {
+    using ElementAccumulator = float;
+};
+
+template<>
+struct ElementAccumulatorSelector<float4_e1m2x2_t, float4_e2m1x2_t> {
+    using ElementAccumulator = float;
+};
 #endif
 
 template<>

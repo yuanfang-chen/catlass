@@ -1,7 +1,7 @@
 # BasicMatmulTla Example Readme
 ## 代码组织
 ```
-├── 42_950_fp8_mx_matmul
+├── 42_950_fp4_mx_matmul
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
 │   ├── gen_data.py
@@ -12,14 +12,14 @@
 - 执行算子
 ```
 # 编译指定用例
-bash scripts/build.sh 42_950_fp8_mx_matmul -DCATLASS_BISHENG_ARCH=950
+bash scripts/build.sh 42_950_fp4_mx_matmul -DCATLASS_BISHENG_ARCH=950
 # 生成测试样例
-python3 examples/42_950_fp8_mx_matmul/gen_data.py 256 512 1024 0 1
+python3 examples/42_950_fp4_mx_matmul/gen_data.py 256 512 1024 0 1
 # 输入参数分别对应 m, n, k, trans_a, trans_b
 # trans_a表示A矩阵是否转置，0是不转置，1是转置
 # trans_b表示B矩阵是否转置，0是不转置，1是转置
 # 执行测试样例
-./output/bin/42_950_fp8_mx_matmul 256 512 1024 0
+./output/bin/42_950_fp4_mx_matmul 256 512 1024 0
 # 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
 # Device ID可选，默认为0
 ```
@@ -29,7 +29,7 @@ Compare success.
 ```
 
 ## 使用说明
-1、 `gen_data.py`的输入支持trans_a和trans_b，但42_950_fp8_mx_matmul可执行文件不支持，仅仅是trans_a为0及trans_b为1的example示例。
+1、 `gen_data.py`的输入支持trans_a和trans_b，但42_950_fp4_mx_matmul可执行文件不支持，仅仅是trans_a为0及trans_b为1的example示例。
 
 若要对应转置情况请修改example示例中的layout，因为layout隐式表征转置状态，即layout::RowMajor表示不转置，layout::ColumnMajor表示转置。
 
@@ -44,7 +44,7 @@ Compare success.
 
 2、 本example完成mx量化矩阵乘：
 C = (MxScaleA x A) * (MxScaleB x B) + Bias
-A、B支持数据类型为float8_e4m3或float8_e5m2
+A、B支持数据类型为float4_e1m2或float4_e2m1
 MxScaleA、MxScaleB支持数据类型为float8_e8m0
 
 其中对于MxScaleA、MxScaleB的数据排布要求如下：
