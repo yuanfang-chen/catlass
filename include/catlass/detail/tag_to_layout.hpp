@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -12,6 +12,7 @@
 #define CATLASS_DETAIL_TAG_TO_LAYOUT_HPP
 
 #include "catlass/layout/layout.hpp"
+#include "catlass/numeric_size.hpp"
 #include "tla/layout.hpp"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -35,9 +36,14 @@ struct TagToLayout<Element, layout::ColumnMajor> {
 };
 
 template <class Element>
+struct TagToLayout<Element, layout::VectorLayout> {
+    using type = tla::Layout<tla::Shape<uint32_t>, tla::Stride<tla::Int<1>>>;
+};
+
+template <class Element>
 struct TagToLayout<Element, layout::zN> {
-    static constexpr uint32_t ELE_NUM_PER_C0 = BYTE_PER_C0 / sizeof(Element);
-    static constexpr uint32_t ELE_NUM_PER_FRACTAL = BYTE_PER_FRACTAL / sizeof(Element);
+    static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<Element>::value;
+    static constexpr uint32_t ELE_NUM_PER_FRACTAL = BytesToBits(BYTE_PER_FRACTAL) / SizeOfBits<Element>::value;
     using type = tla::Layout<
         tla::Shape<tla::Shape<tla::Int<C0_NUM_PER_FRACTAL>, uint32_t>, tla::Shape<tla::Int<ELE_NUM_PER_C0>, uint32_t>>,
         tla::Stride<tla::Stride<tla::Int<ELE_NUM_PER_C0>, tla::Int<ELE_NUM_PER_FRACTAL>>,
@@ -46,8 +52,8 @@ struct TagToLayout<Element, layout::zN> {
 
 template <class Element>
 struct TagToLayout<Element, layout::zZ> {
-    static constexpr uint32_t ELE_NUM_PER_C0 = BYTE_PER_C0 / sizeof(Element);
-    static constexpr uint32_t ELE_NUM_PER_FRACTAL = BYTE_PER_FRACTAL / sizeof(Element);
+    static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<Element>::value;
+    static constexpr uint32_t ELE_NUM_PER_FRACTAL = BytesToBits(BYTE_PER_FRACTAL) / SizeOfBits<Element>::value;
     using type = tla::Layout<
         tla::Shape<tla::Shape<tla::Int<C0_NUM_PER_FRACTAL>, uint32_t>, tla::Shape<tla::Int<ELE_NUM_PER_C0>, uint32_t>>,
         tla::Stride<tla::Stride<tla::Int<ELE_NUM_PER_C0>, int64_t>,
@@ -56,13 +62,35 @@ struct TagToLayout<Element, layout::zZ> {
 
 template <class Element>
 struct TagToLayout<Element, layout::nZ> {
-    static constexpr uint32_t ELE_NUM_PER_C0 = BYTE_PER_C0 / sizeof(Element);
-    static constexpr uint32_t ELE_NUM_PER_FRACTAL = BYTE_PER_FRACTAL / sizeof(Element);
+    static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<Element>::value;
+    static constexpr uint32_t ELE_NUM_PER_FRACTAL = BytesToBits(BYTE_PER_FRACTAL) / SizeOfBits<Element>::value;
     using type = tla::Layout<
         tla::Shape<tla::Shape<tla::Int<ELE_NUM_PER_C0>, uint32_t>, tla::Shape<tla::Int<C0_NUM_PER_FRACTAL>, uint32_t>>,
         tla::Stride<tla::Stride<tla::Int<1>, int64_t>,
             tla::Stride<tla::Int<ELE_NUM_PER_C0>, tla::Int<ELE_NUM_PER_FRACTAL>>>>;
 };
+
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+template <>
+struct TagToLayout<AscendC::fp8_e8m0_t, layout::zZ> {
+    static constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    static constexpr uint32_t ELE_NUM_PER_FRACTAL = 32;
+    using type = tla::Layout<
+        tla::Shape<tla::Shape<tla::Int<C0_NUM_PER_FRACTAL>, uint32_t>, tla::Shape<tla::Int<ELE_NUM_PER_C0>, uint32_t>>,
+        tla::Stride<tla::Stride<tla::Int<ELE_NUM_PER_C0>, int64_t>,
+            tla::Stride<tla::Int<1>, tla::Int<ELE_NUM_PER_FRACTAL>>>>;
+};
+
+template <>
+struct TagToLayout<AscendC::fp8_e8m0_t, layout::nN> {
+    static constexpr uint32_t ELE_NUM_PER_C0 = 2;
+    static constexpr uint32_t ELE_NUM_PER_FRACTAL = 32;
+    using type = tla::Layout<
+        tla::Shape<tla::Shape<tla::Int<ELE_NUM_PER_C0>, uint32_t>, tla::Shape<tla::Int<C0_NUM_PER_FRACTAL>, uint32_t>>,
+        tla::Stride<tla::Stride<tla::Int<1>, tla::Int<ELE_NUM_PER_FRACTAL>>,
+            tla::Stride<tla::Int<ELE_NUM_PER_C0>, int64_t>>>;
+};
+#endif
 
 // Convenience aliases
 template <class Element, class LayoutTag>

@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -57,6 +57,11 @@ public:
     CATLASS_HOST_DEVICE
     static RowMajor MakeLayout(Index rows, Index cols)
     {
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+        if constexpr (std::is_same_v<Element, float4_e2m1x2_t> || std::is_same_v<Element, float4_e1m2x2_t>) {
+            return RowMajor(rows, cols, RoundUp<2>(cols));
+        }
+#endif
         return RowMajor(rows, cols);
     }
 
@@ -197,6 +202,11 @@ public:
     CATLASS_HOST_DEVICE
     static ColumnMajor MakeLayout(Index rows, Index cols)
     {
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+        if constexpr (std::is_same_v<Element, float4_e2m1x2_t> || std::is_same_v<Element, float4_e1m2x2_t>) {
+            return ColumnMajor(rows, cols, RoundUp<2>(rows));
+        }
+#endif
         return ColumnMajor(rows, cols);
     }
 
