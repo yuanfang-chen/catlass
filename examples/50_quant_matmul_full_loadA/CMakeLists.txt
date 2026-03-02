@@ -8,5 +8,5 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set_source_files_properties(quant_matmul_full_loadA.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(50_quant_matmul_full_loadA_tla mix quant_matmul_full_loadA_tla.cpp)
+set_source_files_properties(52_a5_matmul_full_loadA_example.cpp PROPERTIES LANGUAGE ASCEND)
+catlass_example_add_executable(50_quant_matmul_full_loadA_tla mix 52_a5_matmul_full_loadA_example.cpp)
