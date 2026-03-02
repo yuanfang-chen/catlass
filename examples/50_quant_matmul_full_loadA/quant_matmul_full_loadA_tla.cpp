@@ -146,7 +146,7 @@ static void Run(const Options &options) {
     using BlockMmad = Gemm::Block::BlockMmadTla<DispatchPolicy, L1TileShape, L0TileShape, ElementA, ElementB, ElementC, ElementBias, TileCopy>;
 
     constexpr uint32_t ubStages = 2;
-    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
+    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequantTla<ubStages>;
     using ScaleType = Gemm::GemmType<half, layout::VectorLayout>;
     using PerTokenScaleType = Gemm::GemmType<half, layout::VectorLayout>;
     using DType = Gemm::GemmType<ElementD, layout::RowMajor>;

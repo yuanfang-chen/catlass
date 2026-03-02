@@ -105,7 +105,7 @@ static void Run(const Options &options)
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    using ArchTag = Arch::AtlasA5;
+    using ArchTag = Arch::AtlasA2;
     constexpr bool enableUnitFlag = true;
     constexpr bool useHF32 = false;
     constexpr bool enableL1Resident = false;
@@ -115,8 +115,8 @@ static void Run(const Options &options)
     constexpr uint32_t l0AStages = 2;
     constexpr uint32_t l0BStages = 2;
 
-    using L1TileShape = Shape<Int<256>, Int<256>, Int<128>>;
-    using L0TileShape = Shape<Int<256>, Int<256>, Int<32>>;
+    using L1TileShape = Shape<Int<32>, Int<32>, Int<32>>;
+    using L0TileShape = Shape<Int<32>, Int<32>, Int<16>>;
 
     auto layoutA = tla::MakeLayout<ElementA, LayoutTagA>(m, k);
     auto layoutB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
