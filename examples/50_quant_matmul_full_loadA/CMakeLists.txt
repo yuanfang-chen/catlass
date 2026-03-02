@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -9,4 +9,4 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set_source_files_properties(quant_matmul_full_loadA.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(50_quant_matmul_full_loadA mix quant_matmul_full_loadA.cpp)
+catlass_example_add_executable(50_quant_matmul_full_loadA_tla mix quant_matmul_full_loadA_tla.cpp)
