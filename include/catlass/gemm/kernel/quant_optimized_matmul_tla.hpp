@@ -247,7 +247,7 @@ template <
     class PaddingB,
     uint32_t WORKSPACE_STAGES_
 >
-class OptimizedMatmulTla {
+class QuantOptimizedMatmulTla {
 public:
     using BlockMmad = BlockMmad_;
     using ArchTag = typename BlockMmad::ArchTag;
@@ -353,7 +353,7 @@ public:
 
     // Methods
     CATLASS_DEVICE
-    OptimizedMatmulTla()
+    QuantOptimizedMatmulTla()
     {
         Arch::FlagID flagId = 0;
         for (uint32_t stageId = 0; stageId < WORKSPACE_STAGES; ++stageId) {
@@ -576,7 +576,7 @@ private:
     friend struct AicSetFunc;
 
     struct AicWaitFunc {
-        using MatmulKernel = OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler,
+        using MatmulKernel = QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler,
             PaddingA, PaddingB, WORKSPACE_STAGES>;
 
         CATLASS_DEVICE
@@ -593,7 +593,7 @@ private:
     };
 
     struct AicSetFunc {
-        using MatmulKernel = OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler,
+        using MatmulKernel = QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler,
             PaddingA, PaddingB, WORKSPACE_STAGES>;
 
         CATLASS_DEVICE

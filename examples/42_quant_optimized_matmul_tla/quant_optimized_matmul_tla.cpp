@@ -251,7 +251,7 @@ static void Run(const Options &options) {
         if (options.problemShape.m() > options.problemShape.n()) {
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, void, void, workspaceStages>;
+                Gemm::Kernel::QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, void, void, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
             MatmulKernel::Arguments arguments{
@@ -265,7 +265,7 @@ static void Run(const Options &options) {
         } else {
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, void, void, workspaceStages>;
+                Gemm::Kernel::QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, void, void, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
             MatmulKernel::Arguments arguments{
@@ -292,7 +292,7 @@ static void Run(const Options &options) {
         if (options.problemShape.m() > options.problemShape.n()) {
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, void, PaddingB, workspaceStages>;
+                Gemm::Kernel::QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, void, PaddingB, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
             MatmulKernel::Arguments arguments{
@@ -306,7 +306,7 @@ static void Run(const Options &options) {
         } else {
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, void, PaddingB, workspaceStages>;
+                Gemm::Kernel::QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, void, PaddingB, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
             MatmulKernel::Arguments arguments{
@@ -333,7 +333,7 @@ static void Run(const Options &options) {
         if (options.problemShape.m() > options.problemShape.n()) {
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, PaddingA, void, workspaceStages>;
+                Gemm::Kernel::QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, PaddingA, void, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
             MatmulKernel::Arguments arguments{
@@ -347,7 +347,7 @@ static void Run(const Options &options) {
         } else {
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, PaddingA, void, workspaceStages>;
+                Gemm::Kernel::QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, PaddingA, void, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
             MatmulKernel::Arguments arguments{
@@ -374,7 +374,7 @@ static void Run(const Options &options) {
         if (options.problemShape.m() > options.problemShape.n()) {
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, PaddingA, PaddingB, workspaceStages>;
+                Gemm::Kernel::QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler30, PaddingA, PaddingB, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
             MatmulKernel::Arguments arguments{
@@ -388,7 +388,7 @@ static void Run(const Options &options) {
         } else {
             // kernel level
             using MatmulKernel =
-                Gemm::Kernel::OptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, PaddingA, PaddingB, workspaceStages>;
+                Gemm::Kernel::QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler31, PaddingA, PaddingB, workspaceStages>;
             using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
             MatmulKernel::Arguments arguments{
