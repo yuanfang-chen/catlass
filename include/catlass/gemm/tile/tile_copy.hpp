@@ -161,6 +161,8 @@ template <
     class LayoutTagC,
     class ElementBias = void,
     class LayoutTagBias = void,
+    bool ReluEnable_ = false,
+    ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT,
     class L0CCopyMode = CopyToGM
 >
 struct PackedTileCopyTla {
@@ -168,6 +170,7 @@ struct PackedTileCopyTla {
     using ElementB = ElementB_;
     using ElementAccumulator =
         typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
+    static constexpr bool ReluEnable = ReluEnable_;
 
     static constexpr bool HAS_BIAS = !std::is_void_v<ElementBias>;
 
