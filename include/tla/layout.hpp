@@ -191,6 +191,16 @@ auto crd2offset(Coord  const& coord, Shape  const& shape, Stride const& stride);
 
 namespace detail {
 
+template <class Layout, class Enable = void>
+struct isVector {
+    static bool const value = false;
+};
+
+template <class Layout>
+struct isVector<Layout, std::enable_if_t<Layout::depth == 1 && Layout::rank == 1>> {
+    static bool const value = (stride<0>(Layout{}) == 1);
+};
+
 template <class Coord, class Shape, class Stride, int... Is>
 CATLASS_HOST_DEVICE constexpr
 auto crd2offset_ttt(Coord  const& coord, Shape  const& shape, Stride const& stride, seq<Is...>)
@@ -313,6 +323,14 @@ struct isnZ<Element, Layout, std::enable_if_t<Layout::depth == 2 && Layout::rank
 } // end namespace detail
 
 // Advanced Layout constructions
+// Make a vector layout.
+template <class T>
+CATLASS_HOST_DEVICE constexpr
+auto MakeLayout(T const& len)
+{
+    return MakeLayout(MakeShape(len), MakeStride(Int<1>{}));
+}
+
 // Make a inner layout with Rows and Cols.
 template <class Element, class LayoutTag, class T, class U>
 CATLASS_HOST_DEVICE constexpr

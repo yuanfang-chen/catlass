@@ -37,6 +37,8 @@ constexpr uint32_t STRIDE_LIMIT = 65536;
 
 constexpr uint32_t BYTE_PER_BLK_FP = 128;  /// datablock size of A1->C2PiPE2GM
 
+class EmptyClass {};
+
 } // namespace Catlass
 
 #if defined(__CCE__) && defined(L2_CACHE_HINT) && defined(CATLASS_BUILD_LEGACY)

@@ -169,6 +169,8 @@ struct PackedTileCopyTla {
     using ElementAccumulator =
         typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
 
+    static constexpr bool HAS_BIAS = !std::is_void_v<ElementBias>;
+
     using LayoutTagL1A = typename helper::L1ATypeSelector<Gemm::GemmType<ElementA, LayoutTagA>>::L1AType::Layout;
     using LayoutTagL1B = typename helper::L1BTypeSelector<Gemm::GemmType<ElementB, LayoutTagB>>::L1BType::Layout;
     using LayoutTagL0A = layout::zZ;
@@ -206,6 +208,10 @@ struct PackedTileCopyTla {
 
     using CopyL1ToL0A = Gemm::Tile::TileCopyTla<ArchTag, TensorL1A, TensorL0A>;
     using CopyL1ToL0B = Gemm::Tile::TileCopyTla<ArchTag, TensorL1B, TensorL0B>;
+    using CopyL1ToBT = std::conditional_t<
+        HAS_BIAS,
+        Gemm::Tile::TileCopyTla<ArchTag, TensorL1Bias, TensorL0Bias>,
+        EmptyClass>;
 
     template <class TensorC>
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
