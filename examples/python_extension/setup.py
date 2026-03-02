@@ -27,10 +27,12 @@ cmake_extra_args = [
     arg.strip() for arg in os.environ.get("CATLASS_CMAKE_OPTIONS", "").split(" ") if arg
 ]
 
+
 class CMakeExtension(Extension):
     def __init__(self, name, sourcedir=""):
         super().__init__(name, sources=[])
         self.sourcedir = os.path.abspath(sourcedir)
+
 
 class CMakeBuild(build_ext):
     def run(self):
