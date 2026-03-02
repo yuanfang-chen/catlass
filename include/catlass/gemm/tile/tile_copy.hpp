@@ -201,6 +201,11 @@ struct PackedTileCopyTla {
         tla::Tensor<AscendC::LocalTensor<ElementBias>, detail::TagToLayout_t<ElementBias, layout::VectorLayout>,
                     tla::Coord<tla::_0>, AscendC::TPosition::A1>,
         EmptyClass>;
+    using TensorL0Bias = tla::Tensor<
+        AscendC::LocalTensor<ElementAccumulator>,
+        detail::TagToLayout_t<ElementAccumulator, layout::VectorLayout>,
+        tla::Coord<tla::_0>,
+        AscendC::TPosition::C2>;
 
     using L1AAlignHelper = Gemm::helper::L1AlignHelper<ElementA, LayoutTagA>;
     using L1BAlignHelper = Gemm::helper::L1AlignHelper<ElementB, LayoutTagB>;
@@ -220,6 +225,8 @@ struct PackedTileCopyTla {
 
     template <class TensorC>
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
+
+    template <class TensorC>
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
 };
 
