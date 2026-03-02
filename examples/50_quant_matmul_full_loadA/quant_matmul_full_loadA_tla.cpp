@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -27,6 +27,8 @@
 #include "catlass/gemm/dispatch_policy.hpp"
 #include "catlass/gemm/gemm_type.hpp"
 #include "catlass/gemm/kernel/quant_matmul_multistage_workspace.hpp"
+#include "catlass/gemm/kernel/matmul_full_loadA_tla.hpp"
+#include "tla/layout.hpp"
 #include "catlass/layout/layout.hpp"
 #include "catlass/status.hpp"
 
@@ -34,6 +36,7 @@
 #include "helper.hpp"
 
 using namespace Catlass;
+using namespace tla;
 
 using L1TileShape = GemmShape<128, 256, 512>;
 constexpr uint32_t workspaceStages = 2;
@@ -119,21 +122,34 @@ static void Run(const Options &options) {
     constexpr uint32_t l0CStages = 1;
     constexpr bool enableUnitFlag = false;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
-        preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
+
+    using ElementA = int8_t;
+    using ElementB = int8_t;
+    using ElementC = int32_t;
+    using ElementBias = void;
+    using ElementD = bfloat16;
+
+    // using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
+    //     preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
+    using DispatchPolicy = Gemm::MmadAtlasA2FullLoadA<
+        ArchTag, preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
+    using TileCopy = Gemm::Tile::PackedTileCopyTla<
+        ArchTag, ElementA, LayoutTagA, ElementB, LayoutTagB, ElementC, LayoutTagC, ElementBias>;
+
     using L0TileShape = GemmShape<128, 256, 128>;
 
-    using AType = Gemm::GemmType<int8_t, LayoutA>;
-    using BType = Gemm::GemmType<int8_t, LayoutB>;
-    using CType = Gemm::GemmType<int32_t, layout::RowMajor>;
+    using AType = Gemm::GemmType<ElementA, LayoutA>;
+    using BType = Gemm::GemmType<ElementB, LayoutB>;
+    using CType = Gemm::GemmType<ElementC, layout::RowMajor>;
 
-    using BlockMmad = Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType>;
+    // using BlockMmad = Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType>;
+    using BlockMmad = Gemm::Block::BlockMmadTla<DispatchPolicy, L1TileShape, L0TileShape, ElementA, ElementB, ElementC, ElementBias, TileCopy>;
 
     constexpr uint32_t ubStages = 2;
     using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
     using ScaleType = Gemm::GemmType<half, layout::VectorLayout>;
     using PerTokenScaleType = Gemm::GemmType<half, layout::VectorLayout>;
-    using DType = Gemm::GemmType<half, layout::RowMajor>;
+    using DType = Gemm::GemmType<ElementD, layout::RowMajor>;
 
     using RowBroadcastMulType = Gemm::GemmType<float, layout::RowMajor>;
     using BroadcastOneBlkType = Gemm::GemmType<float, layout::RowMajor>;
@@ -156,8 +172,10 @@ static void Run(const Options &options) {
         using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
 
         // kernel level
+        // using MatmulKernel =
+        //     Gemm::Kernel::QuantMatmulMultiStageWorkspace<BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages>;
         using MatmulKernel =
-            Gemm::Kernel::QuantMatmulMultiStageWorkspace<BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages>;
+            Gemm::Kernel::QuantMatmulFullLoadAMultiStageWorkspaceTla<BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
