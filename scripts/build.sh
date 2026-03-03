@@ -185,7 +185,7 @@ case "$TARGET" in
                     -DCMAKE_INSTALL_PREFIX="$OUTPUT_DIR" \
                     -DCOMPILE_DYNAMIC_OPTIMIZED_MATMUL=ON \
                     "${CMAKE_OPTIONS[@]}"
-            elif [[ "$TARGET" == "103_dynamic_optimized_qbmm_per_token_basic" ]] || [[ "$TARGET" == "catlass_examples" ]]; then
+            elif [[ "$TARGET" == "103_dynamic_optimized_quant_matmul_per_token_basic" ]] || [[ "$TARGET" == "catlass_examples" ]]; then
                 cmake -S "$CMAKE_SOURCE_DIR" -B "$BUILD_DIR" \
                     -DCMAKE_BUILD_TYPE="$CMAKE_BUILD_TYPE" \
                     -DCMAKE_INSTALL_PREFIX="$OUTPUT_DIR" \
