@@ -172,7 +172,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using DispatchPolicy = Catlass::Gemm::MmadAtlasA2PreloadAsyncWithCallback<
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
     
-    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, AType, BType, MatMulType>;
+    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, void, void, AType, BType, MatMulType>;
     // --------- BlockMmad
 
     // --------- Kernel

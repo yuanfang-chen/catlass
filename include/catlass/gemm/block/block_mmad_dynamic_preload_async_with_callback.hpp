@@ -143,6 +143,10 @@ public:
         uint32_t l1ASize = l1TileShape.m() * l1TileShape.k() * sizeof(ElementA);
         uint32_t l1BSize = l1TileShape.k() * l1TileShape.n() * sizeof(ElementB);
 
+        uint32_t l0ASize = l0TileShape.m() * l0TileShape.k() * sizeof(ElementA);
+        uint32_t l0BSize = l0TileShape.k() * l0TileShape.n() * sizeof(ElementB);
+        uint32_t l0CSize = l0TileShape.m() * l0TileShape.n() * sizeof(ElementAccumulator);
+
         // InitL1(resource, l1BufAddrStart);
         uint32_t l1AOffset = l1BufAddrStart;
         uint32_t l1BOffset = l1BufAddrStart + l1ASize * L1_STAGES;
@@ -157,21 +161,21 @@ public:
 
         // InitL0A(resource);
         for (uint32_t i = 0; i < L0A_STAGES; ++i) {
-            l0ATensorList[i] = resource.l0ABuf.template GetBufferByByte<ElementA>(L0A_TILE_SIZE * i);
+            l0ATensorList[i] = resource.l0ABuf.template GetBufferByByte<ElementA>(l0ASize * i);
             l0AEventList[i] = i;
             AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[i]);
         }
 
         // InitL0B(resource);
         for (uint32_t i = 0; i < L0B_STAGES; ++i) {
-            l0BTensorList[i] = resource.l0BBuf.template GetBufferByByte<ElementB>(L0B_TILE_SIZE * i);
+            l0BTensorList[i] = resource.l0BBuf.template GetBufferByByte<ElementB>(l0BSize * i);
             l0BEventList[i] = i + L0A_STAGES;
             AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[i]);
         }
 
         // InitL0C(resource);
         for (uint32_t i = 0; i < L0C_STAGES; ++i) {
-            l0CTensorList[i] = resource.l0CBuf.template GetBufferByByte<ElementAccumulator>(L0C_TILE_SIZE * i);
+            l0CTensorList[i] = resource.l0CBuf.template GetBufferByByte<ElementAccumulator>(l0CSize * i);
             l0CEventList[i] = i;
             AscendC::SetFlag<AscendC::HardEvent::FIX_M>(l0CEventList[i]);
         }
@@ -301,11 +305,13 @@ private:
     CATLASS_DEVICE
     void InitL1(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart)
     {
+        uint32_t l1ASize = l1TileShape.m() * l1TileShape.k() * sizeof(ElementA);
+        uint32_t l1BSize = l1TileShape.k() * l1TileShape.n() * sizeof(ElementB);
         uint32_t l1AOffset = l1BufAddrStart;
-        uint32_t l1BOffset = l1BufAddrStart + L1A_TILE_SIZE * L1_STAGES;
+        uint32_t l1BOffset = l1BufAddrStart + l1ASize * L1_STAGES;
         for (uint32_t i = 0; i < L1_STAGES; ++i) {
-            l1ATensorList[i] = resource.l1Buf.template GetBufferByByte<ElementA>(l1AOffset + L1A_TILE_SIZE * i);
-            l1BTensorList[i] = resource.l1Buf.template GetBufferByByte<ElementB>(l1BOffset + L1B_TILE_SIZE * i);
+            l1ATensorList[i] = resource.l1Buf.template GetBufferByByte<ElementA>(l1AOffset + l1ASize * i);
+            l1BTensorList[i] = resource.l1Buf.template GetBufferByByte<ElementB>(l1BOffset + l1BSize * i);
             l1AEventList[i] = i;
             l1BEventList[i] = i + L1_STAGES;
             AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[i]);
@@ -313,35 +319,35 @@ private:
         }
     }
 
-    CATLASS_DEVICE
-    void InitL0A(Arch::Resource<ArchTag> &resource)
-    {
-        for (uint32_t i = 0; i < L0A_STAGES; ++i) {
-            l0ATensorList[i] = resource.l0ABuf.template GetBufferByByte<ElementA>(L0A_TILE_SIZE * i);
-            l0AEventList[i] = i;
-            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[i]);
-        }
-    }
+    // CATLASS_DEVICE
+    // void InitL0A(Arch::Resource<ArchTag> &resource)
+    // {
+    //     for (uint32_t i = 0; i < L0A_STAGES; ++i) {
+    //         l0ATensorList[i] = resource.l0ABuf.template GetBufferByByte<ElementA>(L0A_TILE_SIZE * i);
+    //         l0AEventList[i] = i;
+    //         AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[i]);
+    //     }
+    // }
 
-    CATLASS_DEVICE
-    void InitL0B(Arch::Resource<ArchTag> &resource)
-    {
-        for (uint32_t i = 0; i < L0B_STAGES; ++i) {
-            l0BTensorList[i] = resource.l0BBuf.template GetBufferByByte<ElementB>(L0B_TILE_SIZE * i);
-            l0BEventList[i] = i + L0A_STAGES;
-            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[i]);
-        }
-    }
+    // CATLASS_DEVICE
+    // void InitL0B(Arch::Resource<ArchTag> &resource)
+    // {
+    //     for (uint32_t i = 0; i < L0B_STAGES; ++i) {
+    //         l0BTensorList[i] = resource.l0BBuf.template GetBufferByByte<ElementB>(L0B_TILE_SIZE * i);
+    //         l0BEventList[i] = i + L0A_STAGES;
+    //         AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[i]);
+    //     }
+    // }
 
-    CATLASS_DEVICE
-    void InitL0C(Arch::Resource<ArchTag> &resource)
-    {
-        for (uint32_t i = 0; i < L0C_STAGES; ++i) {
-            l0CTensorList[i] = resource.l0CBuf.template GetBufferByByte<ElementAccumulator>(L0C_TILE_SIZE * i);
-            l0CEventList[i] = i;
-            AscendC::SetFlag<AscendC::HardEvent::FIX_M>(l0CEventList[i]);
-        }
-    }
+    // CATLASS_DEVICE
+    // void InitL0C(Arch::Resource<ArchTag> &resource)
+    // {
+    //     for (uint32_t i = 0; i < L0C_STAGES; ++i) {
+    //         l0CTensorList[i] = resource.l0CBuf.template GetBufferByByte<ElementAccumulator>(L0C_TILE_SIZE * i);
+    //         l0CEventList[i] = i;
+    //         AscendC::SetFlag<AscendC::HardEvent::FIX_M>(l0CEventList[i]);
+    //     }
+    // }
 
     CATLASS_DEVICE
     void L1TileMmad(L1TileMmadParams const &params)
@@ -447,6 +453,8 @@ private:
             params.callbackAfterFixpipe();
         }
     }
+
+protected:
 
     AscendC::LocalTensor<ElementA> l1ATensorList[L1_STAGES];
     AscendC::LocalTensor<ElementB> l1BTensorList[L1_STAGES];
