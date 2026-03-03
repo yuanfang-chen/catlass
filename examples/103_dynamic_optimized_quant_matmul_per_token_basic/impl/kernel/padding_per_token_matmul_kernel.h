@@ -106,6 +106,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     uint32_t swizzleDirection = static_cast<uint32_t>(tiling->swizzleDirection);
 
     Catlass::GemmCoord problemShape(m, n, k);
+    Catlass::GemmCoord l1TileShape(m1, n1, k1);
     LayoutA layoutA{m, k, strideA};
     LayoutB layoutB{k, n, strideB};
     LayoutC layoutC{m, n, strideC};
@@ -153,7 +154,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- BlockScheduler
     
     // --------- BlockMmad
-    using L1TileShape = Catlass::GemmShape<128, 256, 256>;
+    // using L1TileShape = Catlass::GemmShape<128, 256, 256>;
     using L0TileShape = Catlass::GemmShape<128, 256, 64>;
     constexpr uint32_t workspaceStages = 2;
     constexpr uint32_t preloadStages = 1;
@@ -166,7 +167,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     using DispatchPolicy = Catlass::Gemm::MmadAtlasA2PreloadAsyncWithCallback<
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
     
-    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, MatMulType>;
+    using BlockMmad = Catlass::Gemm::Block::BlockMmad<DispatchPolicy, void, L0TileShape, AType, BType, MatMulType>;
     // --------- BlockMmad
 
     // --------- Kernel
@@ -180,6 +181,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
         BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementScale, LayoutScale>;
     typename MatmulKernel::Params params{
         problemShape, 
+        l1TileShape,
         gmA, layoutA, 
         gmB, layoutB,  
         gmScale, layoutScale, 
