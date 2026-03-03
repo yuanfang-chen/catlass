@@ -1,10 +1,10 @@
-# DynamicOptimizedQuantMatmulPerToken Example Readme
+# DynamicOptimizedQuantMatmulPerTokenBasic Example Readme
 ## 代码组织
 
 ```shell
 ├── CMakeLists.txt
 ├── README.md
-├── dynamic_optimized_qbmm_per_token_basic.cpp
+├── dynamic_optimized_quant_matmul_per_token_basic.cpp
 ├── impl
 │   ├── kernel
 │   │   ├── padding_per_token_matmul_kernel.h
@@ -34,11 +34,11 @@
 - 执行算子
 ```
 # 编译指定用例
-bash scripts/build.sh 103_dynamic_optimized_qbmm_per_token_basic
+bash scripts/build.sh 103_dynamic_optimized_quant_matmul_per_token_basic
 cd output/bin
 # 可执行文件名 |矩阵m轴|n轴|k轴|LayoutA|LayoutB|Device ID
 # 0 is RowMajor, 1 is ColumnMajor
-./103_dynamic_optimized_qbmm_per_token_basic 256 512 1024 0 1 0
+./103_dynamic_optimized_quant_matmul_per_token_basic 256 512 1024 0 1 0
 ```
 执行结果如下，说明精度比对成功。
 ```

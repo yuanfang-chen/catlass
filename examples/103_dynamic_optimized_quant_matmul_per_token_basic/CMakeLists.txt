@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -42,8 +42,8 @@ if(COMPILE_DYNAMIC_QBMM_OPTIMIZED_MATMUL)
     file(GLOB CATLASS_SHARED_LIB_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/impl/wrapper/*.cpp)
     set_source_files_properties(${CATLASS_SHARED_LIB_SRC} PROPERTIES LANGUAGE ASCEND)
 
-    add_library(dynamic_optimized_qbmm_per_token_basic SHARED ${CATLASS_SHARED_LIB_SRC})
-    set_target_properties(dynamic_optimized_qbmm_per_token_basic PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    add_library(dynamic_optimized_quant_matmul_per_token_basic SHARED ${CATLASS_SHARED_LIB_SRC})
+    set_target_properties(dynamic_optimized_quant_matmul_per_token_basic PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
     include_directories(
         ${ASCEND_HOME_PATH}/include
@@ -53,17 +53,17 @@ if(COMPILE_DYNAMIC_QBMM_OPTIMIZED_MATMUL)
         ${CMAKE_CURRENT_SOURCE_DIR}/impl
         ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-    link_libraries(dynamic_optimized_qbmm_per_token_basic runtime)
+    link_libraries(dynamic_optimized_quant_matmul_per_token_basic runtime)
     add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-O3>)
 
-    add_executable(103_dynamic_optimized_qbmm_per_token_basic dynamic_optimized_qbmm_per_token_basic.cpp)
-    add_dependencies(catlass_examples 103_dynamic_optimized_qbmm_per_token_basic)
-    add_dependencies(103_dynamic_optimized_qbmm_per_token_basic dynamic_optimized_qbmm_per_token_basic)
-    add_dependencies(dynamic_optimized_qbmm_per_token_basic auto_gen_code_103)
+    add_executable(103_dynamic_optimized_quant_matmul_per_token_basic dynamic_optimized_quant_matmul_per_token_basic.cpp)
+    add_dependencies(catlass_examples 103_dynamic_optimized_quant_matmul_per_token_basic)
+    add_dependencies(103_dynamic_optimized_quant_matmul_per_token_basic dynamic_optimized_quant_matmul_per_token_basic)
+    add_dependencies(dynamic_optimized_quant_matmul_per_token_basic auto_gen_code_103)
 
-    install(TARGETS dynamic_optimized_qbmm_per_token_basic DESTINATION shared_lib/lib COMPONENT 103_dynamic_optimized_qbmm_per_token_basic)
-    install(TARGETS dynamic_optimized_qbmm_per_token_basic DESTINATION shared_lib/lib COMPONENT catlass_examples)
-    install(TARGETS 103_dynamic_optimized_qbmm_per_token_basic DESTINATION bin COMPONENT 103_dynamic_optimized_qbmm_per_token_basic)
-    install(TARGETS 103_dynamic_optimized_qbmm_per_token_basic DESTINATION bin COMPONENT catlass_examples)
+    install(TARGETS dynamic_optimized_quant_matmul_per_token_basic DESTINATION shared_lib/lib COMPONENT 103_dynamic_optimized_quant_matmul_per_token_basic)
+    install(TARGETS dynamic_optimized_quant_matmul_per_token_basic DESTINATION shared_lib/lib COMPONENT catlass_examples)
+    install(TARGETS 103_dynamic_optimized_quant_matmul_per_token_basic DESTINATION bin COMPONENT 103_dynamic_optimized_quant_matmul_per_token_basic)
+    install(TARGETS 103_dynamic_optimized_quant_matmul_per_token_basic DESTINATION bin COMPONENT catlass_examples)
 
 endif()
