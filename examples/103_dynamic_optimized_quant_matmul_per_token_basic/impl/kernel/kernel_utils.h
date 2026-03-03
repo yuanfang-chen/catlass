@@ -42,4 +42,4 @@ void ReadTilingParams(uint8_t* dst, __gm__ uint8_t * src, uint32_t bytesNum)
     }
 }
 
-# endif // KERNEL_UTILS_H
+#endif // KERNEL_UTILS_H

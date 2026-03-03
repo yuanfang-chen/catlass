@@ -292,7 +292,7 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
     // Temporarily store the original layoutTagA and layoutTagB
     uint8_t layoutTagATmp = tilingParams.layoutTagA;
     uint8_t layoutTagBTmp = tilingParams.layoutTagB;
-    // When m=1 or n=1, the row-major and column-major matrix layouts are indentical, the matrix can be stored
+    // When m=1 or n=1, the row-major and column-major matrix layouts are identical, the matrix can be stored
     // in either format. In such cases, the layout with higher memory transfer bandwidth should be selected.
     if (static_cast<LayoutTag>(tilingParams.layoutTagA) == LayoutTag::TagColumnMajor &&
         tilingParams.m == 1 && tilingParams.strideA == 1) {
