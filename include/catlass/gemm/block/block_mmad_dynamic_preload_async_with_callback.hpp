@@ -211,7 +211,8 @@ public:
         Callback const &callbackBeforeFixpipe, Callback const &callbackAfterFixpipe
     )
     {
-        uint32_t kTileCount = CeilDiv<l1TileShape.k()>(actualShape.k());
+        // uint32_t kTileCount = CeilDiv<l1TileShape.k()>(actualShape.k());
+        uint32_t kTileCount = CeilDiv(actualShape.k(), l1TileShape.k());
 
         uint32_t mRound = RoundUp<L1AAlignHelper::M_ALIGNED>(actualShape.m());
         uint32_t nRound = RoundUp<L1BAlignHelper::N_ALIGNED>(actualShape.n());
@@ -354,9 +355,13 @@ private:
     CATLASS_DEVICE
     void L1TileMmad(L1TileMmadParams const &params)
     {
-        uint32_t mPartLoop = CeilDiv<l0TileShape.m()>(params.mRound);
-        uint32_t nPartLoop = CeilDiv<l0TileShape.n()>(params.nRound);
-        uint32_t kPartLoop = CeilDiv<l0TileShape.k()>(params.kActual);
+        // uint32_t mPartLoop = CeilDiv<l0TileShape.m()>(params.mRound);
+        uint32_t mPartLoop = CeilDiv(params.mRound, l0TileShape.m());
+        // uint32_t nPartLoop = CeilDiv<l0TileShape.n()>(params.nRound);
+        uint32_t nPartLoop = CeilDiv(params.nRound, l0TileShape.n());
+        // uint32_t kPartLoop = CeilDiv<l0TileShape.k()>(params.kActual);
+        uint32_t kPartLoop = CeilDiv(params.kActual, l0TileShape.k());
+
         auto &l1ATensor = l1ATensorList[params.l1ListId];
         auto &l1BTensor = l1BTensorList[params.l1ListId];
 

@@ -151,13 +151,13 @@ public:
         return isValid;
     }
 
-    static size_t GetWorkspaceSize(const Arguments &args)
-    {
-        size_t lenWorkspace = static_cast<size_t>(params.l1TileShape.m()) * params.l1TileShape.n() *
-            args.aicCoreNum * WORKSPACE_STAGES;
-        size_t sizeWorkspace = lenWorkspace * sizeof(ElementC);
-        return sizeWorkspace;
-    }
+    // static size_t GetWorkspaceSize(const Arguments &args)
+    // {
+    //     size_t lenWorkspace = static_cast<size_t>(params.l1TileShape.m()) * params.l1TileShape.n() *
+    //         args.aicCoreNum * WORKSPACE_STAGES;
+    //     size_t sizeWorkspace = lenWorkspace * sizeof(ElementC);
+    //     return sizeWorkspace;
+    // }
 
     static Params ToUnderlyingArguments(const Arguments &args, uint8_t *workspace)
     {
