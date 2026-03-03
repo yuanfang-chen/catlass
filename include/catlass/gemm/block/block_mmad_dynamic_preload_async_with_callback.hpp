@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
  
-#ifndef CATLASS_GEMM_BLOCK_BLOCK_MMAD_PRELOAD_ASYNC_WITH_CALLBACK_HPP
-#define CATLASS_GEMM_BLOCK_BLOCK_MMAD_PRELOAD_ASYNC_WITH_CALLBACK_HPP
+#ifndef CATLASS_GEMM_BLOCK_BLOCK_MMAD_DYNAMIC_PRELOAD_ASYNC_WITH_CALLBACK_HPP
+#define CATLASS_GEMM_BLOCK_BLOCK_MMAD_DYNAMIC_PRELOAD_ASYNC_WITH_CALLBACK_HPP
 
 #include "catlass/catlass.hpp"
 #include "catlass/arch/resource.hpp"
@@ -71,8 +71,6 @@ public:
         ENABLE_SHUFFLE_K_
     >;
     using ArchTag = typename DispatchPolicy::ArchTag;
-    using L1TileShape = L1TileShape_;
-    using L0TileShape = L0TileShape_;
     using ElementA = typename AType_::Element;
     using LayoutA = typename AType_::Layout;
     using ElementB = typename BType_::Element;
@@ -105,48 +103,85 @@ public:
     static constexpr bool ENABLE_UNIT_FLAG = DispatchPolicy::ENABLE_UNIT_FLAG;
     static constexpr bool ENABLE_SHUFFLE_K = DispatchPolicy::ENABLE_SHUFFLE_K;
 
-    // L1 tile size
-    static constexpr uint32_t L1A_TILE_SIZE = L1TileShape::M * L1TileShape::K * sizeof(ElementA);
-    static constexpr uint32_t L1B_TILE_SIZE = L1TileShape::N * L1TileShape::K * sizeof(ElementB);
-    // L0 tile size
-    static constexpr uint32_t L0A_TILE_SIZE = L0TileShape::M * L0TileShape::K * sizeof(ElementA);
-    static constexpr uint32_t L0B_TILE_SIZE = L0TileShape::K * L0TileShape::N * sizeof(ElementB);
-    static constexpr uint32_t L0C_TILE_SIZE = L1TileShape::M * L1TileShape::N * sizeof(ElementAccumulator);
+    // // L1 tile size
+    // static constexpr uint32_t L1A_TILE_SIZE = L1TileShape::M * L1TileShape::K * sizeof(ElementA);
+    // static constexpr uint32_t L1B_TILE_SIZE = L1TileShape::N * L1TileShape::K * sizeof(ElementB);
+    // // L0 tile size
+    // static constexpr uint32_t L0A_TILE_SIZE = L0TileShape::M * L0TileShape::K * sizeof(ElementA);
+    // static constexpr uint32_t L0B_TILE_SIZE = L0TileShape::K * L0TileShape::N * sizeof(ElementB);
+    // static constexpr uint32_t L0C_TILE_SIZE = L1TileShape::M * L1TileShape::N * sizeof(ElementAccumulator);
 
     // Check LayoutC
     static_assert(std::is_same_v<LayoutC, layout::RowMajor>, "LayoutC only support RowMajor yet!");
 
-    // Check L1TileShape
-    static_assert((L1A_TILE_SIZE + L1B_TILE_SIZE) * L1_STAGES <= ArchTag::L1_SIZE,
-        "L1TileShape exceeding the L1 space!");
+    // // Check L1TileShape
+    // static_assert((L1A_TILE_SIZE + L1B_TILE_SIZE) * L1_STAGES <= ArchTag::L1_SIZE,
+    //     "L1TileShape exceeding the L1 space!");
 
-    // Check L0TileShape
-    static_assert(L0A_TILE_SIZE * L0A_STAGES <= ArchTag::L0A_SIZE, "L0TileShape exceeding the L0A space!");
-    static_assert(L0B_TILE_SIZE * L0B_STAGES <= ArchTag::L0B_SIZE, "L0TileShape exceeding the L0B space!");
-    static_assert(L0C_TILE_SIZE * L0C_STAGES <= ArchTag::L0C_SIZE, "L0TileShape exceeding the L0C space!");
+    // // Check L0TileShape
+    // static_assert(L0A_TILE_SIZE * L0A_STAGES <= ArchTag::L0A_SIZE, "L0TileShape exceeding the L0A space!");
+    // static_assert(L0B_TILE_SIZE * L0B_STAGES <= ArchTag::L0B_SIZE, "L0TileShape exceeding the L0B space!");
+    // static_assert(L0C_TILE_SIZE * L0C_STAGES <= ArchTag::L0C_SIZE, "L0TileShape exceeding the L0C space!");
 
-    static_assert(L1TileShape::M == L0TileShape::M && L1TileShape::N == L0TileShape::N,
-        "The situation where the basic blocks of L1 and L0 differ on the m and n axes is not supported yet");
-    static_assert(L0TileShape::K <= L1TileShape::K, "L0TileShape::K cannot exceed L1TileShape::K");
-    // 32B (256b) aligned
-    static_assert(Gemm::helper::TileShapeAlignChecker<L1TileShape, L0TileShape, ElementA, ElementB>::_ALIGN == 256, 
-        "Tile shape must be 32B aligned.");
+    // static_assert(L1TileShape::M == L0TileShape::M && L1TileShape::N == L0TileShape::N,
+    //     "The situation where the basic blocks of L1 and L0 differ on the m and n axes is not supported yet");
+    // static_assert(L0TileShape::K <= L1TileShape::K, "L0TileShape::K cannot exceed L1TileShape::K");
+    // // 32B (256b) aligned
+    // static_assert(Gemm::helper::TileShapeAlignChecker<L1TileShape, L0TileShape, ElementA, ElementB>::_ALIGN == 256, 
+    //     "Tile shape must be 32B aligned.");
     
-    static constexpr auto L1A_LAYOUT = LayoutAInL1::template MakeLayout<ElementA>(L1TileShape::M, L1TileShape::K);
-    static constexpr auto L1B_LAYOUT = LayoutBInL1::template MakeLayout<ElementB>(L1TileShape::K, L1TileShape::N);
+    static constexpr auto L1A_LAYOUT = LayoutAInL1::template MakeLayout<ElementA>(l1TileShape.m(), l1TileShape.k());
+    static constexpr auto L1B_LAYOUT = LayoutBInL1::template MakeLayout<ElementB>(l1TileShape.k(), l1TileShape.n());
 
     CATLASS_DEVICE
-    BlockMmad(Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
+    BlockMmad(GemmCoord const &l1TileShape_, GemmCoord const &l0TileShape_, Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
+        : l1TileShape(l1TileShape_)
+        , l0TileShape(l0TileShape_)
     {
-        InitL1(resource, l1BufAddrStart);
-        InitL0A(resource);
-        InitL0B(resource);
-        InitL0C(resource);
+        if ASCEND_IS_AIV { return; }
+
+        uint32_t l1ASize = l1TileShape.m() * l1TileShape.k() * sizeof(ElementA);
+        uint32_t l1BSize = l1TileShape.k() * l1TileShape.n() * sizeof(ElementB);
+
+        // InitL1(resource, l1BufAddrStart);
+        uint32_t l1AOffset = l1BufAddrStart;
+        uint32_t l1BOffset = l1BufAddrStart + l1ASize * L1_STAGES;
+        for (uint32_t i = 0; i < L1_STAGES; ++i) {
+            l1ATensorList[i] = resource.l1Buf.template GetBufferByByte<ElementA>(l1AOffset + l1ASize * i);
+            l1BTensorList[i] = resource.l1Buf.template GetBufferByByte<ElementB>(l1BOffset + l1BSize * i);
+            l1AEventList[i] = i;
+            l1BEventList[i] = i + L1_STAGES;
+            AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[i]);
+            AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[i]);
+        }
+
+        // InitL0A(resource);
+        for (uint32_t i = 0; i < L0A_STAGES; ++i) {
+            l0ATensorList[i] = resource.l0ABuf.template GetBufferByByte<ElementA>(L0A_TILE_SIZE * i);
+            l0AEventList[i] = i;
+            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[i]);
+        }
+
+        // InitL0B(resource);
+        for (uint32_t i = 0; i < L0B_STAGES; ++i) {
+            l0BTensorList[i] = resource.l0BBuf.template GetBufferByByte<ElementB>(L0B_TILE_SIZE * i);
+            l0BEventList[i] = i + L0A_STAGES;
+            AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[i]);
+        }
+
+        // InitL0C(resource);
+        for (uint32_t i = 0; i < L0C_STAGES; ++i) {
+            l0CTensorList[i] = resource.l0CBuf.template GetBufferByByte<ElementAccumulator>(L0C_TILE_SIZE * i);
+            l0CEventList[i] = i;
+            AscendC::SetFlag<AscendC::HardEvent::FIX_M>(l0CEventList[i]);
+        }
     }
 
     CATLASS_DEVICE
     ~BlockMmad()
     {
+        if ASCEND_IS_AIV { return; }
+
         SynchronizeBlock();
         for (uint32_t i = 0; i < L1_STAGES; ++i) {
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[i]);
@@ -172,7 +207,7 @@ public:
         Callback const &callbackBeforeFixpipe, Callback const &callbackAfterFixpipe
     )
     {
-        uint32_t kTileCount = CeilDiv<L1TileShape::K>(actualShape.k());
+        uint32_t kTileCount = CeilDiv<l1TileShape.k()>(actualShape.k());
 
         uint32_t mRound = RoundUp<L1AAlignHelper::M_ALIGNED>(actualShape.m());
         uint32_t nRound = RoundUp<L1BAlignHelper::N_ALIGNED>(actualShape.n());
@@ -187,11 +222,11 @@ public:
                 (startTileIdx + kLoopIdx) : (startTileIdx + kLoopIdx - kTileCount);
 
             uint32_t kActual = (kTileIdx < kTileCount - 1) ?
-                L1TileShape::K : (actualShape.k() - kTileIdx * L1TileShape::K);
+                l1TileShape.k() : (actualShape.k() - kTileIdx * l1TileShape.k());
 
             // Emission load instruction from GM to L1
-            MatrixCoord gmTileAOffset{0, kTileIdx * L1TileShape::K};
-            MatrixCoord gmTileBOffset{kTileIdx * L1TileShape::K, 0};
+            MatrixCoord gmTileAOffset{0, kTileIdx * l1TileShape.k()};
+            MatrixCoord gmTileBOffset{kTileIdx * l1TileShape.k(), 0};
             auto gmTileA = gmBlockA[layoutA.GetOffset(gmTileAOffset)];
             auto gmTileB = gmBlockB[layoutB.GetOffset(gmTileBOffset)];
             // Load first matrix A tile from GM to L1
@@ -311,9 +346,9 @@ private:
     CATLASS_DEVICE
     void L1TileMmad(L1TileMmadParams const &params)
     {
-        uint32_t mPartLoop = CeilDiv<L0TileShape::M>(params.mRound);
-        uint32_t nPartLoop = CeilDiv<L0TileShape::N>(params.nRound);
-        uint32_t kPartLoop = CeilDiv<L0TileShape::K>(params.kActual);
+        uint32_t mPartLoop = CeilDiv<l0TileShape.m()>(params.mRound);
+        uint32_t nPartLoop = CeilDiv<l0TileShape.n()>(params.nRound);
+        uint32_t kPartLoop = CeilDiv<l0TileShape.k()>(params.kActual);
         auto &l1ATensor = l1ATensorList[params.l1ListId];
         auto &l1BTensor = l1BTensorList[params.l1ListId];
 
@@ -328,15 +363,15 @@ private:
 
         for (uint32_t mPartIdx = 0; mPartIdx < mPartLoop; ++mPartIdx) {
             uint32_t mPartActual = (mPartIdx < mPartLoop - 1) ?
-                L0TileShape::M : (params.mRound - mPartIdx * L0TileShape::M);
+                l0TileShape.m() : (params.mRound - mPartIdx * l0TileShape.m());
 
             for (uint32_t kPartIdx = 0; kPartIdx < kPartLoop; ++kPartIdx) {
                 uint32_t kPartActual = (kPartIdx < kPartLoop - 1) ?
-                    L0TileShape::K : (params.kActual - kPartIdx * L0TileShape::K);
+                    l0TileShape.k() : (params.kActual - kPartIdx * l0TileShape.k());
 
                 auto &l0ATile = l0ATensorList[l0AListId];
                 auto layoutAInL0 = LayoutAInL0::template MakeLayout<ElementA>(mPartActual, kPartActual);
-                auto l1AOffset = MakeCoord(mPartIdx, kPartIdx) * L0TileShape::ToCoordMK();
+                auto l1AOffset = MakeCoord(mPartIdx, kPartIdx) * MakeCoord(l0TileShape.m(), l0TileShape.k());; 
                 auto l1ATile = l1ATensor[L1A_LAYOUT.GetOffset(l1AOffset)];
 
                 AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[l0AListId]);
@@ -350,11 +385,11 @@ private:
 
                 for (uint32_t nPartIdx = 0; nPartIdx < nPartLoop; ++nPartIdx) {
                     uint32_t nPartActual = (nPartIdx < nPartLoop - 1) ?
-                        L0TileShape::N : (params.nRound - nPartIdx * L0TileShape::N);
+                        l0TileShape.n() : (params.nRound - nPartIdx * l0TileShape.n());
 
                     auto &l0BTile = l0BTensorList[l0BListId];
                     auto layoutBInL0 = LayoutBInL0::template MakeLayout<ElementB>(kPartActual, nPartActual);
-                    auto l1BOffset = MakeCoord(kPartIdx, nPartIdx) * L0TileShape::ToCoordKN();
+                    auto l1BOffset = MakeCoord(kPartIdx, nPartIdx) * MakeCoord(l0TileShape.k(), l0TileShape.n());
                     auto l1BTile = l1BTensor[L1B_LAYOUT.GetOffset(l1BOffset)];
 
                     AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[l0BListId]);
@@ -368,7 +403,7 @@ private:
 
                     AscendC::SetFlag<AscendC::HardEvent::MTE1_M>(EVENT_ID0);
 
-                    auto l0COffset = MakeCoord(mPartIdx, nPartIdx) * L0TileShape::ToCoordMN();
+                    auto l0COffset = MakeCoord(mPartIdx, nPartIdx) * MakeCoord(l0TileShape.m(), l0TileShape.n());
                     auto l0CTile = l0CTensor[layoutCInL0.GetOffset(l0COffset)];
 
                     AscendC::WaitFlag<AscendC::HardEvent::MTE1_M>(EVENT_ID0);
@@ -434,6 +469,8 @@ private:
     L1TileMmadParams l1TileMmadParamsList[PRELOAD_STAGES];
     uint32_t l1TileMmadParamsId{0};
     uint32_t preloadCount{0};
+    GemmCoord l1TileShape;
+    GemmCoord l0TileShape;
 
     TileMmad tileMmad;
     CopyGmToL1A copyGmToL1A;
@@ -445,4 +482,4 @@ private:
 
 }  // namespace Catlass::Gemm::Block
 
-#endif  // CATLASS_GEMM_BLOCK_BLOCK_MMAD_PRELOAD_ASYNC_WITH_CALLBACK_HPP
+#endif  // CATLASS_GEMM_BLOCK_BLOCK_MMAD_DYNAMIC_PRELOAD_ASYNC_WITH_CALLBACK_HPP

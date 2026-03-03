@@ -38,7 +38,7 @@ class W8A8MatmulPerTokenPerChannelDequant {
 public:
     using BlockMmad = BlockMmad_;
     using ArchTag = typename BlockMmad::ArchTag;
-    using L1TileShape = typename BlockMmad::L1TileShape;
+    // using L1TileShape = typename BlockMmad::L1TileShape;
     using ElementScale = ElementScale_;
     using LayoutScale = LayoutScale_;
     using ElementA = typename BlockMmad::ElementA;
@@ -59,10 +59,10 @@ public:
     using BlockScheduler = BlockScheduler_;
 
     using EpilogueTileShape = typename BlockEpilogue::TileShape;
-    static_assert(
-        L1TileShape::N == EpilogueTileShape::COLUMN,
-        "l1TileShape::N must be equal to EpilogueTileShape::COLUMN"
-    );
+    // static_assert(
+    //     L1TileShape::N == EpilogueTileShape::COLUMN,
+    //     "l1TileShape::N must be equal to EpilogueTileShape::COLUMN"
+    // );
     
     static constexpr uint32_t WORKSPACE_STAGES = WORKSPACE_STAGES_;
 
@@ -70,6 +70,8 @@ public:
     struct Params {
         // Data members
         GemmCoord problemShape;
+        GemmCoord l1TileShape;
+        GemmCoord l0TileShape;
         __gm__ ElementA *ptrA;
         LayoutA layoutA;
         __gm__ ElementB *ptrB;
@@ -88,14 +90,14 @@ public:
 
         CATLASS_HOST_DEVICE
         Params(
-            GemmCoord problemShape_,
+            GemmCoord problemShape_, GemmCoord l1TileShape_, GemmCoord l0TileShape_,
             GM_ADDR ptrA_, LayoutA layoutA_,
             GM_ADDR ptrB_, LayoutB layoutB_,
             GM_ADDR ptrScale_, LayoutScale layoutScale_,
             GM_ADDR ptrPerTokenScale_, LayoutPerTokenScale layoutPerTokenScale_,
             GM_ADDR ptrD_, LayoutD layoutD_,
             GM_ADDR ptrWorkspace_
-        ) : problemShape(problemShape_),
+        ) : problemShape(problemShape_), l1TileShape(l1TileShape_), l0TileShape(l0TileShape_),
             ptrA(reinterpret_cast<__gm__ ElementA *>(ptrA_)), layoutA(layoutA_),
             ptrB(reinterpret_cast<__gm__ ElementB *>(ptrB_)), layoutB(layoutB_),
             ptrScale(reinterpret_cast<__gm__ ElementScale *>(ptrScale_)), layoutScale(layoutScale_),
@@ -151,7 +153,7 @@ public:
 
     static size_t GetWorkspaceSize(const Arguments &args)
     {
-        size_t lenWorkspace = static_cast<size_t>(L1TileShape::M) * L1TileShape::N *
+        size_t lenWorkspace = static_cast<size_t>(params.l1TileShape.m()) * params.l1TileShape.n() *
             args.aicCoreNum * WORKSPACE_STAGES;
         size_t sizeWorkspace = lenWorkspace * sizeof(ElementC);
         return sizeWorkspace;
@@ -190,7 +192,7 @@ public:
     void operator()<AscendC::AIC>(Params const &params, Catlass::Arch::Resource<ArchTag> &resource)
     {
         BlockScheduler blockScheduler;
-        BlockMmad blockMmad(resource);
+        BlockMmad blockMmad(params.l1TileShape, params.l0TileShape, resource);
 
         AscendC::GlobalTensor<ElementScale> gmScale;
         gmScale.SetGlobalBuffer(params.ptrScale);
@@ -204,7 +206,7 @@ public:
         uint32_t coreNum = AscendC::GetBlockNum();
 
         gmC.SetGlobalBuffer(reinterpret_cast<__gm__ ElementC *>(params.ptrWorkspace));
-        auto layoutC = layout::RowMajor{L1TileShape::M * coreNum * WORKSPACE_STAGES, L1TileShape::N};
+        auto layoutC = layout::RowMajor{params.l1TileShape.m() * coreNum * WORKSPACE_STAGES, params.l1TileShape.n()};
 
         uint32_t stageId = 0;
         uint32_t stageUsed = 0;
@@ -215,10 +217,10 @@ public:
         LayoutA layoutA = params.layoutA.GetTileLayout(inProblemShape.GetCoordMK());
         LayoutB layoutB = params.layoutB;
 
-        blockScheduler.Update(inProblemShape, MakeCoord(L1TileShape::M, L1TileShape::N));
+        blockScheduler.Update(inProblemShape, MakeCoord(params.l1TileShape.m(), params.l1TileShape.n()));
         uint32_t coreLoops = blockScheduler.GetCoreLoops();
 
-        if (CeilDiv(currentM, L1TileShape::M) == 1) {
+        if (CeilDiv(currentM, params.l1TileShape.m()) == 1) {
             gmB.SetL2CacheHint(AscendC::CacheMode::CACHE_MODE_DISABLE);
         }
         // Loop through the matmul of each groupIdx
@@ -236,10 +238,10 @@ public:
             Callback callbackAfterFixpipe = MakeCallback(&aicSetFuncList[stageId]);
 
             // Compute initial location in logical coordinates
-            MatrixCoord offsetA{blockCoord.m() * L1TileShape::M, blockCoord.k() * L1TileShape::K};
-            MatrixCoord offsetB{blockCoord.k() * L1TileShape::K, blockCoord.n() * L1TileShape::N};
-            MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
-            int64_t gmOffsetScale = static_cast<int64_t>(blockCoord.n() * L1TileShape::N);
+            MatrixCoord offsetA{blockCoord.m() * params.l1TileShape.m(), blockCoord.k() * params.l1TileShape.k()};
+            MatrixCoord offsetB{blockCoord.k() * params.l1TileShape.k(), blockCoord.n() * params.l1TileShape.n()};
+            MatrixCoord offsetC{(stageId * coreNum + coreIdx) * params.l1TileShape.m(), 0};
+            int64_t gmOffsetScale = static_cast<int64_t>(blockCoord.n() * params.l1TileShape.n());
             int64_t gmOffsetA = layoutA.GetOffset(offsetA);
             int64_t gmOffsetB = layoutB.GetOffset(offsetB);
             int64_t gmOffsetC = layoutC.GetOffset(offsetC);
@@ -295,7 +297,7 @@ public:
 
         AscendC::GlobalTensor<ElementC> gmC;
         gmC.SetGlobalBuffer(reinterpret_cast<__gm__ ElementC *>(params.ptrWorkspace));
-        auto layoutC = layout::RowMajor{L1TileShape::M * coreNum * WORKSPACE_STAGES, L1TileShape::N};
+        auto layoutC = layout::RowMajor{params.l1TileShape.m() * coreNum * WORKSPACE_STAGES, params.l1TileShape.n()};
 
         uint32_t stageId = 0;
         uint32_t startCoreIdx = 0;
@@ -314,16 +316,16 @@ public:
             params.ptrD, layoutD
         };
 
-        blockScheduler.Update(problemShape, L1TileShape::ToCoordMN());
+        blockScheduler.Update(problemShape, MakeCoord(params.l1TileShape.m(), params.l1TileShape.n()));
         blockEpilogue.UpdateParams(epilogueParams);
         uint32_t coreLoops = blockScheduler.GetCoreLoops();
 
-        GemmCoord blockShapeMNK = L1TileShape::ToCoord();
+        GemmCoord blockShapeMNK = MakeCoord(params.l1TileShape.m(), params.l1TileShape.n(), params.l1TileShape.k());
         for (uint32_t loopIdx = coreIdx; loopIdx < coreLoops; loopIdx += coreNum) {
             GemmCoord blockCoordMNK = blockScheduler.GetBlockCoord(loopIdx);
             GemmCoord actualBlockShapeMNK = blockScheduler.GetActualBlockShape(blockCoordMNK);
 
-            MatrixCoord offsetC{(stageId * coreNum + coreIdx) * L1TileShape::M, 0};
+            MatrixCoord offsetC{(stageId * coreNum + coreIdx) * params.l1TileShape.m(), 0};
             int64_t gmOffsetC = layoutC.GetOffset(offsetC);
             auto gmBlockC = gmC[gmOffsetC];
             auto layoutBlockC = layoutC.GetTileLayout(actualBlockShapeMNK.GetCoordMN());
