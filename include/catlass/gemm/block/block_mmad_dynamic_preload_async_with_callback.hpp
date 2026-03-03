@@ -130,8 +130,8 @@ public:
     // static_assert(Gemm::helper::TileShapeAlignChecker<L1TileShape, L0TileShape, ElementA, ElementB>::_ALIGN == 256, 
     //     "Tile shape must be 32B aligned.");
     
-    static constexpr auto L1A_LAYOUT = LayoutAInL1::template MakeLayout<ElementA>(l1TileShape.m(), l1TileShape.k());
-    static constexpr auto L1B_LAYOUT = LayoutBInL1::template MakeLayout<ElementB>(l1TileShape.k(), l1TileShape.n());
+    // static constexpr auto L1A_LAYOUT = LayoutAInL1::template MakeLayout<ElementA>(l1TileShape.m(), l1TileShape.k());
+    // static constexpr auto L1B_LAYOUT = LayoutBInL1::template MakeLayout<ElementB>(l1TileShape.k(), l1TileShape.n());
 
     CATLASS_DEVICE
     BlockMmad(GemmCoord const &l1TileShape_, GemmCoord const &l0TileShape_, Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
@@ -236,12 +236,14 @@ public:
             // Load first matrix A tile from GM to L1
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[l1ListId]);
             auto layoutTileA = layoutA.GetTileLayout(MakeCoord(actualShape.m(), kActual));
-            copyGmToL1A(l1ATensorList[l1ListId], gmTileA, L1A_LAYOUT, layoutTileA);
+            auto l1a_layout = LayoutAInL1::template MakeLayout<ElementA>(l1TileShape.m(), l1TileShape.k());
+            copyGmToL1A(l1ATensorList[l1ListId], gmTileA, l1a_layout, layoutTileA);
             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList[l1ListId]);
             // Load first matrix B tile from GM to L1
             AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[l1ListId]);
             auto layoutTileB = layoutB.GetTileLayout(MakeCoord(kActual, actualShape.n()));
-            copyGmToL1B(l1BTensorList[l1ListId], gmTileB, L1B_LAYOUT, layoutTileB);
+            auto l1b_layout = LayoutBInL1::template MakeLayout<ElementB>(l1TileShape.k(), l1TileShape.n());
+            copyGmToL1B(l1BTensorList[l1ListId], gmTileB, l1b_layout, layoutTileB);
             AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1BEventList[l1ListId]);
 
             // If the number of preload instructions reaches the upper limit, perform an mmad calculation on L1 tile
@@ -377,14 +379,15 @@ private:
 
                 auto &l0ATile = l0ATensorList[l0AListId];
                 auto layoutAInL0 = LayoutAInL0::template MakeLayout<ElementA>(mPartActual, kPartActual);
-                auto l1AOffset = MakeCoord(mPartIdx, kPartIdx) * MakeCoord(l0TileShape.m(), l0TileShape.k());; 
-                auto l1ATile = l1ATensor[L1A_LAYOUT.GetOffset(l1AOffset)];
+                auto l1AOffset = MakeCoord(mPartIdx, kPartIdx) * MakeCoord(l0TileShape.m(), l0TileShape.k());
+                auto l1a_layout = LayoutAInL1::template MakeLayout<ElementA>(l1TileShape.m(), l1TileShape.k());
+                auto l1ATile = l1ATensor[l1a_layout.GetOffset(l1AOffset)];
 
                 AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[l0AListId]);
                 if ((mPartIdx == 0) && (kPartIdx == 0)) {
                     AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList[params.l1ListId]);
                 }
-                copyL1ToL0A(l0ATile, l1ATile, layoutAInL0, L1A_LAYOUT);
+                copyL1ToL0A(l0ATile, l1ATile, layoutAInL0, l1a_layout);
                 if ((mPartIdx == mPartLoop - 1) && (kPartIdx == kPartLoop - 1)) {
                     AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[params.l1ListId]);
                 }
@@ -396,13 +399,14 @@ private:
                     auto &l0BTile = l0BTensorList[l0BListId];
                     auto layoutBInL0 = LayoutBInL0::template MakeLayout<ElementB>(kPartActual, nPartActual);
                     auto l1BOffset = MakeCoord(kPartIdx, nPartIdx) * MakeCoord(l0TileShape.k(), l0TileShape.n());
-                    auto l1BTile = l1BTensor[L1B_LAYOUT.GetOffset(l1BOffset)];
+                    auto l1b_layout = LayoutBInL1::template MakeLayout<ElementB>(l1TileShape.k(), l1TileShape.n());
+                    auto l1BTile = l1BTensor[l1b_layout.GetOffset(l1BOffset)];
 
                     AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[l0BListId]);
                     if ((kPartIdx == 0) && (nPartIdx == 0)) {
                         AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(l1BEventList[params.l1ListId]);
                     }
-                    copyL1ToL0B(l0BTile, l1BTile, layoutBInL0, L1B_LAYOUT);
+                    copyL1ToL0B(l0BTile, l1BTile, layoutBInL0, l1b_layout);
                     if ((kPartIdx == kPartLoop - 1) && (nPartIdx == nPartLoop - 1)) {
                         AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[params.l1ListId]);
                     }
