@@ -111,8 +111,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     Catlass::GemmCoord problemShape(m, n, k);
     Catlass::GemmCoord l1TileShape(m1, n1, k1);
-    // Catlass::GemmCoord l0TileShape(m0, n0, k0);
-    Catlass::GemmCoord l0TileShape(64, 64, 256);
+    Catlass::GemmCoord l0TileShape(m0, n0, k0);
+    // Catlass::GemmCoord l0TileShape(64, 64, 256);
     LayoutA layoutA{m, k, strideA};
     LayoutB layoutB{k, n, strideB};
     LayoutC layoutC{m, n, strideC};
