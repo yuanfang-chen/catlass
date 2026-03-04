@@ -11,6 +11,7 @@
 #ifndef CATLASS_GEMM_KERNEL_PADDING_MATMUL_HPP
 #define CATLASS_GEMM_KERNEL_PADDING_MATMUL_HPP
 
+#include <algorithm>
 #include "catlass/catlass.hpp"
 #include "catlass/coord.hpp"
 #include "catlass/gemm_coord.hpp"
