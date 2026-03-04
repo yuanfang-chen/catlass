@@ -30,7 +30,7 @@
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/gemm/block/block_swizzle.hpp"
 #include "catlass/gemm/kernel/padding_matmul.hpp"
-#include "catlass/gemm/kernel/w8a8_matmul_per_token_per_channel_dequant.hpp"
+#include "catlass/gemm/kernel/dynamic_w8a8_matmul_per_token_per_channel_dequant.hpp"
 #include "catlass/gemm/gemm_type.hpp"
 
 
@@ -182,7 +182,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     LayoutScale layoutScale{n};
     LayoutPerTokenScale layoutPerTokenScale{m};
     
-    using MatmulKernel = Catlass::Gemm::Kernel::W8A8MatmulPerTokenPerChannelDequant<
+    using MatmulKernel = Catlass::Gemm::Kernel::DynamicW8A8MatmulPerTokenPerChannelDequant<
         BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages, ElementScale, LayoutScale>;
     typename MatmulKernel::Params params{
         problemShape, 
