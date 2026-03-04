@@ -15,7 +15,14 @@
 
 namespace Catlass {
 
+#if defined(__CCE__)
 using AscendC::SizeOfBits;
+#else
+template <typename T>
+struct SizeOfBits {
+    static constexpr size_t value = sizeof(T) * 8;
+};
+#endif
 
 /// Returns the number of bytes required to hold a specified number of bits
 template <typename ReturnType = size_t, typename T>
