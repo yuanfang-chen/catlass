@@ -245,28 +245,30 @@ public:
             int64_t gmOffsetA = layoutA.GetOffset(offsetA);
             int64_t gmOffsetB = layoutB.GetOffset(offsetB);
             int64_t gmOffsetC = layoutC.GetOffset(offsetC);
-
+            
+            /* HERE ! AIC */
             // Compute block-scoped matrix multiply-add
-            if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
-                blockMmad(
-                    // gmScale[gmOffsetScale], layoutScale,
-                    gmA[gmOffsetA], layoutA,
-                    gmB[gmOffsetB], layoutB,
-                    gmC[gmOffsetC], layoutC,
-                    actualBlockShape,
-                    callbackBeforeFixpipe, callbackAfterFixpipe
-                );
-            } else {
-                callbackBeforeFixpipe();
-                blockMmad(
-                    // gmScale[gmOffsetScale], layoutScale,
-                    gmA[gmOffsetA], layoutA,
-                    gmB[gmOffsetB], layoutB,
-                    gmC[gmOffsetC], layoutC,
-                    actualBlockShape
-                );
-                callbackAfterFixpipe();
-            }
+            // if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
+            //     blockMmad(
+            //         // gmScale[gmOffsetScale], layoutScale,
+            //         gmA[gmOffsetA], layoutA,
+            //         gmB[gmOffsetB], layoutB,
+            //         gmC[gmOffsetC], layoutC,
+            //         actualBlockShape,
+            //         callbackBeforeFixpipe, callbackAfterFixpipe
+            //     );
+            // } else {
+            //     callbackBeforeFixpipe();
+            //     blockMmad(
+            //         // gmScale[gmOffsetScale], layoutScale,
+            //         gmA[gmOffsetA], layoutA,
+            //         gmB[gmOffsetB], layoutB,
+            //         gmC[gmOffsetC], layoutC,
+            //         actualBlockShape
+            //     );
+            //     callbackAfterFixpipe();
+            // }
+            /* HERE ! AIC */
 
             stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
         }
@@ -278,7 +280,9 @@ public:
         while (stageUsed > 0) {
             uint32_t aivComputeStageId = (stageId >= stageUsed) ?
                 (stageId - stageUsed) : (stageId + WORKSPACE_STAGES - stageUsed);
-            Arch::CrossCoreWaitFlag(flagAivFinishComputeList[aivComputeStageId]);
+            /* HERE ! AIC */
+            // Arch::CrossCoreWaitFlag(flagAivFinishComputeList[aivComputeStageId]);
+            /* HERE ! AIC */
             --stageUsed;
         }
 
@@ -330,7 +334,9 @@ public:
             auto gmBlockC = gmC[gmOffsetC];
             auto layoutBlockC = layoutC.GetTileLayout(actualBlockShapeMNK.GetCoordMN());
 
-            Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
+            /* HERE ! AIV */
+            // Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
+            /* HERE ! AIV */
             blockEpilogue(blockShapeMNK, blockCoordMNK, actualBlockShapeMNK, gmBlockC, layoutBlockC);
             Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishComputeList[stageId]);
 
@@ -354,7 +360,9 @@ private:
         CATLASS_DEVICE
         void operator()() const
         {
-            Arch::CrossCoreWaitFlag(ptr->flagAivFinishComputeList[stageId]);
+            /* HERE ! CrossCoreWaitFlag */
+            // Arch::CrossCoreWaitFlag(ptr->flagAivFinishComputeList[stageId]);
+            /* HERE ! CrossCoreWaitFlag */
         }
 
         MatmulKernel *ptr{nullptr};

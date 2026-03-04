@@ -214,6 +214,9 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
     uint32_t m1 = static_cast<uint32_t>(tilingParams.m1);
     uint32_t n1 = static_cast<uint32_t>(tilingParams.n1);
     uint32_t k1 = static_cast<uint32_t>(tilingParams.k1);
+    uint32_t m0 = static_cast<uint32_t>(tilingParams.m0);
+    uint32_t n0 = static_cast<uint32_t>(tilingParams.n0);
+    uint32_t k0 = static_cast<uint32_t>(tilingParams.k0);
     uint8_t *dwQuant = nullptr;
     uint8_t *dWA = nullptr;
     uint8_t *dWB = nullptr;
@@ -222,9 +225,13 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
     size_t sizeWA = 0, sizeWB = 0;
     size_t sizeWQuant = 0;
 
+    constexpr uint32_t workspaceStages = 2;
+    constexpr uint32_t CORENUM = 24;
+
     dwQuant = dW;
-    // LiTileShape::M * coreNum * workspaceStages * LiTileShape::N
-    sizeWQuant = 128 * 24 * 256 * 2 * sizeof(int32_t);
+    // LiTileShape::M * LiTileShape::N * coreNum * workspaceStages * sizeof(int32_t)
+    // sizeWQuant = 128 * 24 * 256 * 2 * sizeof(int32_t);
+    sizeWQuant = m1 * n1 * CORENUM * workspaceStages * sizeof(int32_t);
     dWA = dW + sizeWQuant;
     if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
@@ -266,8 +273,14 @@ size_t PaddingPerTokenMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
     uint32_t m1 = static_cast<uint32_t>(tilingParams.m1);
     uint32_t n1 = static_cast<uint32_t>(tilingParams.n1);
     uint32_t k1 = static_cast<uint32_t>(tilingParams.k1);
+    uint32_t m0 = static_cast<uint32_t>(tilingParams.m0);
+    uint32_t n0 = static_cast<uint32_t>(tilingParams.n0);
+    uint32_t k0 = static_cast<uint32_t>(tilingParams.k0);
     size_t sizeWA = 0, sizeWB = 0, sizeWC = 0;
     size_t sizeWQuant = 0;
+
+    constexpr uint32_t workspaceStages = 2;
+    constexpr uint32_t CORENUM = 24;
 
     if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
@@ -291,8 +304,9 @@ size_t PaddingPerTokenMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
         sizeWC = RemovePaddingC::Padding::GetWorkspaceSize(m, n, 512 / sizeof(ElementC));
     }
 
-    // LiTileShape::M * coreNum * workspaceStages * LiTileShape::N
-    sizeWQuant = 128 * 24 * 256 * 2 * sizeof(int32_t);
+    // LiTileShape::M * LiTileShape::N * coreNum * workspaceStages * sizeof(int32_t)
+    // sizeWQuant = 128 * 24 * 256 * 2 * sizeof(int32_t);
+    sizeWQuant = m1 * n1 * CORENUM * workspaceStages * sizeof(int32_t);
 
     return sizeWA + sizeWB + sizeWC + sizeWQuant;
 }
