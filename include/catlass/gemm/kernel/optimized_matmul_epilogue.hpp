@@ -20,6 +20,7 @@
 #include "catlass/epilogue/tile/copy_gm_to_ub.hpp"
 #include "catlass/epilogue/tile/copy_ub_to_gm.hpp"
 #include "catlass/gemm/kernel/padding_matmul.hpp"
+#include "catlass/detail/callback.hpp"
 
 namespace Catlass::Gemm::Kernel {
 
