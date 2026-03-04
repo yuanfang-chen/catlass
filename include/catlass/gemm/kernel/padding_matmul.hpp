@@ -724,19 +724,19 @@ private:
 // The PaddingBuilder structure can construct the required padding class by specifying the PaddingTag 
 // and the basic information of the matrix, thereby unifying the use of various paddings.
 // Moreover, it allows for quick retrieval of the layout information after padding.
-template <PaddingTag, class ArchTag, class Element, class LayoutIn, uint32_t COMPUTE_LENGTH = 0>
+template <class ArchTag, class Element, class LayoutIn, uint32_t COMPUTE_LENGTH, PaddingTag>
 struct PaddingBuilder {
     static_assert(DEPENDENT_FALSE<ArchTag>, "Padding is not implemented for this layout");
 };
 
 template <class ArchTag, class Element, class LayoutIn, uint32_t COMPUTE_LENGTH>
-struct PaddingBuilder<PaddingTag::NO_PADDING, ArchTag, Element, LayoutIn, COMPUTE_LENGTH> {
+struct PaddingBuilder<ArchTag, Element, LayoutIn, COMPUTE_LENGTH, PaddingTag::NO_PADDING> {
     using LayoutAfterPadding = LayoutIn;
     using Padding = void;
 };
 
 template <class ArchTag, class Element, class LayoutIn, uint32_t COMPUTE_LENGTH>
-struct PaddingBuilder<PaddingTag::PADDING_ND, ArchTag, Element, LayoutIn, COMPUTE_LENGTH> {
+struct PaddingBuilder<ArchTag, Element, LayoutIn, COMPUTE_LENGTH, PaddingTag::PADDING_ND> {
     using LayoutAfterPadding = LayoutIn;
     using Padding = std::conditional_t<
         (COMPUTE_LENGTH > 0),
@@ -746,7 +746,7 @@ struct PaddingBuilder<PaddingTag::PADDING_ND, ArchTag, Element, LayoutIn, COMPUT
 };
 
 template <class ArchTag, class Element, class LayoutIn, uint32_t COMPUTE_LENGTH>
-struct PaddingBuilder<PaddingTag::PADDING_BLOCK_ND, ArchTag, Element, LayoutIn, COMPUTE_LENGTH> {
+struct PaddingBuilder<ArchTag, Element, LayoutIn, COMPUTE_LENGTH, PaddingTag::PADDING_BLOCK_ND> {
     using LayoutAfterPadding = std::conditional_t<std::is_same_v<LayoutIn, layout::RowMajor>,
         layout::PaddingRowMajor, layout::PaddingColumnMajor>;
     using Padding = std::conditional_t<
@@ -758,7 +758,7 @@ struct PaddingBuilder<PaddingTag::PADDING_BLOCK_ND, ArchTag, Element, LayoutIn, 
 };
 
 template <class ArchTag, class Element, class LayoutIn, uint32_t COMPUTE_LENGTH>
-struct PaddingBuilder<PaddingTag::PADDING_NZ, ArchTag, Element, LayoutIn, COMPUTE_LENGTH> {
+struct PaddingBuilder<ArchTag, Element, LayoutIn, COMPUTE_LENGTH, PaddingTag::PADDING_NZ> {
     using LayoutAfterPadding = std::conditional_t<std::is_same_v<LayoutIn, layout::RowMajor>,
         layout::zN, layout::nZ>;
     using Padding = std::conditional_t<
