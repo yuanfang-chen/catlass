@@ -84,7 +84,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     */
 
     // This kernel only needs to read TILING_PARAMS_BYTES bytes of data.
-    constexpr uint32_t TILING_PARAMS_BYTES = 48;
+    constexpr uint32_t TILING_PARAMS_BYTES = 64;
     uint8_t tilingParams[TILING_PARAMS_BYTES];
     ReadTilingParams(tilingParams, tilingData, TILING_PARAMS_BYTES);
     // The byte size of the TilingParams structure may exceed TILING_PARAMS_BYTES. 
@@ -111,7 +111,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 
     Catlass::GemmCoord problemShape(m, n, k);
     Catlass::GemmCoord l1TileShape(m1, n1, k1);
-    Catlass::GemmCoord l0TileShape(m0, n0, k0);
+    // Catlass::GemmCoord l0TileShape(m0, n0, k0);
+    Catlass::GemmCoord l0TileShape(64, 64, 256);
     LayoutA layoutA{m, k, strideA};
     LayoutB layoutB{k, n, strideB};
     LayoutC layoutC{m, n, strideC};

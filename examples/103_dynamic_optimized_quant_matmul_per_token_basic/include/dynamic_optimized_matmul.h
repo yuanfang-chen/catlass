@@ -55,12 +55,10 @@ void ExecuteDynamicOptimizedMatmul(aclrtStream &stream, uint64_t fftsAddr, uint8
 template <class DType>
 void PrintTilingParams(TilingParams &tilingParams, PlatformInfo& platformInfo)
 {
-    // std::cout << "After PrintTilingParams (start): " << " m: " << tilingParams.m << " n: " << tilingParams.n << " k: " << tilingParams.k << std::endl;
     uint32_t bytePerC0 = 32;
     uint32_t c0NumPerFractal = 16;
     uint32_t elePerC0 = bytePerC0 / sizeof(DType);
     uint32_t m0 = tilingParams.m1, n0 = tilingParams.n1, k0 = 0;
-    // std::cout << "After PrintTilingParams (before m0 && n0): " << " m: " << tilingParams.m << " n: " << tilingParams.n << " k: " << tilingParams.k << std::endl;
 
     if (m0 && n0) {
         uint32_t kTileMaxA = platformInfo.l0ASize / 2 / sizeof(DType) / m0 / elePerC0 * elePerC0;
@@ -74,7 +72,6 @@ void PrintTilingParams(TilingParams &tilingParams, PlatformInfo& platformInfo)
     if (tilingParams.k == 1) {
         m0 = n0 = k0 = 0;
     }
-    // std::cout << "After PrintTilingParams (before print): " << " m: " << tilingParams.m << " n: " << tilingParams.n << " k: " << tilingParams.k << std::endl;
     std::cout << std::dec << "┌─────────────────────────────────────────────┐\n"
               << "│            Tiling Parameters                │\n"
               << "├───────────────────┬─────────────────────────┤\n"
@@ -105,8 +102,7 @@ void PrintTilingParams(TilingParams &tilingParams, PlatformInfo& platformInfo)
               << "├───────────────────┼─────────────────────────┤\n"
               << "│ TilingKey:   " << std::hex << std::setw(30) << tilingParams.tilingKey.value << " │\n"
               << "└───────────────────┴─────────────────────────┘" << std::endl;
-    std::cout << "Kernel Func Name : " << funcNameMap[tilingParams.tilingKey.value] << std::endl;
-    // std::cout << "After PrintTilingParams (Inside): " << " m: " << tilingParams.m << " n: " << tilingParams.n << " k: " << tilingParams.k << std::endl;
+    std::cout << std::dec << "Kernel Func Name : " << funcNameMap[tilingParams.tilingKey.value] << std::endl;
 }
 
 #endif  // CATLASS_DYNAMIC_OPTIMIZED_MATMUL_H
