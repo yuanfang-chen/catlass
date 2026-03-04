@@ -287,6 +287,24 @@ void SetSwizzleParams(TilingParams &tilingParams)
     }
 }
 
+void SetL0Tile(TilingParams &tilingParams, PlatformInfo &platformInfo)
+{
+    uint32_t bytePerC0 = 32;
+    uint32_t c0NumPerFractal = 16;
+    uint32_t elePerC0 = bytePerC0;
+    uint32_t m0 = tilingParams.m1, n0 = tilingParams.n1, k0 = 0;
+    uint32_t kTileMaxA = platformInfo.l0ASize / 2 / m0 / elePerC0
+                        * elePerC0;
+    uint32_t kTileMaxB = platformInfo.l0BSize / 2 / n0 / elePerC0
+                        * elePerC0;
+    k0 = kTileMaxA > kTileMaxB ? kTileMaxB : kTileMaxA;
+
+    k0 = k0 / c0NumPerFractal * c0NumPerFractal;
+    tilingParams.m0 = m0;
+    tilingParams.n0 = n0;
+    tilingParams.k0 = k0;
+}
+
 void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
 {
     // Temporarily store the original layoutTagA and layoutTagB
@@ -318,6 +336,7 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
     tilingParams.layoutTagA = layoutTagATmp;
     tilingParams.layoutTagB = layoutTagBTmp;
 
+    SetL0Tile(tilingParams, platformInfo);
     SetSwizzleParams(tilingParams);
 }
 
