@@ -32,7 +32,7 @@ CATLASS(**CA**NN **T**emplates for **L**inear **A**lgebra **S**ubroutine**s**)�
 
 </div>
 
-本代码库为CATLASS联创代码仓。结合昇腾生态力量，共同设计研发算子模板，并提供典型算子的高性能实现代码样例，概述详情参考[这里](./docs/summary.md)。
+本代码库为CATLASS联创代码仓。结合昇腾生态力量，共同设计研发算子模板，并提供典型算子的高性能实现代码样例，概述详情参考[这里](./docs/2_Design/00_project_overview.md#项目介绍)。
 
 ## ⚡️ 快速上手
 
@@ -52,7 +52,7 @@ CATLASS(**CA**NN **T**emplates for **L**inear **A**lgebra **S**ubroutine**s**)�
 
 ## 📁 目录结构说明
 
-关键目录如下，详细目录参见[项目目录](./docs/dir_structure.md)。
+关键目录如下，详细目录参见[项目目录](./docs/2_Design/00_project_overview.md#项目目录)。
 
 ```bash
 catlass

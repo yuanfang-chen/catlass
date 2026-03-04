@@ -55,11 +55,11 @@ bash scripts/build.sh [options] <target>
  - `options`: 可选编译选项，当前支持的选项包括：
    - `--clean`: 清理此前编译及输出目录（默认路径分别为`/build`，`/output`）。
    - `--debug`: 以Debug模式进行编译。
-   - `--msdebug`：使能[msDebug](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/devaids/optool/atlasopdev_16_0062.html)工具，详见[在CATLASS样例工程使用msDebug](./tools/msdebug.md)。
-   - `--simulator`：启用仿真器模式，该选项启用后将不在实际NPU上执行，详见[CATLASS样例仿真](./tools/performance_tools.md#msprof-op-simulator使用示例)。
-   - `--enable_profiling`：使能Profiling工具，详见[CATLASS样例性能调优](./tools/performance_tools.md#profiling简介)。
-   - `--enable_print`：启用编译器的打印功能，详见[基于`cce::printf`进行设备侧打印](./tools/print.md)。
-   - `--enable_ascendc_dump`：启用`AscendC`相关算子调测API，详见[CATLASS样例使用AscendC算子调测API](./tools/ascendc_dump.md)。
+   - `--msdebug`：使能[msDebug](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/devaids/optool/atlasopdev_16_0062.html)工具，详见[在CATLASS样例工程使用msDebug](./evaluation_tools/msdebug.md)。
+   - `--simulator`：启用仿真器模式，该选项启用后将不在实际NPU上执行，详见[CATLASS样例仿真](./evaluation_tools/performance_tools.md#msprof-op-simulator使用示例)。
+   - `--enable_profiling`：使能Profiling工具，详见[CATLASS样例性能调优](./evaluation_tools/performance_tools.md#profiling简介)。
+   - `--enable_print`：启用编译器的打印功能，详见[基于`cce::printf`进行设备侧打印](./evaluation_tools/print.md)。
+   - `--enable_ascendc_dump`：启用`AscendC`相关算子调测API，详见[CATLASS样例使用AscendC算子调测API](./evaluation_tools/ascendc_dump.md)。
    - `-DCATLASS_BISHENG_ARCH`：指明NPU架构，当前支持`a2`或`a3`。
    - `-D<option>`：给CMake传递其他的编译选项。
 
