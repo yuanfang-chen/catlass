@@ -25,6 +25,7 @@
 #if CATLASS_ARCH == 3510
 #define DUMP_CORE_NUM 108
 #endif
+#endif
 #ifndef DUMP_CORE_NUM
 #define DUMP_CORE_NUM 0
 #endif
