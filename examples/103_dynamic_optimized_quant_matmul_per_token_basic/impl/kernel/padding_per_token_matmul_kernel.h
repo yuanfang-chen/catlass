@@ -155,11 +155,9 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     
     // --------- Epilogue
     
-    // --------- BlockScheduler
-    using BlockScheduler = typename Catlass::Gemm::Block::DynamicGemmIdentityBlockSwizzle;
-    // --------- BlockScheduler
-    
     // --------- BlockMmad
+    using BlockScheduler = typename Catlass::Gemm::Block::DynamicGemmIdentityBlockSwizzle;
+    
     constexpr uint32_t workspaceStages = 2;
     constexpr uint32_t preloadStages = 1;
     constexpr uint32_t l1Stages = 2;

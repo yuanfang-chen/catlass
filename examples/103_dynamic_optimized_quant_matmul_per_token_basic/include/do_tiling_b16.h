@@ -18,6 +18,7 @@
 #include <opdev/fp16_t.h>
 
 using fp16_t = op::fp16_t;
+using bfloat16 = op::bfloat16;
 
 void DoTilingB16Layout00(TilingParams &tilingParams, PlatformInfo& platformInfo)
 {
