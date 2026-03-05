@@ -103,35 +103,8 @@ public:
     static constexpr bool ENABLE_UNIT_FLAG = DispatchPolicy::ENABLE_UNIT_FLAG;
     static constexpr bool ENABLE_SHUFFLE_K = DispatchPolicy::ENABLE_SHUFFLE_K;
 
-    // // L1 tile size
-    // static constexpr uint32_t L1A_TILE_SIZE = L1TileShape::M * L1TileShape::K * sizeof(ElementA);
-    // static constexpr uint32_t L1B_TILE_SIZE = L1TileShape::N * L1TileShape::K * sizeof(ElementB);
-    // // L0 tile size
-    // static constexpr uint32_t L0A_TILE_SIZE = L0TileShape::M * L0TileShape::K * sizeof(ElementA);
-    // static constexpr uint32_t L0B_TILE_SIZE = L0TileShape::K * L0TileShape::N * sizeof(ElementB);
-    // static constexpr uint32_t L0C_TILE_SIZE = L1TileShape::M * L1TileShape::N * sizeof(ElementAccumulator);
-
     // Check LayoutC
     static_assert(std::is_same_v<LayoutC, layout::RowMajor>, "LayoutC only support RowMajor yet!");
-
-    // // Check L1TileShape
-    // static_assert((L1A_TILE_SIZE + L1B_TILE_SIZE) * L1_STAGES <= ArchTag::L1_SIZE,
-    //     "L1TileShape exceeding the L1 space!");
-
-    // // Check L0TileShape
-    // static_assert(L0A_TILE_SIZE * L0A_STAGES <= ArchTag::L0A_SIZE, "L0TileShape exceeding the L0A space!");
-    // static_assert(L0B_TILE_SIZE * L0B_STAGES <= ArchTag::L0B_SIZE, "L0TileShape exceeding the L0B space!");
-    // static_assert(L0C_TILE_SIZE * L0C_STAGES <= ArchTag::L0C_SIZE, "L0TileShape exceeding the L0C space!");
-
-    // static_assert(L1TileShape::M == L0TileShape::M && L1TileShape::N == L0TileShape::N,
-    //     "The situation where the basic blocks of L1 and L0 differ on the m and n axes is not supported yet");
-    // static_assert(L0TileShape::K <= L1TileShape::K, "L0TileShape::K cannot exceed L1TileShape::K");
-    // // 32B (256b) aligned
-    // static_assert(Gemm::helper::TileShapeAlignChecker<L1TileShape, L0TileShape, ElementA, ElementB>::_ALIGN == 256, 
-    //     "Tile shape must be 32B aligned.");
-    
-    // static constexpr auto L1A_LAYOUT = LayoutAInL1::template MakeLayout<ElementA>(l1TileShape.m(), l1TileShape.k());
-    // static constexpr auto L1B_LAYOUT = LayoutBInL1::template MakeLayout<ElementB>(l1TileShape.k(), l1TileShape.n());
 
     CATLASS_DEVICE
     BlockMmad(GemmCoord const &l1TileShape_, GemmCoord const &l0TileShape_, Arch::Resource<ArchTag> &resource, uint32_t l1BufAddrStart = 0)
@@ -147,7 +120,6 @@ public:
         uint32_t l0BSize = l0TileShape.k() * l0TileShape.n() * sizeof(ElementB);
         uint32_t l0CSize = l0TileShape.m() * l0TileShape.n() * sizeof(ElementAccumulator);
 
-        // InitL1(resource, l1BufAddrStart);
         uint32_t l1AOffset = l1BufAddrStart;
         uint32_t l1BOffset = l1BufAddrStart + l1ASize * L1_STAGES;
         for (uint32_t i = 0; i < L1_STAGES; ++i) {
@@ -159,21 +131,18 @@ public:
             AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[i]);
         }
 
-        // InitL0A(resource);
         for (uint32_t i = 0; i < L0A_STAGES; ++i) {
             l0ATensorList[i] = resource.l0ABuf.template GetBufferByByte<ElementA>(l0ASize * i);
             l0AEventList[i] = i;
             AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[i]);
         }
 
-        // InitL0B(resource);
         for (uint32_t i = 0; i < L0B_STAGES; ++i) {
             l0BTensorList[i] = resource.l0BBuf.template GetBufferByByte<ElementB>(l0BSize * i);
             l0BEventList[i] = i + L0A_STAGES;
             AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[i]);
         }
 
-        // InitL0C(resource);
         for (uint32_t i = 0; i < L0C_STAGES; ++i) {
             l0CTensorList[i] = resource.l0CBuf.template GetBufferByByte<ElementAccumulator>(l0CSize * i);
             l0CEventList[i] = i;
@@ -211,7 +180,6 @@ public:
         Callback const &callbackBeforeFixpipe, Callback const &callbackAfterFixpipe
     )
     {
-        // uint32_t kTileCount = CeilDiv<l1TileShape.k()>(actualShape.k());
         uint32_t kTileCount = CeilDiv(actualShape.k(), l1TileShape.k());
 
         uint32_t mRound = RoundUp<L1AAlignHelper::M_ALIGNED>(actualShape.m());
@@ -322,44 +290,11 @@ private:
         }
     }
 
-    // CATLASS_DEVICE
-    // void InitL0A(Arch::Resource<ArchTag> &resource)
-    // {
-    //     for (uint32_t i = 0; i < L0A_STAGES; ++i) {
-    //         l0ATensorList[i] = resource.l0ABuf.template GetBufferByByte<ElementA>(L0A_TILE_SIZE * i);
-    //         l0AEventList[i] = i;
-    //         AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[i]);
-    //     }
-    // }
-
-    // CATLASS_DEVICE
-    // void InitL0B(Arch::Resource<ArchTag> &resource)
-    // {
-    //     for (uint32_t i = 0; i < L0B_STAGES; ++i) {
-    //         l0BTensorList[i] = resource.l0BBuf.template GetBufferByByte<ElementB>(L0B_TILE_SIZE * i);
-    //         l0BEventList[i] = i + L0A_STAGES;
-    //         AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[i]);
-    //     }
-    // }
-
-    // CATLASS_DEVICE
-    // void InitL0C(Arch::Resource<ArchTag> &resource)
-    // {
-    //     for (uint32_t i = 0; i < L0C_STAGES; ++i) {
-    //         l0CTensorList[i] = resource.l0CBuf.template GetBufferByByte<ElementAccumulator>(L0C_TILE_SIZE * i);
-    //         l0CEventList[i] = i;
-    //         AscendC::SetFlag<AscendC::HardEvent::FIX_M>(l0CEventList[i]);
-    //     }
-    // }
-
     CATLASS_DEVICE
     void L1TileMmad(L1TileMmadParams const &params)
     {
-        // uint32_t mPartLoop = CeilDiv<l0TileShape.m()>(params.mRound);
         uint32_t mPartLoop = CeilDiv(params.mRound, l0TileShape.m());
-        // uint32_t nPartLoop = CeilDiv<l0TileShape.n()>(params.nRound);
         uint32_t nPartLoop = CeilDiv(params.nRound, l0TileShape.n());
-        // uint32_t kPartLoop = CeilDiv<l0TileShape.k()>(params.kActual);
         uint32_t kPartLoop = CeilDiv(params.kActual, l0TileShape.k());
 
         auto &l1ATensor = l1ATensorList[params.l1ListId];

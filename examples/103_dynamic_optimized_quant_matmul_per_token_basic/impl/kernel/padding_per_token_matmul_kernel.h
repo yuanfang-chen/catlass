@@ -112,8 +112,7 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     Catlass::GemmCoord problemShape(m, n, k);
     Catlass::GemmCoord l1TileShape(m1, n1, k1);
     Catlass::GemmCoord l0TileShape(m0, n0, k0);
-    // Catlass::GemmCoord l1TileShape(32, 128, 512);
-    // Catlass::GemmCoord l0TileShape(32, 128, 224);
+
     LayoutA layoutA{m, k, strideA};
     LayoutB layoutB{k, n, strideB};
     LayoutC layoutC{m, n, strideC};
@@ -161,8 +160,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     // --------- BlockScheduler
     
     // --------- BlockMmad
-    // using L1TileShape = Catlass::GemmShape<128, 256, 256>;
-    // using L0TileShape = Catlass::GemmShape<128, 256, 64>;
     constexpr uint32_t workspaceStages = 2;
     constexpr uint32_t preloadStages = 1;
     constexpr uint32_t l1Stages = 2;
@@ -232,9 +229,7 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
 
     dwQuant = dW;
     // LiTileShape::M * LiTileShape::N * coreNum * workspaceStages * sizeof(int32_t)
-    // sizeWQuant = 128 * 24 * 256 * 2 * sizeof(int32_t);
     sizeWQuant = m1 * n1 * CORENUM * workspaceStages * sizeof(int32_t);
-    // sizeWQuant = 32 * 128 * CORENUM * workspaceStages * sizeof(int32_t);
     dWA = dW + sizeWQuant;
     if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
         sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
@@ -308,9 +303,7 @@ size_t PaddingPerTokenMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
     }
 
     // LiTileShape::M * LiTileShape::N * coreNum * workspaceStages * sizeof(int32_t)
-    // sizeWQuant = 128 * 24 * 256 * 2 * sizeof(int32_t);
     sizeWQuant = m1 * n1 * CORENUM * workspaceStages * sizeof(int32_t);
-    // sizeWQuant = 32 * 128 * CORENUM * workspaceStages * sizeof(int32_t);
 
     return sizeWA + sizeWB + sizeWC + sizeWQuant;
 }

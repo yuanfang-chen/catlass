@@ -16,54 +16,6 @@
 #include "catlass/layout/layout.hpp"
 #include "dynamic_optimized_matmul.h"
 
-void FillInt8OneData(std::vector<int8_t>& data)
-{
-    for (uint64_t i = 0; i < data.size(); ++i) {
-        data[i] = 1;
-    }
-}
-
-void FillFloatTwoData(std::vector<float>& data)
-{
-    for (uint64_t i = 0; i < data.size(); ++i) {
-        data[i] = 2.0;
-    }
-}
-
-void PrintInt8Vector(std::vector<int8_t>& vec) {
-    std::cout << "[";
-    for (size_t i = 0; i < vec.size(); ++i) {
-        // 强制转换为int来避免字符输出
-        std::cout << static_cast<int>(vec[i]);
-        if (i < vec.size() - 1) {
-            std::cout << ", ";
-        }
-    }
-    std::cout << "]" << std::endl;
-}
-
-void PrintFp16Vector(std::vector<fp16_t>& vec) {
-    std::cout << "[";
-    for (size_t i = 0; i < vec.size(); ++i) {
-        // 强制转换为float来避免字符输出
-        std::cout << static_cast<float>(vec[i]);
-        if (i < vec.size() - 1) {
-            std::cout << ", ";
-        }
-    }
-    std::cout << "]" << std::endl;
-}
-
-void PrintFloatVector(std::vector<float>& vec) {
-    std::cout << "[";
-    for (size_t i = 0; i < vec.size(); ++i) {
-        std::cout << vec[i];
-        if (i < vec.size() - 1) {
-            std::cout << ", ";
-        }
-    }
-    std::cout << "]" << std::endl;
-}
 
 void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layoutTagA, LayoutTag layoutTagB,
     PlatformInfo &platformInfo)
@@ -97,17 +49,9 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 
     Catlass::golden::FillRandomData<int8_t>(hostA, -16, 16);
     Catlass::golden::FillRandomData<int8_t>(hostB, -16, 16);
-    // FillInt8OneData(hostA);
-    // FillInt8OneData(hostB);
-    // PrintInt8Vector(hostA);
-    // PrintInt8Vector(hostB);
 
     Catlass::golden::FillRandomData(hostScale, 0.0, 1.0);
     Catlass::golden::FillRandomData(hostPerTokenScale, 0.0, 1.0);
-    // FillFloatTwoData(hostScale);
-    // FillFloatTwoData(hostPerTokenScale);
-    // PrintFloatVector(hostScale);
-    // PrintFloatVector(hostPerTokenScale);
 
     uint8_t *dA, *dB, *dC, *dW, *dScale, *dPerTokenScale, *dTilingParams;
 
@@ -140,8 +84,6 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, dC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
-
-    // PrintFp16Vector(hostC);
 
     std::vector<float> hostGolden(lenC);
     Catlass::GemmCoord problemShape{m, n, k};
@@ -180,7 +122,6 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
             hostScale, layoutScale, hostPerTokenScale, layoutPerTokenScale, hostGolden, layoutC
         );
     }
-    // PrintFloatVector(hostGolden);
     std::vector<uint64_t> errorIndices = Catlass::golden::CompareData(hostC, hostGolden, k);
     if (errorIndices.empty()) {
         std::cout << "Compare success." << std::endl;

@@ -38,7 +38,6 @@ class DynamicW8A8MatmulPerTokenPerChannelDequant {
 public:
     using BlockMmad = BlockMmad_;
     using ArchTag = typename BlockMmad::ArchTag;
-    // using L1TileShape = typename BlockMmad::L1TileShape;
     using ElementScale = ElementScale_;
     using LayoutScale = LayoutScale_;
     using ElementA = typename BlockMmad::ElementA;
@@ -59,10 +58,6 @@ public:
     using BlockScheduler = BlockScheduler_;
 
     using EpilogueTileShape = typename BlockEpilogue::TileShape;
-    // static_assert(
-    //     L1TileShape::N == EpilogueTileShape::COLUMN,
-    //     "l1TileShape::N must be equal to EpilogueTileShape::COLUMN"
-    // );
     
     static constexpr uint32_t WORKSPACE_STAGES = WORKSPACE_STAGES_;
 
@@ -151,14 +146,6 @@ public:
         return isValid;
     }
 
-    // static size_t GetWorkspaceSize(const Arguments &args)
-    // {
-    //     size_t lenWorkspace = static_cast<size_t>(params.l1TileShape.m()) * params.l1TileShape.n() *
-    //         args.aicCoreNum * WORKSPACE_STAGES;
-    //     size_t sizeWorkspace = lenWorkspace * sizeof(ElementC);
-    //     return sizeWorkspace;
-    // }
-
     static Params ToUnderlyingArguments(const Arguments &args, uint8_t *workspace)
     {
         Params params{args.problemShape,
@@ -194,8 +181,6 @@ public:
         BlockScheduler blockScheduler;
         BlockMmad blockMmad(params.l1TileShape, params.l0TileShape, resource);
 
-        // AscendC::GlobalTensor<ElementScale> gmScale;
-        // gmScale.SetGlobalBuffer(params.ptrScale);
         AscendC::GlobalTensor<ElementA> gmA;
         gmA.SetGlobalBuffer(params.ptrA);
         AscendC::GlobalTensor<ElementB> gmB;
@@ -241,16 +226,13 @@ public:
             MatrixCoord offsetA{blockCoord.m() * params.l1TileShape.m(), blockCoord.k() * params.l1TileShape.k()};
             MatrixCoord offsetB{blockCoord.k() * params.l1TileShape.k(), blockCoord.n() * params.l1TileShape.n()};
             MatrixCoord offsetC{(stageId * coreNum + coreIdx) * params.l1TileShape.m(), 0};
-            // int64_t gmOffsetScale = static_cast<int64_t>(blockCoord.n() * params.l1TileShape.n());
             int64_t gmOffsetA = layoutA.GetOffset(offsetA);
             int64_t gmOffsetB = layoutB.GetOffset(offsetB);
             int64_t gmOffsetC = layoutC.GetOffset(offsetC);
             
-            /* HERE ! AIC */
             // Compute block-scoped matrix multiply-add
             if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
                 blockMmad(
-                    // gmScale[gmOffsetScale], layoutScale,
                     gmA[gmOffsetA], layoutA,
                     gmB[gmOffsetB], layoutB,
                     gmC[gmOffsetC], layoutC,
@@ -260,7 +242,6 @@ public:
             } else {
                 callbackBeforeFixpipe();
                 blockMmad(
-                    // gmScale[gmOffsetScale], layoutScale,
                     gmA[gmOffsetA], layoutA,
                     gmB[gmOffsetB], layoutB,
                     gmC[gmOffsetC], layoutC,
@@ -268,7 +249,6 @@ public:
                 );
                 callbackAfterFixpipe();
             }
-            /* HERE ! AIC */
 
             stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
         }
@@ -280,9 +260,7 @@ public:
         while (stageUsed > 0) {
             uint32_t aivComputeStageId = (stageId >= stageUsed) ?
                 (stageId - stageUsed) : (stageId + WORKSPACE_STAGES - stageUsed);
-            /* HERE ! AIC */
             Arch::CrossCoreWaitFlag(flagAivFinishComputeList[aivComputeStageId]);
-            /* HERE ! AIC */
             --stageUsed;
         }
 
@@ -334,9 +312,7 @@ public:
             auto gmBlockC = gmC[gmOffsetC];
             auto layoutBlockC = layoutC.GetTileLayout(actualBlockShapeMNK.GetCoordMN());
 
-            /* HERE ! AIV */
             Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
-            /* HERE ! AIV */
             blockEpilogue(blockShapeMNK, blockCoordMNK, actualBlockShapeMNK, gmBlockC, layoutBlockC);
             Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishComputeList[stageId]);
 
@@ -360,9 +336,7 @@ private:
         CATLASS_DEVICE
         void operator()() const
         {
-            /* HERE ! CrossCoreWaitFlag */
             Arch::CrossCoreWaitFlag(ptr->flagAivFinishComputeList[stageId]);
-            /* HERE ! CrossCoreWaitFlag */
         }
 
         MatmulKernel *ptr{nullptr};
