@@ -12,7 +12,7 @@
 
 import os
 from utils.config import Config
-from templates.padding_per_token_matmul_template import PaddingPerTokenMatmulTemplate
+from templates.per_token_matmul_template import PerTokenMatmulTemplate
 from templates.launch_map_template import LaunchMapTemplate
 
 if __name__ == "__main__":
@@ -21,6 +21,6 @@ if __name__ == "__main__":
 
     os.makedirs(Config.WRAPPER_CODE_PATH, exist_ok=True)
     
-    PaddingPerTokenMatmulTemplate.gen_code("int8_t", kernel_info)
+    PerTokenMatmulTemplate.gen_code("int8_t", kernel_info)
     
     LaunchMapTemplate.gen_code(kernel_info)

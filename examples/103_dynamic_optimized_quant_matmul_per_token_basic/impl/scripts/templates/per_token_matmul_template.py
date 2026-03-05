@@ -15,10 +15,10 @@ import itertools
 
 from utils.config import Config
 
-class PaddingPerTokenMatmulTemplate:
+class PerTokenMatmulTemplate:
 
     TEMPLATE = """
-#include "kernel/padding_per_token_matmul_kernel.h"
+#include "kernel/per_token_matmul_kernel.h"
 void {launch_kernel_func_name}(aclrtStream& stream, uint64_t fftsAddr,
     uint8_t* dA, uint8_t* dB, uint8_t* dC, uint8_t* dW, uint8_t* dScale, uint8_t* dPerTokenScale, uint8_t* dTilingParams, TilingParams& tilingParams)
 {{
@@ -29,11 +29,7 @@ void {launch_kernel_func_name}(aclrtStream& stream, uint64_t fftsAddr,
     using LayoutA = {layout_a};
     using LayoutB = {layout_b};
     using LayoutC = {layout_c};
-    constexpr PaddingTag paddingTagA = {padding_tag_a};
-    constexpr PaddingTag paddingTagB = {padding_tag_b};
-    constexpr PaddingTag paddingTagC = {padding_tag_c};
-    LaunchPaddingPerTokenMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC,
-        paddingTagA, paddingTagB, paddingTagC>(
+    LaunchPerTokenMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC>(
         stream, fftsAddr, dA, dB, dC, dW, dScale, dPerTokenScale, dTilingParams, tilingParams);
 }}
 
@@ -46,51 +42,39 @@ size_t {get_workspace_func_name}(TilingParams& tilingParams)
     using LayoutA = {layout_a};
     using LayoutB = {layout_b};
     using LayoutC = {layout_c};
-    constexpr PaddingTag paddingTagA = {padding_tag_a};
-    constexpr PaddingTag paddingTagB = {padding_tag_b};
-    constexpr PaddingTag paddingTagC = {padding_tag_c};
-    return PaddingPerTokenMatmulKernelGetWorkspaceSize<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC,
-        paddingTagA, paddingTagB, paddingTagC>(tilingParams);
+    return PerTokenMatmulKernelGetWorkspaceSize<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC>(tilingParams);
 }}
 """
-    KERNEL_NAME = "PaddingPerTokenMatmulKernel"
+    KERNEL_NAME = "PerTokenMatmulKernel"
 
     @staticmethod
     def gen_code(dtype, kernel_info):
 
-        kernel_serial = Config.KERNEL_SERIAL_MAP[PaddingPerTokenMatmulTemplate.KERNEL_NAME]
+        kernel_serial = Config.KERNEL_SERIAL_MAP[PerTokenMatmulTemplate.KERNEL_NAME]
 
-        PADDING_TAG_SET_A = [0]
-        PADDING_TAG_SET_B = [0]
-        PADDING_TAG_SET_C = [0]
         combinations = list(
             itertools.product(
-                Config.LAYOUT_TAG_SET, Config.LAYOUT_TAG_SET,
-                PADDING_TAG_SET_A, PADDING_TAG_SET_B, PADDING_TAG_SET_C
+                Config.LAYOUT_TAG_SET, Config.LAYOUT_TAG_SET
             )
         )
-        for l_tag_a, l_tag_b, p_tag_a, p_tag_b, p_tag_c in combinations:
-            # kernel_fun_name can be PaddingPerTokenMatmulHalfLayout00
+        for l_tag_a, l_tag_b in combinations:
+            # kernel_fun_name can be PerTokenMatmulHalfLayout00
             kernel_func_name = (
-                PaddingPerTokenMatmulTemplate.KERNEL_NAME
+                PerTokenMatmulTemplate.KERNEL_NAME
                 + dtype.capitalize()
                 + "Layout"
                 + str(l_tag_a)
                 + str(l_tag_b)
-                + "Padding"
-                + str(p_tag_a)
-                + str(p_tag_b)
-                + str(p_tag_c)
             )
             # store tilingKey and kernel name
             kernel_info[
-                Config.get_tiling_key(kernel_serial, dtype, l_tag_a, l_tag_b, 0, p_tag_a, p_tag_b, p_tag_c)
+                Config.get_tiling_key(kernel_serial, dtype, l_tag_a, l_tag_b, 0)
             ] = kernel_func_name
-            # launch_kernel_fun_name can be LaunchPaddingPerTokenMatmulHalfLayout00
+            # launch_kernel_fun_name can be LaunchPerTokenMatmulHalfLayout00
             launch_kernel_func_name = "Launch" + kernel_func_name
-            # get_workspace_fun_name can be PaddingPerTokenMatmulHalfLayout00GetWorkspaceSize
+            # get_workspace_fun_name can be PerTokenMatmulHalfLayout00GetWorkspaceSize
             get_workspace_func_name = kernel_func_name + "GetWorkspaceSize"
-            # file name can be padding_per_token_matmul_kernel_half_layout_00.cpp
+            # file name can be per_token_matmul_kernel_half_layout_00.cpp
             file_name = Config.camel_to_snake(kernel_func_name) + ".cpp"
 
             element_a = "int8_t"
@@ -99,11 +83,8 @@ size_t {get_workspace_func_name}(TilingParams& tilingParams)
             layout_a = Config.LAYOUT_TAG_MAP[l_tag_a]
             layout_b = Config.LAYOUT_TAG_MAP[l_tag_b]
             layout_c = "Catlass::layout::RowMajor"
-            padding_tag_a = Config.PADDING_TAG_MAP[p_tag_a]
-            padding_tag_b = Config.PADDING_TAG_MAP[p_tag_b]
-            padding_tag_c = Config.PADDING_TAG_MAP[p_tag_c]
 
-            content = PaddingPerTokenMatmulTemplate.TEMPLATE.format(
+            content = PerTokenMatmulTemplate.TEMPLATE.format(
                 launch_kernel_func_name=launch_kernel_func_name,
                 get_workspace_func_name=get_workspace_func_name,
                 element_a=element_a,
@@ -111,10 +92,7 @@ size_t {get_workspace_func_name}(TilingParams& tilingParams)
                 element_c=element_c,
                 layout_a=layout_a,
                 layout_b=layout_b,
-                layout_c=layout_c,
-                padding_tag_a=padding_tag_a,
-                padding_tag_b=padding_tag_b,
-                padding_tag_c=padding_tag_c
+                layout_c=layout_c
             )
 
             with open(os.path.join(Config.WRAPPER_CODE_PATH, file_name), "w") as f:

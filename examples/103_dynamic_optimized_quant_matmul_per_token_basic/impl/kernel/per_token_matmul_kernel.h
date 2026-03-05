@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef PADDING_PER_TOKEN_MATMUL_KERNEL_H
-#define PADDING_PER_TOKEN_MATMUL_KERNEL_H
+#ifndef PER_TOKEN_MATMUL_KERNEL_H
+#define PER_TOKEN_MATMUL_KERNEL_H
 
 #include "kernel_utils.h"
 #include "tiling_params.h"
@@ -29,12 +29,8 @@
 #include "catlass/layout/layout.hpp"
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/gemm/block/block_swizzle.hpp"
-#include "catlass/gemm/kernel/padding_matmul.hpp"
 #include "catlass/gemm/kernel/dynamic_w8a8_matmul_per_token_per_channel_dequant.hpp"
 #include "catlass/gemm/gemm_type.hpp"
-
-
-using PaddingTag = Catlass::Gemm::Kernel::PaddingTag;
 
 template <
     /// Tag indicating architecture
@@ -52,9 +48,8 @@ struct TileCopyDynamicOptimized : public Catlass::Gemm::Tile::TileCopy<ArchTag, 
     using CopyGmToL1B = typename Catlass::Gemm::Tile::CopyGmToL1DynamicOptimized<ArchTag, BType>;
 };
 
-template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC,
-    PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
-[[bisheng::core_ratio(1, 2)]] CATLASS_GLOBAL void PaddingPerTokenMatmulKernel(uint64_t fftsAddr, __gm__ uint8_t *__restrict__ gmA,
+template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC>
+[[bisheng::core_ratio(1, 2)]] CATLASS_GLOBAL void PerTokenMatmulKernel(uint64_t fftsAddr, __gm__ uint8_t *__restrict__ gmA,
     __gm__ uint8_t *__restrict__ gmB, __gm__ uint8_t *__restrict__ gmC, __gm__ uint8_t *__restrict__ gmWQuant, __gm__ uint8_t *__restrict__ gmWA,
     __gm__ uint8_t *__restrict__ gmWB, __gm__ uint8_t *__restrict__ gmWC, __gm__ uint8_t *__restrict__ gmScale, __gm__ uint8_t *__restrict__ gmPerTokenScale, __gm__ uint8_t *__restrict__ tilingData)
 {
@@ -116,13 +111,6 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     LayoutA layoutA{m, k, strideA};
     LayoutB layoutB{k, n, strideB};
     LayoutC layoutC{m, n, strideC};
-
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
-    using RemovePaddingBuilderC = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagC, ArchTag, ElementC, LayoutC>;
-    using PaddingA = typename PaddingBuilderA::Padding;
-    using PaddingB = typename PaddingBuilderB::Padding;
-    using RemovePaddingC = typename RemovePaddingBuilderC::Padding;
 
     using AType = Catlass::Gemm::GemmType<ElementA, LayoutA>;
     using BType = Catlass::Gemm::GemmType<ElementB, LayoutB>;
@@ -197,14 +185,10 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     matmul(params, resource);
 }
 
-template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC,
-    PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
-void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, uint8_t *dA, uint8_t *dB, uint8_t *dC,
+template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC>
+void LaunchPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, uint8_t *dA, uint8_t *dB, uint8_t *dC,
     uint8_t *dW, uint8_t *dScale, uint8_t *dPerTokenScale, uint8_t *dTilingParams, TilingParams &tilingParams)
 {
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
-    using RemovePaddingC = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagC, ArchTag, ElementC, LayoutC>;
     uint32_t m = tilingParams.m;
     uint32_t n = tilingParams.n;
     uint32_t k = tilingParams.k;
@@ -215,11 +199,7 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
     uint32_t n0 = static_cast<uint32_t>(tilingParams.n0);
     uint32_t k0 = static_cast<uint32_t>(tilingParams.k0);
     uint8_t *dwQuant = nullptr;
-    uint8_t *dWA = nullptr;
-    uint8_t *dWB = nullptr;
-    uint8_t *dWC = nullptr;
     
-    size_t sizeWA = 0, sizeWB = 0;
     size_t sizeWQuant = 0;
 
     constexpr uint32_t workspaceStages = 2;
@@ -228,41 +208,14 @@ void LaunchPaddingPerTokenMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, u
     dwQuant = dW;
     // LiTileShape::M * LiTileShape::N * coreNum * workspaceStages * sizeof(int32_t)
     sizeWQuant = m1 * n1 * CORENUM * workspaceStages * sizeof(int32_t);
-    dWA = dW + sizeWQuant;
-    if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
-    } else if constexpr (paddingTagA == PaddingTag::PADDING_ND) {
-        // Optimal bandwidth for 512 Byte aligned reads
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, 512 / sizeof(ElementA));
-    } else if constexpr (paddingTagA == PaddingTag::PADDING_NZ) {
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k);
-    }
-
-    dWB = dWA + sizeWA;
-    if constexpr (paddingTagB == PaddingTag::PADDING_BLOCK_ND) {
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, k1, n1);
-    } else if constexpr (paddingTagB == PaddingTag::PADDING_ND) {
-        // Optimal bandwidth for 512 Byte aligned reads
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, 512 / sizeof(ElementB));
-    } else if constexpr (paddingTagB == PaddingTag::PADDING_NZ) {
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n);
-    }
-
-    if constexpr (paddingTagC == PaddingTag::PADDING_ND) {
-        dWC = dWA + sizeWA + sizeWB;
-    }
-
-    PaddingPerTokenMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC, paddingTagA, paddingTagB, paddingTagC>
-        <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dwQuant, dWA, dWB, dWC, dScale, dPerTokenScale, dTilingParams);
+    
+    PerTokenMatmulKernel<ArchTag, ElementA, LayoutA, ElementB, LayoutB, ElementC, LayoutC>
+        <<<tilingParams.blockDim, nullptr, stream>>>(fftsAddr, dA, dB, dC, dwQuant, dScale, dPerTokenScale, dTilingParams);
 }
 
-template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC,
-    PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
-size_t PaddingPerTokenMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
+template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC>
+size_t PerTokenMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
 {
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
-    using RemovePaddingC = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagC, ArchTag, ElementC, LayoutC>;
     uint32_t m = tilingParams.m;
     uint32_t n = tilingParams.n;
     uint32_t k = tilingParams.k;
@@ -272,38 +225,15 @@ size_t PaddingPerTokenMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
     uint32_t m0 = static_cast<uint32_t>(tilingParams.m0);
     uint32_t n0 = static_cast<uint32_t>(tilingParams.n0);
     uint32_t k0 = static_cast<uint32_t>(tilingParams.k0);
-    size_t sizeWA = 0, sizeWB = 0, sizeWC = 0;
     size_t sizeWQuant = 0;
 
     constexpr uint32_t workspaceStages = 2;
     constexpr uint32_t CORENUM = 24;
 
-    if constexpr (paddingTagA == PaddingTag::PADDING_BLOCK_ND) {
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, m1, k1);
-    } else if constexpr (paddingTagA == PaddingTag::PADDING_ND) {
-        // Optimal bandwidth for 512 Byte aligned reads
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k, 512 / sizeof(ElementA));
-    } else if constexpr (paddingTagA == PaddingTag::PADDING_NZ) {
-        sizeWA = PaddingBuilderA::Padding::GetWorkspaceSize(m, k);
-    }
-
-    if constexpr (paddingTagB == PaddingTag::PADDING_BLOCK_ND) {
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, k1, n1);
-    } else if constexpr (paddingTagB == PaddingTag::PADDING_ND) {
-        // Optimal bandwidth for 512 Byte aligned reads
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n, 512 / sizeof(ElementB));
-    } else if constexpr (paddingTagB == PaddingTag::PADDING_NZ) {
-        sizeWB = PaddingBuilderB::Padding::GetWorkspaceSize(k, n);
-    }
-
-    if constexpr (paddingTagC == PaddingTag::PADDING_ND) {
-        sizeWC = RemovePaddingC::Padding::GetWorkspaceSize(m, n, 512 / sizeof(ElementC));
-    }
-
     // LiTileShape::M * LiTileShape::N * coreNum * workspaceStages * sizeof(int32_t)
     sizeWQuant = m1 * n1 * CORENUM * workspaceStages * sizeof(int32_t);
 
-    return sizeWA + sizeWB + sizeWC + sizeWQuant;
+    return sizeWQuant;
 }
 
-#endif  // PADDING_PER_TOKEN_MATMUL_KERNEL_H
+#endif  // PER_TOKEN_MATMUL_KERNEL_H

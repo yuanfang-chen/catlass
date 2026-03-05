@@ -14,8 +14,6 @@
 #include <limits>
 #include "platform_info.h"
 
-enum class PaddingTag : uint8_t { PADDING_NONE = 0, PADDING_ND = 1, PADDING_BLOCK_ND = 2, PADDING_NZ = 3};
-
 double GetBandwidth(uint32_t nValue, uint32_t dValue, uint32_t srcDValue) {
     double a6 = 0.000000000000020146121020;
     double a5 = -0.000000000012456944162142;
@@ -76,195 +74,7 @@ double GetBandwidth(uint32_t nValue, uint32_t dValue, uint32_t srcDValue) {
     return unalignBand;
 }
 
-void GetPaddingTag(TilingParams& tilingParams, PlatformInfo& platformInfo) {
-    uint32_t m = tilingParams.m;
-    uint32_t n = tilingParams.n;
-    uint32_t k = tilingParams.k;
-    uint32_t m1 = tilingParams.m1;
-    uint32_t n1 = tilingParams.n1;
-    uint32_t k1 = tilingParams.k1;
-    uint32_t splitkFactor = tilingParams.splitkFactor;
-
-    uint64_t outterAxisA = m;
-    uint64_t innerAxisA = k;
-    uint32_t nValueA = std::min(m, m1);
-    uint32_t dValueA = std::min(k, k1);
-    if (static_cast<LayoutTag>(tilingParams.layoutTagA) == LayoutTag::TagColumnMajor) {
-        outterAxisA = k;
-        innerAxisA = m;
-        nValueA = std::min(k, k1);
-        dValueA = std::min(m, m1);
-    }
-
-    uint64_t outterAxisB = k;
-    uint64_t innerAxisB = n;
-    uint32_t nValueB = std::min(k, k1);
-    uint32_t dValueB = std::min(n, n1);
-    if (static_cast<LayoutTag>(tilingParams.layoutTagB) == LayoutTag::TagColumnMajor) {
-        outterAxisB = n;
-        innerAxisB = k;
-        nValueB = std::min(n, n1);
-        dValueB = std::min(k, k1);
-    }
-
-    double aBandwidthAiv = 30; // single core GB/s
-    size_t matrixASize = static_cast<size_t>(m) * k * 2;
-    if (matrixASize > 192 * 1024 * 1024) { // L2 cache size
-        aBandwidthAiv = 10;
-    }
-    double aBandwidthBeforePaddingAic = GetBandwidth(nValueA, dValueA, innerAxisA);
-    
-    uint32_t tasksAic = CeilDiv(m, m1) * CeilDiv(n, n1) * splitkFactor;
-    uint32_t blockDimAic = tasksAic > platformInfo.coreNum ? platformInfo.coreNum : tasksAic;
-    if (CeilDiv(m, m1) < blockDimAic / 2 && k <= k1 && CeilDiv(m, m1) <= 2) {
-        aBandwidthBeforePaddingAic = aBandwidthBeforePaddingAic / (blockDimAic / CeilDiv(m, m1)) * 1.5;
-    }
-    double aBandwidthAfterPaddingAic = 80;
-    if (nValueA < 16) {
-        aBandwidthAfterPaddingAic *= (static_cast<double>(nValueA) / 16);
-    }
-
-    double bBandwidthAiv = 30; // single core GB/s
-    size_t matrixBSize = static_cast<size_t>(k) * n * 2;
-    if (matrixBSize > 192 * 1024 * 1024) { // L2 cache size
-        bBandwidthAiv = 10;
-    }
-    double bBandwidthBeforePaddingAic = GetBandwidth(nValueB, dValueB, innerAxisB); 
-    if (CeilDiv(n, n1) < blockDimAic / 2 && k <= k1 && CeilDiv(n, n1) <= 2) {
-        bBandwidthBeforePaddingAic = bBandwidthBeforePaddingAic / (blockDimAic / CeilDiv(n, n1)) * 1.5;
-    }
-    double bBandwidthAfterPaddingAic = 80;
-    if (nValueB < 16) {
-        bBandwidthAfterPaddingAic *= (static_cast<double>(nValueB) / 16);
-    }
-
-    uint32_t actualM = std::min(m, m1);
-    uint32_t actualN = std::min(n, n1);
-    uint32_t roundMax = CeilDiv(CeilDiv(m, m1) * CeilDiv(n, n1) * splitkFactor, platformInfo.coreNum);
-    size_t aMaxDataSizeAic = static_cast<size_t>(roundMax) * actualM * CeilDiv(k, splitkFactor) * 2; // Byte
-    size_t bMaxDataSizeAic = static_cast<size_t>(roundMax) * actualN * CeilDiv(k, splitkFactor) * 2; // Byte
-
-    // padding simulator
-    size_t aMaxDataSizeAiv{0};
-    uint32_t tasksAivA{0};
-    {
-        uint32_t taskRows = 16;
-        uint32_t taskCols = 48 * 1024 / 2 / taskRows;
-        if (innerAxisA < taskCols) {
-            taskCols = innerAxisA;
-        }
-        if (outterAxisA < taskRows) {
-            taskRows = outterAxisA;
-        }
-        taskCols = RoundUp(innerAxisA / CeilDiv(innerAxisA, taskCols), 16);
-        tasksAivA = CeilDiv(outterAxisA, taskRows) * CeilDiv(innerAxisA, taskCols);
-        uint32_t maxTasksPerCore = CeilDiv(tasksAivA, platformInfo.coreNum * 2);
-        aMaxDataSizeAiv = maxTasksPerCore * taskCols * taskRows * 2;
-    }
-
-    size_t bMaxDataSizeAiv{0};
-    uint32_t tasksAivB{0};
-    {
-        uint32_t taskRows = 16;
-        uint32_t taskCols = 48 * 1024 / 2 / taskRows;
-        if (innerAxisB < taskCols) {
-            taskCols = innerAxisB;
-        }
-        if (outterAxisB < taskRows) {
-            taskRows = outterAxisB;
-        }
-        taskCols = RoundUp(innerAxisB / CeilDiv(innerAxisB, taskCols), 16);
-        tasksAivB = CeilDiv(outterAxisB, taskRows) * CeilDiv(innerAxisB, taskCols);
-        uint32_t maxTasksPerCore = CeilDiv(tasksAivB, platformInfo.coreNum * 2);
-        bMaxDataSizeAiv = maxTasksPerCore * taskCols * taskRows * 2;
-    }
-
-    double headCost = 1 + 7 * static_cast<double>(blockDimAic) / platformInfo.coreNum; // us
-    if (splitkFactor > 1) {
-        headCost = 1;
-    }
-    double t00 = static_cast<double>(aMaxDataSizeAic) / aBandwidthBeforePaddingAic / 1000
-        + static_cast<double>(bMaxDataSizeAic) / bBandwidthBeforePaddingAic / 1000;
-    double t01 = static_cast<double>(aMaxDataSizeAic) / aBandwidthBeforePaddingAic / 1000
-        + static_cast<double>(bMaxDataSizeAic) / bBandwidthAfterPaddingAic / 1000
-        + static_cast<double>(bMaxDataSizeAiv) / bBandwidthAiv / 1000 + headCost;
-    double t10 = static_cast<double>(aMaxDataSizeAic) / aBandwidthAfterPaddingAic / 1000
-        + static_cast<double>(bMaxDataSizeAic) / bBandwidthBeforePaddingAic / 1000
-        + static_cast<double>(aMaxDataSizeAiv) / aBandwidthAiv / 1000 + headCost;
-    double t11 = static_cast<double>(aMaxDataSizeAic) / aBandwidthAfterPaddingAic / 1000
-        + static_cast<double>(bMaxDataSizeAic) / bBandwidthAfterPaddingAic / 1000
-        + static_cast<double>(aMaxDataSizeAiv) / aBandwidthAiv / 1000
-        + static_cast<double>(bMaxDataSizeAiv) / bBandwidthAiv / 1000 + headCost + 2;
-    
-    double minCost = std::numeric_limits<double>::max();
-    PaddingTag paddingTagA = PaddingTag::PADDING_NONE;
-    PaddingTag paddingTagB = PaddingTag::PADDING_NONE;
-    if (minCost > t00) {
-        minCost = t00;
-    }
-    if (minCost > t01) {
-        minCost = t01;
-        paddingTagA = PaddingTag::PADDING_NONE;
-        paddingTagB = PaddingTag::PADDING_NZ;
-    }
-    if (minCost > t10) {
-        minCost = t10;
-        paddingTagA = PaddingTag::PADDING_NZ;
-        paddingTagB = PaddingTag::PADDING_NONE;
-    }
-    if (minCost > t11) {
-        minCost = t11;
-        paddingTagA = PaddingTag::PADDING_NZ;
-        paddingTagB = PaddingTag::PADDING_NZ;
-    }
-
-    if ((innerAxisA < 8 || (innerAxisA < 32 && (innerAxisA % 16 != 0))) && outterAxisA > 512) {
-        paddingTagA = PaddingTag::PADDING_NZ;
-    }
-    if ((innerAxisB < 8 || (innerAxisB < 32 && (innerAxisB % 16 != 0))) && outterAxisB > 512) {
-        paddingTagB = PaddingTag::PADDING_NZ;
-    }
-
-    // When the inner axis dimension is multiple of 8192, meta conflicts occur, requiring padding to improve bandwidth.
-    if (outterAxisA >= 2048 && innerAxisA > 8192 && innerAxisA % 8192 == 0) {
-        paddingTagA = PaddingTag::PADDING_NZ;
-    }
-    if (outterAxisB >= 2048 && innerAxisB > 8192 && innerAxisB % 8192 == 0) {
-        paddingTagB = PaddingTag::PADDING_NZ;
-    }
-
-    PaddingTag paddingTagC = PaddingTag::PADDING_NONE;
-    if (static_cast<size_t>(m) * n > 2048 * 2048 && n > 256 && (n % 128 != 0)) {
-        size_t totalDataSize = static_cast<size_t>(m) * k * CeilDiv(n, n1) * 2
-            + static_cast<size_t>(k) * n * CeilDiv(m, m1) * 2 + static_cast<size_t>(m) * n * 2;
-        if (totalDataSize < 192 * 1024 * 1024) { // L2 cache size
-            paddingTagC = PaddingTag::PADDING_ND;
-        }
-    }
-
-    tilingParams.paddingTagA = static_cast<uint8_t>(paddingTagA);
-    tilingParams.paddingTagB = static_cast<uint8_t>(paddingTagB); 
-    tilingParams.paddingTagC = static_cast<uint8_t>(paddingTagC);
-
-    uint32_t blockDim = blockDimAic;
-    uint32_t actualTasksAivA{0};
-    uint32_t actualTasksAivB{0};
-    if (tilingParams.paddingTagA && innerAxisA > 192) {
-        actualTasksAivA = tasksAivA;
-    }
-    if (tilingParams.paddingTagB && innerAxisB > 192) {
-        actualTasksAivB = tasksAivB;
-    }
-    uint32_t actualTasksAiv = std::max(actualTasksAivA, actualTasksAivB);
-    uint32_t blockDimAiv = CeilDiv(actualTasksAiv, 2) > platformInfo.coreNum 
-        ? platformInfo.coreNum : CeilDiv(actualTasksAiv, 2);
-    if (tilingParams.paddingTagA || tilingParams.paddingTagB) {
-        blockDim = std::max(blockDimAic, blockDimAiv);
-    }
-    tilingParams.blockDim = blockDim;
-}
-
-bool PaddingPerTokenMatmulB8Handler(TilingParams &params, PlatformInfo& platformInfo)
+bool PerTokenMatmulB8Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
     uint8_t kernelSerial = 11;
     uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
@@ -272,7 +82,7 @@ bool PaddingPerTokenMatmulB8Handler(TilingParams &params, PlatformInfo& platform
     
     // dtype int8_t -> 2
     params.tilingKey.SetTilingKey(kernelSerial, 
-        params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB, params.paddingTagC, 2); 
+        params.layoutTagA, params.layoutTagB, 0, 2); 
     return true;
 }
 
@@ -323,7 +133,7 @@ void SelectKernelB8(TilingParams &tilingParams, PlatformInfo& platformInfo)
 
     using HandlerPtr = bool (*)(TilingParams& tilingParams, PlatformInfo& platformInfo);
     HandlerPtr handlers[] = {
-        PaddingPerTokenMatmulB8Handler
+        PerTokenMatmulB8Handler
     };
 
     for (auto handler : handlers) {

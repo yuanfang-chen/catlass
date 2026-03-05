@@ -34,18 +34,18 @@ export LD_LIBRARY_PATH=/path/to/catlass/output/shared_lib/lib/:$LD_LIBRARY_PATH
 ├── dynamic_optimized_quant_matmul_per_token_basic.cpp
 ├── impl
 │   ├── kernel
-│   │   ├── padding_per_token_matmul_kernel.h
+│   │   ├── per_token_matmul_kernel.h
 │   ├── scripts
 │   │   ├── templates
-│   │   │   ├── padding_per_token_matmul_template.py
+│   │   │   ├── per_token_matmul_template.py
 │   │   ├── utils
 │   │   │   └── config.py
 │   │   └── wrapper_code_gen.py
 │   └── wrapper # 自动生成
-│       ├── padding_per_token_matmul_kernel_int8_t_layout00_padding000.cpp # 自动生成
-│       ├── padding_per_token_matmul_kernel_int8_t_layout01_padding000.cpp # 自动生成
-│       ├── padding_per_token_matmul_kernel_int8_t_layout10_padding000.cpp # 自动生成
-│       ├── padding_per_token_matmul_kernel_int8_t_layout11_padding000.cpp # 自动生成
+│       ├── per_token_matmul_kernel_int8_t_layout00.cpp # 自动生成
+│       ├── per_token_matmul_kernel_int8_t_layout01.cpp # 自动生成
+│       ├── per_token_matmul_kernel_int8_t_layout10.cpp # 自动生成
+│       ├── per_token_matmul_kernel_int8_t_layout11.cpp # 自动生成
 └── include
     ├── do_tiling_b8.h
     ├── dynamic_optimized_matmul.h
@@ -99,4 +99,4 @@ Compare success.
 当前样例输出数据类型为`fp16`，如需修改为`bf16`，请进行以下代码修改后重新编译执行：
 - 在`examples/103_dynamic_optimized_quant_matmul_per_token_basic/include/do_tiling_b8.h`中，将所有`DoTilingB8LayoutXX`函数中使用的`fp16_t`替换为`bfloat16`。
 - 在`examples/103_dynamic_optimized_quant_matmul_per_token_basic/dynamic_optimized_quant_matmul_per_token_basic.cpp`中，搜索`fp16_t`替换为`bfloat16`。
-- 在`examples/103_dynamic_optimized_quant_matmul_per_token_basic/impl/scripts/padding_per_token_matmul_template.py`中，将`element_c`由`half`替换为`bfloat16`。
+- 在`examples/103_dynamic_optimized_quant_matmul_per_token_basic/impl/scripts/per_token_matmul_template.py`中，将`element_c`由`half`替换为`bfloat16`。

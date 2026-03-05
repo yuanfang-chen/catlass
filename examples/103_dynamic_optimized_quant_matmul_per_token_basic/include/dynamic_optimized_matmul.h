@@ -30,7 +30,7 @@ void DoTiling(TilingParams &tilingParams, PlatformInfo &platformInfo)
 template <class DType>
 void SelectKernel(TilingParams &tilingParams, PlatformInfo &platformInfo)
 {
-    SelectKernelB16(tilingParams, platformInfo);
+    SelectKernelB8(tilingParams, platformInfo);
 }
 
 template <class DType>
@@ -73,10 +73,6 @@ void PrintTilingParams(TilingParams &tilingParams, PlatformInfo& platformInfo)
               << "│ mTileInL0:   " << std::setw(30) << static_cast<uint32_t>(tilingParams.m0) << " │\n"
               << "│ nTileInL0:   " << std::setw(30) << static_cast<uint32_t>(tilingParams.n0) << " │\n"
               << "│ kTileInL0:   " << std::setw(30) << static_cast<uint32_t>(tilingParams.k0) << " │\n"
-              << "├───────────────────┼─────────────────────────┤\n"
-              << "│ paddingTagA: " << std::setw(30) << static_cast<uint32_t>(tilingParams.paddingTagA) << " │\n"
-              << "│ paddingTagB: " << std::setw(30) << static_cast<uint32_t>(tilingParams.paddingTagB) << " │\n"
-              << "│ paddingTagC: " << std::setw(30) << static_cast<uint32_t>(tilingParams.paddingTagC) << " │\n"
               << "├───────────────────┼─────────────────────────┤\n"
               << "│ swizzleOfs:  " << std::setw(30) << static_cast<uint32_t>(tilingParams.swizzleOffset) << " │\n"
               << "│ swizzleDir:  " << std::setw(30) << static_cast<uint32_t>(tilingParams.swizzleDirection) << " │\n"
