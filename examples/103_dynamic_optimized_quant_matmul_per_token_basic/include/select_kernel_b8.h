@@ -264,7 +264,7 @@ void GetPaddingTag(TilingParams& tilingParams, PlatformInfo& platformInfo) {
     tilingParams.blockDim = blockDim;
 }
 
-bool PaddingPerTokenMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
+bool PaddingPerTokenMatmulB8Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
     uint8_t kernelSerial = 11;
     uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
@@ -305,7 +305,7 @@ void SetL0Tile(TilingParams &tilingParams, PlatformInfo &platformInfo)
     tilingParams.k0 = k0;
 }
 
-void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
+void SelectKernelB8(TilingParams &tilingParams, PlatformInfo& platformInfo)
 {
     // Temporarily store the original layoutTagA and layoutTagB
     uint8_t layoutTagATmp = tilingParams.layoutTagA;
@@ -323,7 +323,7 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
 
     using HandlerPtr = bool (*)(TilingParams& tilingParams, PlatformInfo& platformInfo);
     HandlerPtr handlers[] = {
-        PaddingPerTokenMatmulB16Handler
+        PaddingPerTokenMatmulB8Handler
     };
 
     for (auto handler : handlers) {

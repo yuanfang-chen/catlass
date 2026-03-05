@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef ADJUST_TILING_B16_H
-#define ADJUST_TILING_B16_H
+#ifndef ADJUST_TILING_B8_H
+#define ADJUST_TILING_B8_H
 
 #include "utils.h"
 #include "tiling_params.h"
@@ -20,7 +20,7 @@
 using fp16_t = op::fp16_t;
 using bfloat16 = op::bfloat16;
 
-void DoTilingB16Layout00(TilingParams &tilingParams, PlatformInfo& platformInfo)
+void DoTilingB8Layout00(TilingParams &tilingParams, PlatformInfo& platformInfo)
 {
     uint32_t m = tilingParams.m;
     uint32_t n = tilingParams.n;
@@ -58,7 +58,7 @@ void DoTilingB16Layout00(TilingParams &tilingParams, PlatformInfo& platformInfo)
     SetTile(tilingParams, m1, n1, k1);
 }
 
-void DoTilingB16Layout01(TilingParams &tilingParams, PlatformInfo& platformInfo)
+void DoTilingB8Layout01(TilingParams &tilingParams, PlatformInfo& platformInfo)
 {
     uint32_t m = tilingParams.m;
     uint32_t n = tilingParams.n;
@@ -113,7 +113,7 @@ void DoTilingB16Layout01(TilingParams &tilingParams, PlatformInfo& platformInfo)
     SetTile(tilingParams, m1, n1, k1);
 }
 
-void DoTilingB16Layout10(TilingParams &tilingParams, PlatformInfo& platformInfo)
+void DoTilingB8Layout10(TilingParams &tilingParams, PlatformInfo& platformInfo)
 {
     uint32_t m = tilingParams.m;
     uint32_t n = tilingParams.n;
@@ -162,7 +162,7 @@ void DoTilingB16Layout10(TilingParams &tilingParams, PlatformInfo& platformInfo)
     SetTile(tilingParams, m1, n1, k1); 
 }
 
-void DoTilingB16Layout11(TilingParams &tilingParams, PlatformInfo& platformInfo)
+void DoTilingB8Layout11(TilingParams &tilingParams, PlatformInfo& platformInfo)
 {
     uint32_t m = tilingParams.m;
     uint32_t n = tilingParams.n;
@@ -207,6 +207,6 @@ void DoTilingB16Layout11(TilingParams &tilingParams, PlatformInfo& platformInfo)
 }
 
 using FuncType = void (*)(TilingParams &tilingParams, PlatformInfo& platformInfo);
-std::array<std::array<FuncType, 2>, 2> DoTilingB16 = {
-    {{{DoTilingB16Layout00, DoTilingB16Layout01}}, {{DoTilingB16Layout10, DoTilingB16Layout11}}}};
-#endif  // ADJUST_TILING_B16_H
+std::array<std::array<FuncType, 2>, 2> DoTilingB8 = {
+    {{{DoTilingB8Layout00, DoTilingB8Layout01}}, {{DoTilingB8Layout10, DoTilingB8Layout11}}}};
+#endif  // ADJUST_TILING_B8_H

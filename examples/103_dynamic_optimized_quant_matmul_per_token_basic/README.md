@@ -1,7 +1,17 @@
 # DynamicOptimizedQuantMatmulPerTokenBasic Example Readme
 ## 1 背景
 
-基于泛化性要求，本样例在样例102之外，新增了处理量化Matmul的泛化工程实现，目前支持PerToken量化Matmul基础模板。
+基于泛化性要求，本样例在样例102之外，新增了处理量化Matmul的泛化工程实现，本样例目前支持PerToken-PerChannel量化Matmul基础模板。
+
+量化被广泛应用于现代高性能计算的深度学习模型中，特别是在推理过程中。通过量化，模型可以在硬件上更高效地运行，减少计算资源的消耗和加速推理过程，同时降低模型的存储需求。
+
+根据对算子的不同输入Tensor采用不同的量化计算级别，可将目前的量化分为不同的量化模式。目前支持的量化计算模式包括：PerToken量化和PerChannel量化。在以下的介绍中，m、n、k变量分别表示Tensor计算的不同轴大小。左矩阵、右矩阵分别指进行矩阵乘法计算的两个输入Tensor。
+
+- PerToken量化：通常用于量化左矩阵，对每个Token（即左矩阵的一行）使用独立的量化参数进行计算。假设左矩阵shape为(m, k)，k为reduce轴，则生成的PerToken量化参数的shape为(m, )。
+
+- PerChannel量化：通常用于量化右矩阵，对每个Channel（即右矩阵的一列）使用独立的量化参数进行计算。假设右矩阵shape为(k, n)，k为reduce轴，则生成的PerChannel量化参数的shape为(n, )。
+
+一般左矩阵代表激活activation（A）、右矩阵代表权重weight（W），本样例目前支持左右矩阵输入数据类型为int8、对左矩阵进行PerToken量化+对右矩阵进行PerChannel量化的场景，可简记为W8A8 PerToken-PerChannel 全量化Matmul场景。
 
 ## 2 文档索引和约束说明
 ### 2.1 工程说明
@@ -37,11 +47,11 @@ export LD_LIBRARY_PATH=/path/to/catlass/output/shared_lib/lib/:$LD_LIBRARY_PATH
 │       ├── padding_per_token_matmul_kernel_int8_t_layout10_padding000.cpp # 自动生成
 │       ├── padding_per_token_matmul_kernel_int8_t_layout11_padding000.cpp # 自动生成
 └── include
-    ├── do_tiling_b16.h
+    ├── do_tiling_b8.h
     ├── dynamic_optimized_matmul.h
     ├── launch_map.h # 自动生成
     ├── platform_info.h
-    ├── select_kernel_b16.h
+    ├── select_kernel_b8.h
     ├── tiling_params.h
     └── utils.h
 ```
@@ -87,6 +97,6 @@ Compare success.
 --------------
 
 当前样例输出数据类型为`fp16`，如需修改为`bf16`，请进行以下代码修改后重新编译执行：
-- 在`examples/103_dynamic_optimized_quant_matmul_per_token_basic/include/do_tiling_b16.h`中，将所有`DoTilingB16LayoutXX`函数中使用的`fp16_t`替换为`bfloat16`。
+- 在`examples/103_dynamic_optimized_quant_matmul_per_token_basic/include/do_tiling_b8.h`中，将所有`DoTilingB8LayoutXX`函数中使用的`fp16_t`替换为`bfloat16`。
 - 在`examples/103_dynamic_optimized_quant_matmul_per_token_basic/dynamic_optimized_quant_matmul_per_token_basic.cpp`中，搜索`fp16_t`替换为`bfloat16`。
 - 在`examples/103_dynamic_optimized_quant_matmul_per_token_basic/impl/scripts/padding_per_token_matmul_template.py`中，将`element_c`由`half`替换为`bfloat16`。

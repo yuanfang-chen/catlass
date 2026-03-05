@@ -14,8 +14,8 @@
 #include <iostream>
 #include <iomanip>
 
-#include "do_tiling_b16.h"
-#include "select_kernel_b16.h"
+#include "do_tiling_b8.h"
+#include "select_kernel_b8.h"
 #include "launch_map.h"
 
 template <class DType>
@@ -24,7 +24,7 @@ void DoTiling(TilingParams &tilingParams, PlatformInfo &platformInfo)
     uint32_t layoutTagA = tilingParams.layoutTagA;
     uint32_t layoutTagB = tilingParams.layoutTagB;
 
-    DoTilingB16[layoutTagA][layoutTagB](tilingParams, platformInfo);
+    DoTilingB8[layoutTagA][layoutTagB](tilingParams, platformInfo);
 }
 
 template <class DType>
