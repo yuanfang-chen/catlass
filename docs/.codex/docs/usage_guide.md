@@ -77,7 +77,6 @@
 
 - **catlass_test**：仓库根目录含 `build.sh`、`3rdparty/`、`torch_catlass_dev/`；构建命令在 catlass_test 根目录执行。
 - **torch_catlass_dev**：本目录为“封装产物”的源码根目录，`.codex` 与 **AGENTS.md** 均位于此目录下；任务与文档中的路径均以 **torch_catlass_dev** 为根。
-- **catlass_DSL**：另一仓库，其 `.codex` 与 AGENTS 实践被**参考**用于生成本目录的 `.codex` 与 AGENTS.md；两处约定可独立演进，仅保持结构一致即可。
 
 ---
 
