@@ -8,12 +8,12 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_TILE_COPY_L0C_TO_UB_950_HPP
-#define CATLASS_GEMM_TILE_COPY_L0C_TO_UB_950_HPP
+#ifndef CATLASS_GEMM_TILE_ASCEND950_COPY_L0C_TO_UB_950_HPP
+#define CATLASS_GEMM_TILE_ASCEND950_COPY_L0C_TO_UB_950_HPP
 
 #include "catlass/arch/arch.hpp"
 #include "catlass/catlass.hpp"
-#include "catlass/gemm/tile/copy_l0c_to_dst.hpp"
+#include "catlass/gemm/tile/ascend950/copy_l0c_to_dst.hpp"
 #include "tla/tensor.hpp"
 
 #if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510)
@@ -169,4 +169,4 @@ struct CopyL0CToUBTla<
 
 } // namespace Catlass::Gemm::Tile
 
-#endif // CATLASS_GEMM_TILE_COPY_L0C_TO_UB_950_HPP
+#endif // CATLASS_GEMM_TILE_ASCEND950_COPY_L0C_TO_UB_950_HPP

@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_TILE_COPY_GM_TO_L1_950_HPP
-#define CATLASS_GEMM_TILE_COPY_GM_TO_L1_950_HPP
+#ifndef CATLASS_GEMM_TILE_ASCEND950_COPY_GM_TO_L1_HPP
+#define CATLASS_GEMM_TILE_ASCEND950_COPY_GM_TO_L1_HPP
 
 #include "catlass/arch/arch.hpp"
 #include "catlass/catlass.hpp"
@@ -31,7 +31,7 @@ struct TileCopyTla<
     // Methods
 
     CATLASS_DEVICE
-    TileCopyTla() {};
+    TileCopyTla(){};
 
     template <class TensorDst, class TensorSrc>
     CATLASS_DEVICE void operator()(
@@ -85,13 +85,10 @@ struct TileCopyTla<
     // Methods
 
     CATLASS_DEVICE
-    TileCopyTla() {};
+    TileCopyTla(){};
 
     template <class TensorDst, class TensorSrc>
-    CATLASS_DEVICE void operator()(
-        TensorDst const &dstTensor,
-        TensorSrc const &srcTensor
-    )
+    CATLASS_DEVICE void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
     {
         static_assert(
             tla::detail::iszN<typename TensorSrc::Element, typename TensorSrc::Layout>::value
@@ -129,7 +126,7 @@ struct TileCopyTla<
     // Methods
 
     CATLASS_DEVICE
-    TileCopyTla() {};
+    TileCopyTla(){};
 
     template <class TensorDst, class TensorSrc>
     CATLASS_DEVICE void operator()(
@@ -184,13 +181,10 @@ struct TileCopyTla<
     // Methods
 
     CATLASS_DEVICE
-    TileCopyTla() {};
+    TileCopyTla(){};
 
     template <class TensorDst, class TensorSrc>
-    CATLASS_DEVICE void operator()(
-        TensorDst const &dstTensor,
-        TensorSrc const &srcTensor
-    )
+    CATLASS_DEVICE void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
     {
         static_assert(
             tla::detail::isnZ<typename TensorSrc::Element, typename TensorSrc::Layout>::value
@@ -229,7 +223,7 @@ struct TileCopyTla<
     // Methods
 
     CATLASS_DEVICE
-    TileCopyTla() {};
+    TileCopyTla(){};
 
     template <class TensorDst, class TensorSrc>
     CATLASS_DEVICE void operator()(TensorDst const &dstTensor, TensorSrc const &srcTensor)
@@ -259,4 +253,4 @@ struct TileCopyTla<
 
 } // namespace Catlass::Gemm::Tile
 
-#endif // CATLASS_GEMM_TILE_COPY_GM_TO_L1_950_HPP
+#endif // 

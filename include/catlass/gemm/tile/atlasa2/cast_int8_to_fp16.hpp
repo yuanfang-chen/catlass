@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_TILE_CAST_INT8_TO_FP16_HPP
-#define CATLASS_GEMM_TILE_CAST_INT8_TO_FP16_HPP
+#ifndef CATLASS_GEMM_TILE_ATLASA2_CAST_INT8_TO_FP16_HPP
+#define CATLASS_GEMM_TILE_ATLASA2_CAST_INT8_TO_FP16_HPP
 
 #include "catlass/catlass.hpp"
 #include "catlass/arch/resource.hpp"
@@ -187,4 +187,4 @@ protected:
 
 } // namespace Catlass::Gemm::Tile
 
-#endif // CATLASS_GEMM_TILE_CAST_INT8_TO_FP16_HPP
+#endif // CATLASS_GEMM_TILE_ATLASA2_CAST_INT8_TO_FP16_HPP

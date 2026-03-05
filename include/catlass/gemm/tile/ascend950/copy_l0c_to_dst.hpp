@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_TILE_COPY_L0C_TO_GM_HPP
-#define CATLASS_GEMM_TILE_COPY_L0C_TO_GM_HPP
+#ifndef CATLASS_GEMM_TILE_ASCEND950_COPY_L0C_TO_DST_HPP
+#define CATLASS_GEMM_TILE_ASCEND950_COPY_L0C_TO_DST_HPP
 
 #include "catlass/catlass.hpp"
 #include "catlass/arch/arch.hpp"
@@ -239,4 +239,4 @@ struct CopyL0CToUBTla {
 
 }  // namespace Catlass::Gemm::Tile
 
-#endif // CATLASS_GEMM_TILE_COPY_L0C_TO_GM_HPP
+#endif // CATLASS_GEMM_TILE_ASCEND950_COPY_L0C_TO_DST_HPP
