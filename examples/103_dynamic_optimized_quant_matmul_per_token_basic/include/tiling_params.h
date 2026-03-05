@@ -35,7 +35,7 @@ union TilingKey {
         uint64_t layoutTagC : 4;  // 0-3
         uint64_t layoutTagB : 4;  // 4-7
         uint64_t layoutTagA : 4;  // 8-11
-        uint64_t reserveBit : 28; // 12-51 May be used in the future
+        uint64_t reserveBit : 40; // 12-51 May be used in the future
         uint64_t dtype : 4;       // 52-55
         uint64_t templateKernelSerial : 8; // 56-63
     } bits;
