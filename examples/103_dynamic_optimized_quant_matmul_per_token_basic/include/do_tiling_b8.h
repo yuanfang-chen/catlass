@@ -11,11 +11,11 @@
 #ifndef ADJUST_TILING_B8_H
 #define ADJUST_TILING_B8_H
 
+#include <opdev/bfloat16.h>
+#include <opdev/fp16_t.h>
 #include "utils.h"
 #include "tiling_params.h"
 #include "platform_info.h"
-#include <opdev/bfloat16.h>
-#include <opdev/fp16_t.h>
 
 using fp16_t = op::fp16_t;
 using bfloat16 = op::bfloat16;

@@ -14,66 +14,6 @@
 #include <limits>
 #include "platform_info.h"
 
-double GetBandwidth(uint32_t nValue, uint32_t dValue, uint32_t srcDValue) {
-    double a6 = 0.000000000000020146121020;
-    double a5 = -0.000000000012456944162142;
-    double a4 = -0.000000006738536427145036;
-    double a3 = 0.000007301215580838747961;
-    double a2 = -0.002146456956750821074703;
-    double a1 = 0.312849910814454512664184;
-    double a0 = 0.1;
-    double unalignBand = a6 * pow(static_cast<double>(dValue), 6) + a5 * pow(static_cast<double>(dValue), 5)
-        + a4 * pow(static_cast<double>(dValue), 4) + a3 * pow(static_cast<double>(dValue), 3)
-        + a2 * pow(static_cast<double>(dValue), 2) + a1 * static_cast<double>(dValue) + a0;
-    
-    if (dValue == srcDValue && dValue <= 128) {
-        if (dValue % 16 == 0) {
-            unalignBand = 60;
-        }
-    }
-    if (srcDValue >= 65536) {
-        unalignBand = 1;
-    }
-
-    if (srcDValue % 256 == 0) {
-        unalignBand = static_cast<double>(100) / 30 * unalignBand;
-    } else if (srcDValue % 128 == 0) {
-        unalignBand = static_cast<double>(80) / 30 * unalignBand;
-    } else if (srcDValue % 64 == 0) {
-        unalignBand = static_cast<double>(50) / 30 * unalignBand;
-    } else if (srcDValue % 16 == 0) {
-        unalignBand = static_cast<double>(40) / 30 * unalignBand;
-    }
-
-    unalignBand = std::min(unalignBand, 80.0);
-
-    if (dValue % 256 == 0) {
-        if (nValue < 16) {
-            double b2 = -0.003332381309698882569659;
-            double b1 = 0.113578920178116271610946;
-            double b0 = 0.016102868630357251855667;
-            unalignBand = unalignBand * (b2 * pow(nValue, 2) + b1 * nValue + b0);
-        }
-    } else if (dValue % 32 == 0) {
-        if (nValue < 32) {
-            double b2 = -0.000298086120946179481978;
-            double b1 = 0.045309519479127147167929;
-            double b0 = 0.035130178145161221336945;
-            unalignBand = unalignBand * (b2 * pow(nValue, 2) + b1 * nValue + b0);
-        }
-
-    } else {
-        if (nValue < 64) {
-            double b3 = 0.000001809180573350345869;
-            double b2 = -0.000469676727179688081274;
-            double b1 = 0.038963259596073690493867;
-            double b0 = 0.003942641759904389614499;
-            unalignBand = unalignBand * (b3 * pow(nValue, 3) + b2 * pow(nValue, 2) + b1 * nValue + b0);
-        }
-    }
-    return unalignBand;
-}
-
 bool PerTokenMatmulB8Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
     uint8_t kernelSerial = 11;
