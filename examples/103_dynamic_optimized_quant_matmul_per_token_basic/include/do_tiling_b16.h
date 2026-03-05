@@ -37,11 +37,11 @@ void DoTilingB16Layout00(TilingParams &tilingParams, PlatformInfo& platformInfo)
         }
     } else {
         m1 = 128;
-        n1 = RoundUp(n, 16);
+        n1 = RoundUp(n, 32);
         uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
         uint32_t m1t = m1;
-        while (JudgeSpace<fp16_t>(m1t + 16, n1, k1, platformInfo)) {
-            m1t += 16;
+        while (JudgeSpace<fp16_t>(m1t + 32, n1, k1, platformInfo)) {
+            m1t += 32;
             uint32_t blocks = CeilDiv(m, m1t) * CeilDiv(n, n1);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
                 m1 = m1t;
@@ -78,8 +78,8 @@ void DoTilingB16Layout01(TilingParams &tilingParams, PlatformInfo& platformInfo)
     uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
     if (m < n) {
         uint32_t n1t = n1;
-        while (JudgeSpace<fp16_t>(m1, n1t + 16, k1, platformInfo)) {
-            n1t += 16;
+        while (JudgeSpace<fp16_t>(m1, n1t + 32, k1, platformInfo)) {
+            n1t += 32;
             uint32_t blocks = CeilDiv(m, m1) * CeilDiv(n, n1t);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
                 n1 = n1t;
@@ -89,8 +89,8 @@ void DoTilingB16Layout01(TilingParams &tilingParams, PlatformInfo& platformInfo)
         BalanceWorkload(n, m, n1, m1, 64, platformInfo); 
     } else {
         uint32_t m1t = m1;
-        while (JudgeSpace<fp16_t>(m1t + 16, n1, k1, platformInfo)) {
-            m1t += 16;
+        while (JudgeSpace<fp16_t>(m1t + 32, n1, k1, platformInfo)) {
+            m1t += 32;
             uint32_t blocks = CeilDiv(m, m1t) * CeilDiv(n, n1);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
                 m1 = m1t;
@@ -125,24 +125,24 @@ void DoTilingB16Layout10(TilingParams &tilingParams, PlatformInfo& platformInfo)
         k1 = 256;
     }
     if (m < m1) {
-        m1 = RoundUp(m, 16);
+        m1 = RoundUp(m, 32);
     }
     if (n < n1) {
-        n1 = RoundUp(n, 16);
+        n1 = RoundUp(n, 32);
     }
 
     uint32_t blocks = CeilDiv(m, m1) * CeilDiv(n, n1);
     if (blocks <= platformInfo.coreNum / 4) {
-        if (n1 > 16) {
+        if (n1 > 32) {
             n1 /= 2;
         }
-        if (m1 > 16) {
+        if (m1 > 32) {
             m1 /= 2;
         }
     } else if (blocks <= platformInfo.coreNum / 2) {
         if (m1 > n1) {
             m1 /= 2;
-        } else if (n1 > 16) {
+        } else if (n1 > 32) {
             n1 /= 2;
         }
     }
@@ -155,8 +155,8 @@ void DoTilingB16Layout10(TilingParams &tilingParams, PlatformInfo& platformInfo)
             n1 = 128;
         }
     }
-    m1 = m1 / 16 * 16;
-    n1 = n1 / 16 * 16;
+    m1 = m1 / 32 * 32;
+    n1 = n1 / 32 * 32;
     k1 = GetMaxK1<fp16_t>(m1, n1, platformInfo);
     SetTile(tilingParams, m1, n1, k1); 
 }
@@ -179,11 +179,11 @@ void DoTilingB16Layout11(TilingParams &tilingParams, PlatformInfo& platformInfo)
         }
     } else {
         n1 = 128;
-        m1 = RoundUp(m, 16);
+        m1 = RoundUp(m, 32);
         uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
         uint32_t n1t = n1;
-        while (JudgeSpace<fp16_t>(n1t + 16, m1, k1, platformInfo)) {
-            n1t += 16;
+        while (JudgeSpace<fp16_t>(n1t + 32, m1, k1, platformInfo)) {
+            n1t += 32;
             uint32_t blocks = CeilDiv(n, n1t) * CeilDiv(m, m1);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
                 n1 = n1t;

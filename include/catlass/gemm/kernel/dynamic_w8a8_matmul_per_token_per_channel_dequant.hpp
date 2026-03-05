@@ -194,8 +194,8 @@ public:
         BlockScheduler blockScheduler;
         BlockMmad blockMmad(params.l1TileShape, params.l0TileShape, resource);
 
-        AscendC::GlobalTensor<ElementScale> gmScale;
-        gmScale.SetGlobalBuffer(params.ptrScale);
+        // AscendC::GlobalTensor<ElementScale> gmScale;
+        // gmScale.SetGlobalBuffer(params.ptrScale);
         AscendC::GlobalTensor<ElementA> gmA;
         gmA.SetGlobalBuffer(params.ptrA);
         AscendC::GlobalTensor<ElementB> gmB;
@@ -241,33 +241,33 @@ public:
             MatrixCoord offsetA{blockCoord.m() * params.l1TileShape.m(), blockCoord.k() * params.l1TileShape.k()};
             MatrixCoord offsetB{blockCoord.k() * params.l1TileShape.k(), blockCoord.n() * params.l1TileShape.n()};
             MatrixCoord offsetC{(stageId * coreNum + coreIdx) * params.l1TileShape.m(), 0};
-            int64_t gmOffsetScale = static_cast<int64_t>(blockCoord.n() * params.l1TileShape.n());
+            // int64_t gmOffsetScale = static_cast<int64_t>(blockCoord.n() * params.l1TileShape.n());
             int64_t gmOffsetA = layoutA.GetOffset(offsetA);
             int64_t gmOffsetB = layoutB.GetOffset(offsetB);
             int64_t gmOffsetC = layoutC.GetOffset(offsetC);
             
             /* HERE ! AIC */
             // Compute block-scoped matrix multiply-add
-            // if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
-            //     blockMmad(
-            //         // gmScale[gmOffsetScale], layoutScale,
-            //         gmA[gmOffsetA], layoutA,
-            //         gmB[gmOffsetB], layoutB,
-            //         gmC[gmOffsetC], layoutC,
-            //         actualBlockShape,
-            //         callbackBeforeFixpipe, callbackAfterFixpipe
-            //     );
-            // } else {
-            //     callbackBeforeFixpipe();
-            //     blockMmad(
-            //         // gmScale[gmOffsetScale], layoutScale,
-            //         gmA[gmOffsetA], layoutA,
-            //         gmB[gmOffsetB], layoutB,
-            //         gmC[gmOffsetC], layoutC,
-            //         actualBlockShape
-            //     );
-            //     callbackAfterFixpipe();
-            // }
+            if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
+                blockMmad(
+                    // gmScale[gmOffsetScale], layoutScale,
+                    gmA[gmOffsetA], layoutA,
+                    gmB[gmOffsetB], layoutB,
+                    gmC[gmOffsetC], layoutC,
+                    actualBlockShape,
+                    callbackBeforeFixpipe, callbackAfterFixpipe
+                );
+            } else {
+                callbackBeforeFixpipe();
+                blockMmad(
+                    // gmScale[gmOffsetScale], layoutScale,
+                    gmA[gmOffsetA], layoutA,
+                    gmB[gmOffsetB], layoutB,
+                    gmC[gmOffsetC], layoutC,
+                    actualBlockShape
+                );
+                callbackAfterFixpipe();
+            }
             /* HERE ! AIC */
 
             stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
@@ -281,7 +281,7 @@ public:
             uint32_t aivComputeStageId = (stageId >= stageUsed) ?
                 (stageId - stageUsed) : (stageId + WORKSPACE_STAGES - stageUsed);
             /* HERE ! AIC */
-            // Arch::CrossCoreWaitFlag(flagAivFinishComputeList[aivComputeStageId]);
+            Arch::CrossCoreWaitFlag(flagAivFinishComputeList[aivComputeStageId]);
             /* HERE ! AIC */
             --stageUsed;
         }
@@ -335,7 +335,7 @@ public:
             auto layoutBlockC = layoutC.GetTileLayout(actualBlockShapeMNK.GetCoordMN());
 
             /* HERE ! AIV */
-            // Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
+            Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
             /* HERE ! AIV */
             blockEpilogue(blockShapeMNK, blockCoordMNK, actualBlockShapeMNK, gmBlockC, layoutBlockC);
             Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishComputeList[stageId]);
@@ -361,7 +361,7 @@ private:
         void operator()() const
         {
             /* HERE ! CrossCoreWaitFlag */
-            // Arch::CrossCoreWaitFlag(ptr->flagAivFinishComputeList[stageId]);
+            Arch::CrossCoreWaitFlag(ptr->flagAivFinishComputeList[stageId]);
             /* HERE ! CrossCoreWaitFlag */
         }
 
