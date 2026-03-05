@@ -12,38 +12,38 @@
 #define CATLASS_GEMM_TILE_TILE_COPY_HPP
 
 #include <type_traits>
+
 #include "catlass/catlass.hpp"
 #include "catlass/detail/tag_to_layout.hpp"
-#include "tla/tensor.hpp"
 #include "catlass/gemm/tile/tile_copy_tla.hpp"
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
-#include "catlass/gemm/tile/copy_gm_to_l1.hpp"
-#include "catlass/gemm/tile/copy_l1_to_fp.hpp"
-#include "catlass/gemm/tile/copy_l0c_to_gm.hpp"
-#include "catlass/gemm/tile/copy_l1_to_l0a.hpp"
-#include "catlass/gemm/tile/copy_l1_to_l0b.hpp"
-#include "catlass/gemm/tile/copy_l1_to_bt.hpp"
-#include "catlass/gemm/tile/copy_gm_to_ub.hpp"
-#include "catlass/gemm/tile/copy_ub_to_gm.hpp"
-#include "catlass/gemm/tile/cast_int4_to_int8.hpp"
-#include "catlass/gemm/tile/cast_int8_to_fp16.hpp"
-#include "catlass/gemm/tile/cast_fp8_to_fp16.hpp"
+#include "tla/tensor.hpp"
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
+#include "catlass/gemm/tile/a2/cast_fp8_to_fp16.hpp"
+#include "catlass/gemm/tile/a2/cast_int4_to_int8.hpp"
+#include "catlass/gemm/tile/a2/cast_int8_to_fp16.hpp"
+#include "catlass/gemm/tile/a2/copy_gm_to_l1.hpp"
+#include "catlass/gemm/tile/a2/copy_gm_to_ub.hpp"
+#include "catlass/gemm/tile/a2/copy_l0c_to_gm.hpp"
+#include "catlass/gemm/tile/a2/copy_l1_to_bt.hpp"
+#include "catlass/gemm/tile/a2/copy_l1_to_fp.hpp"
+#include "catlass/gemm/tile/a2/copy_l1_to_l0a.hpp"
+#include "catlass/gemm/tile/a2/copy_l1_to_l0b.hpp"
+#include "catlass/gemm/tile/a2/copy_ub_to_gm.hpp"
 #endif
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
-#include "catlass/gemm/tile/copy_gm_to_l1_950.hpp"
-#include "catlass/gemm/tile/copy_l0c_to_gm_950.hpp"
-#include "catlass/gemm/tile/copy_l0c_to_ub_950.hpp"
-#include "catlass/gemm/tile/copy_l1_to_l0a_950.hpp"
-#include "catlass/gemm/tile/copy_l1_to_l0b_950.hpp"
-#include "catlass/gemm/tile/copy_l1_to_bt_950.hpp"
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 3510)
+#include "catlass/gemm/tile/950/copy_gm_to_l1.hpp"
+#include "catlass/gemm/tile/950/copy_l0c_to_gm.hpp"
+#include "catlass/gemm/tile/950/copy_l0c_to_ub.hpp"
+#include "catlass/gemm/tile/950/copy_l1_to_bt.hpp"
+#include "catlass/gemm/tile/950/copy_l1_to_l0a.hpp"
+#include "catlass/gemm/tile/950/copy_l1_to_l0b.hpp"
 #endif
 #include "catlass/gemm/helper.hpp"
 
-
 namespace Catlass::Gemm::Tile {
 
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
-    template <
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
+template <
     /// Tag indicating architecture
     class ArchTag,
     /// GemmType for A matrix operand
@@ -53,49 +53,34 @@ namespace Catlass::Gemm::Tile {
     /// GemmType type for C matrix operand
     class CType,
     /// GemmType type for Bias operand
-    class BiasType = void
->
+    class BiasType = void>
 struct TileCopy {
     using ElementA = typename AType::Element;
     using ElementB = typename BType::Element;
-    using ElementAccumulator =
-        typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
+    using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
 
     using CopyGmToL1A = Gemm::Tile::CopyGmToL1<ArchTag, AType>;
     using CopyGmToL1B = Gemm::Tile::CopyGmToL1<ArchTag, BType>;
-    using CopyL1ToL0A = Gemm::Tile::CopyL1ToL0A<
-        ArchTag, typename helper::L1ATypeSelector<AType>::L1AType>;
-    using CopyL1ToL0B = Gemm::Tile::CopyL1ToL0B<
-        ArchTag, typename helper::L1BTypeSelector<BType>::L1BType>;
+    using CopyL1ToL0A = Gemm::Tile::CopyL1ToL0A<ArchTag, typename helper::L1ATypeSelector<AType>::L1AType>;
+    using CopyL1ToL0B = Gemm::Tile::CopyL1ToL0B<ArchTag, typename helper::L1BTypeSelector<BType>::L1BType>;
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGm<ArchTag, ElementAccumulator, CType>;
     using BiasTypeSelector = helper::L1BiasTypeSelector<BiasType, ElementAccumulator>;
-    using CopyGmToL1Bias = std::conditional_t<std::is_same_v<BiasType, void>,
+    using CopyGmToL1Bias = std::conditional_t<
+        std::is_same_v<BiasType, void>,
         void,
-        Gemm::Tile::CopyGmToL1<ArchTag,
-            typename BiasTypeSelector::GMBiasType,
-            typename BiasTypeSelector::L1BiasType>>;
-    using CopyL1ToBT = std::conditional_t<std::is_same_v<BiasType, void>,
+        Gemm::Tile::CopyGmToL1<ArchTag, typename BiasTypeSelector::GMBiasType, typename BiasTypeSelector::L1BiasType>>;
+    using CopyL1ToBT = std::conditional_t<
+        std::is_same_v<BiasType, void>,
         void,
-        Gemm::Tile::CopyL1ToBT<ArchTag,
-            typename BiasTypeSelector::L1BiasType,
-            typename BiasTypeSelector::L0BiasType>>;
+        Gemm::Tile::CopyL1ToBT<ArchTag, typename BiasTypeSelector::L1BiasType, typename BiasTypeSelector::L0BiasType>>;
 };
 
-template <
-    class ArchTag,
-    class AType,
-    class BType,
-    class CType,
-    class PrologueA_,
-    class PrologueB_,
-    class BiasType = void
->
+template <class ArchTag, class AType, class BType, class CType, class PrologueA_, class PrologueB_, class BiasType = void>
 struct TileCopyWithPrologueDeqPerTensor {
     using ElementA = typename AType::Element;
     using ElementB = typename BType::Element;
 
-    using ElementAccumulator =
-        typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
+    using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
 
     using CopyGmToL1A = Gemm::Tile::CopyGmToL1<ArchTag, AType>;
     using CopyGmToL1B = Gemm::Tile::CopyGmToL1<ArchTag, BType>;
@@ -103,40 +88,26 @@ struct TileCopyWithPrologueDeqPerTensor {
     using PrologueA = PrologueA_;
     using PrologueB = PrologueB_;
 
-    using CopyL1ToL0A = Gemm::Tile::CopyL1ToL0A<
-        ArchTag, typename helper::L1ATypeSelector<AType>::L1AType>;
-    using CopyL1ToL0B = Gemm::Tile::CopyL1ToL0B<
-        ArchTag, typename helper::L1BTypeSelector<BType>::L1BType>;
-    using CopyL0CToGm = Gemm::Tile::CopyL0CToGm<
-        ArchTag, ElementAccumulator, CType, Tile::ScaleGranularity::PER_TENSOR>;
+    using CopyL1ToL0A = Gemm::Tile::CopyL1ToL0A<ArchTag, typename helper::L1ATypeSelector<AType>::L1AType>;
+    using CopyL1ToL0B = Gemm::Tile::CopyL1ToL0B<ArchTag, typename helper::L1BTypeSelector<BType>::L1BType>;
+    using CopyL0CToGm = Gemm::Tile::CopyL0CToGm<ArchTag, ElementAccumulator, CType, Tile::ScaleGranularity::PER_TENSOR>;
     using BiasTypeSelector = helper::L1BiasTypeSelector<BiasType, ElementAccumulator>;
-    using CopyGmToL1Bias = std::conditional_t<std::is_same_v<BiasType, void>,
+    using CopyGmToL1Bias = std::conditional_t<
+        std::is_same_v<BiasType, void>,
         void,
-        Gemm::Tile::CopyGmToL1<ArchTag,
-            typename BiasTypeSelector::GMBiasType,
-            typename BiasTypeSelector::L1BiasType>>;
-    using CopyL1ToBT = std::conditional_t<std::is_same_v<BiasType, void>,
+        Gemm::Tile::CopyGmToL1<ArchTag, typename BiasTypeSelector::GMBiasType, typename BiasTypeSelector::L1BiasType>>;
+    using CopyL1ToBT = std::conditional_t<
+        std::is_same_v<BiasType, void>,
         void,
-        Gemm::Tile::CopyL1ToBT<ArchTag,
-            typename BiasTypeSelector::L1BiasType,
-            typename BiasTypeSelector::L0BiasType>>;
+        Gemm::Tile::CopyL1ToBT<ArchTag, typename BiasTypeSelector::L1BiasType, typename BiasTypeSelector::L0BiasType>>;
 };
 
-template <
-    class ArchTag,
-    class AType,
-    class BType,
-    class CType,
-    class PrologueA_,
-    class PrologueB_,
-    class BiasType = void
->
+template <class ArchTag, class AType, class BType, class CType, class PrologueA_, class PrologueB_, class BiasType = void>
 struct TileCopyWithPrologue {
     using ElementA = typename AType::Element;
     using ElementB = typename BType::Element;
 
-    using ElementAccumulator =
-        typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
+    using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
 
     using CopyGmToL1A = Gemm::Tile::CopyGmToL1<ArchTag, AType>;
     using CopyGmToL1B = Gemm::Tile::CopyGmToL1<ArchTag, BType>;
@@ -144,22 +115,18 @@ struct TileCopyWithPrologue {
     using PrologueA = PrologueA_;
     using PrologueB = PrologueB_;
 
-    using CopyL1ToL0A = Gemm::Tile::CopyL1ToL0A<
-        ArchTag, typename helper::L1ATypeSelector<AType>::L1AType>;
-    using CopyL1ToL0B = Gemm::Tile::CopyL1ToL0B<
-        ArchTag, typename helper::L1BTypeSelector<BType>::L1BType>;
+    using CopyL1ToL0A = Gemm::Tile::CopyL1ToL0A<ArchTag, typename helper::L1ATypeSelector<AType>::L1AType>;
+    using CopyL1ToL0B = Gemm::Tile::CopyL1ToL0B<ArchTag, typename helper::L1BTypeSelector<BType>::L1BType>;
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGm<ArchTag, ElementAccumulator, CType>;
     using BiasTypeSelector = helper::L1BiasTypeSelector<BiasType, ElementAccumulator>;
-    using CopyGmToL1Bias = std::conditional_t<std::is_same_v<BiasType, void>,
+    using CopyGmToL1Bias = std::conditional_t<
+        std::is_same_v<BiasType, void>,
         void,
-        Gemm::Tile::CopyGmToL1<ArchTag,
-            typename BiasTypeSelector::GMBiasType,
-            typename BiasTypeSelector::L1BiasType>>;
-    using CopyL1ToBT = std::conditional_t<std::is_same_v<BiasType, void>,
+        Gemm::Tile::CopyGmToL1<ArchTag, typename BiasTypeSelector::GMBiasType, typename BiasTypeSelector::L1BiasType>>;
+    using CopyL1ToBT = std::conditional_t<
+        std::is_same_v<BiasType, void>,
         void,
-        Gemm::Tile::CopyL1ToBT<ArchTag,
-            typename BiasTypeSelector::L1BiasType,
-            typename BiasTypeSelector::L0BiasType>>;
+        Gemm::Tile::CopyL1ToBT<ArchTag, typename BiasTypeSelector::L1BiasType, typename BiasTypeSelector::L0BiasType>>;
 };
 
 ///////////////////////////////////
@@ -174,13 +141,11 @@ template <
     /// GemmType type for C matrix operand
     class CType,
     /// GemmTpe type for Bias operand
-    class BiasType = void
->
+    class BiasType = void>
 struct TileCopyGemm {
     using ElementA = typename AType::Element;
     using ElementB = typename BType::Element;
-    using ElementAccumulator =
-        typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
+    using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
     // change structual
     using L1AType = typename Gemm::helper::L1AndL0TypeSelectorGemm<AType, BType>::L1AType;
     using L1BType = typename Gemm::helper::L1AndL0TypeSelectorGemm<AType, BType>::L1BType;
@@ -204,32 +169,26 @@ template <
     /// GemmType type for C matrix operand
     class CType,
     /// GemmType type for Bias operand
-    class BiasType
->
+    class BiasType>
 struct ConvTileCopy {
     using ElementA = typename AType::Element;
     using ElementB = typename BType::Element;
-    using ElementAccumulator =
-        typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
+    using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
 
     using CopyGmToL1A = Gemm::Tile::CopyGmToL1<ArchTag, AType>;
     using CopyGmToL1B = Gemm::Tile::CopyGmToL1<ArchTag, BType>;
-    using CopyL1ToL0A = Gemm::Tile::CopyL1ToL0A<
-        ArchTag, typename helper::L1ATypeSelector<AType>::L1AType>;
-    using CopyL1ToL0B = Gemm::Tile::CopyL1ToL0B<
-        ArchTag, typename helper::L1BTypeSelector<BType>::L1BType>;
+    using CopyL1ToL0A = Gemm::Tile::CopyL1ToL0A<ArchTag, typename helper::L1ATypeSelector<AType>::L1AType>;
+    using CopyL1ToL0B = Gemm::Tile::CopyL1ToL0B<ArchTag, typename helper::L1BTypeSelector<BType>::L1BType>;
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGm<ArchTag, ElementAccumulator, CType>;
     using BiasTypeSelector = helper::L1BiasTypeSelector<BiasType, ElementAccumulator>;
-    using CopyGmToL1Bias = std::conditional_t<std::is_same_v<BiasType, void>,
+    using CopyGmToL1Bias = std::conditional_t<
+        std::is_same_v<BiasType, void>,
         void,
-        Gemm::Tile::CopyGmToL1<ArchTag,
-            typename BiasTypeSelector::GMBiasType,
-            typename BiasTypeSelector::L1BiasType>>;
-    using CopyL1ToBT = std::conditional_t<std::is_same_v<BiasType, void>,
+        Gemm::Tile::CopyGmToL1<ArchTag, typename BiasTypeSelector::GMBiasType, typename BiasTypeSelector::L1BiasType>>;
+    using CopyL1ToBT = std::conditional_t<
+        std::is_same_v<BiasType, void>,
         void,
-        Gemm::Tile::CopyL1ToBT<ArchTag,
-            typename BiasTypeSelector::L1BiasType,
-            typename BiasTypeSelector::L0BiasType>>;
+        Gemm::Tile::CopyL1ToBT<ArchTag, typename BiasTypeSelector::L1BiasType, typename BiasTypeSelector::L0BiasType>>;
 };
 
 // fixpipe开启relu开关
@@ -243,13 +202,12 @@ template <
     /// GemmType type for C matrix operand
     class CType,
     /// GemmType type for Bias operand
-    class BiasType = void
->
+    class BiasType = void>
 struct ReluTileCopy : public TileCopy<ArchTag, AType, BType, CType, BiasType> {
     // 重写 CopyL0CToGm
     using ElementAccumulator = typename TileCopy<ArchTag, AType, BType, CType, BiasType>::ElementAccumulator;
-    using CopyL0CToGm = Gemm::Tile::CopyL0CToGm<ArchTag, ElementAccumulator, CType,
-        Catlass::Gemm::Tile::ScaleGranularity::NO_QUANT, true>;
+    using CopyL0CToGm = Gemm::Tile::
+        CopyL0CToGm<ArchTag, ElementAccumulator, CType, Catlass::Gemm::Tile::ScaleGranularity::NO_QUANT, true>;
 };
 
 // fixpipe开启随路量化
@@ -265,22 +223,21 @@ template <
     /// GemmType type for Bias operand
     class BiasType = void,
     /// GemmType type for Bias operand
-    ScaleGranularity SCALE_GRANU = ScaleGranularity::PER_TENSOR
->
+    ScaleGranularity SCALE_GRANU = ScaleGranularity::PER_TENSOR>
 struct QuantTileCopy : public TileCopy<ArchTag, AType, BType, CType, BiasType> {
     // 重写 CopyL0CToGm
     using ElementAccumulator = typename TileCopy<ArchTag, AType, BType, CType, BiasType>::ElementAccumulator;
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGm<ArchTag, ElementAccumulator, CType, SCALE_GRANU, false>;
 
-    using CopyGmToL1Scale = Gemm::Tile::CopyGmToL1<ArchTag,
+    using CopyGmToL1Scale = Gemm::Tile::CopyGmToL1<
+        ArchTag,
         Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::GM>,
-        Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::A1>
-    >;
+        Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::A1>>;
 
-    using CopyL1ToFP = Gemm::Tile::CopyL1ToFP<ArchTag,
+    using CopyL1ToFP = Gemm::Tile::CopyL1ToFP<
+        ArchTag,
         Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::A1>,
-        Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::C2PIPE2GM>
-    >;
+        Gemm::GemmType<uint64_t, layout::VectorLayout, AscendC::TPosition::C2PIPE2GM>>;
 };
 
 // sparse Tile
@@ -292,13 +249,11 @@ template <
     class ElementB_,
     class LayoutTagB,
     class ElementC_,
-    class LayoutTagC
->
+    class LayoutTagC>
 struct SparseTileCopyTla {
     using ElementA = ElementA_;
     using ElementB = ElementB_;
-    using ElementAccumulator =
-        typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
+    using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
 
     using LayoutTagL1A = typename helper::L1ATypeSelector<Gemm::GemmType<ElementA, LayoutTagA>>::L1AType::Layout;
     using LayoutTagL1B = typename helper::L1BTypeSelector<Gemm::GemmType<ElementB, LayoutTagB>>::L1BType::Layout;
@@ -327,8 +282,8 @@ struct SparseTileCopyTla {
         tla::Tensor<AscendC::LocalTensor<ElementA>, LayoutL0A, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::A2>;
     using TensorL0B =
         tla::Tensor<AscendC::LocalTensor<ElementB>, LayoutL0B, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::B2>;
-    using TensorL0C = tla::Tensor<AscendC::LocalTensor<ElementAccumulator>, LayoutL0C, tla::Coord<tla::_0, tla::_0>,
-        AscendC::TPosition::CO1>;
+    using TensorL0C = tla::
+        Tensor<AscendC::LocalTensor<ElementAccumulator>, LayoutL0C, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::CO1>;
 
     using L1AAlignHelper = Gemm::helper::L1AlignHelper<ElementA, LayoutTagA>;
     using L1BAlignHelper = Gemm::helper::L1AlignHelper<ElementB, LayoutTagB>;
@@ -364,16 +319,14 @@ template <
     class ElementBias = void,
     bool ReluEnable_ = false,
     ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT,
-    class L0CCopyMode = CopyToGM
->
+    class L0CCopyMode = CopyToGM>
 struct PackedTileCopyTla {
     using ElementA = ElementA_;
     using ElementB = ElementB_;
     using LayoutTagA = LayoutTagA_;
     using LayoutTagB = LayoutTagB_;
     using LayoutTagC = LayoutTagC_;
-    using ElementAccumulator =
-        typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
+    using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
     static constexpr bool ReluEnable = ReluEnable_;
 
     static constexpr bool HAS_BIAS = !std::is_void_v<ElementBias>;
@@ -397,20 +350,24 @@ struct PackedTileCopyTla {
         tla::Tensor<AscendC::LocalTensor<ElementA>, LayoutL1A, tla::Coord<tla::_0>, AscendC::TPosition::A1>;
     using TensorL1ALayout =
         tla::Tensor<AscendC::LocalTensor<ElementA>, LayoutL1A, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::A1>;
-    
-    using TensorL1A = std::conditional_t<tla::detail::isVector<LayoutTagA>::value, TensorL1AVectorLayout, TensorL1ALayout>;
+
+    using TensorL1A =
+        std::conditional_t<tla::detail::isVector<LayoutTagA>::value, TensorL1AVectorLayout, TensorL1ALayout>;
     using TensorL1B =
         tla::Tensor<AscendC::LocalTensor<ElementB>, LayoutL1B, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::A1>;
     using TensorL0A =
         tla::Tensor<AscendC::LocalTensor<ElementA>, LayoutL0A, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::A2>;
     using TensorL0B =
         tla::Tensor<AscendC::LocalTensor<ElementB>, LayoutL0B, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::B2>;
-    using TensorL0C = tla::Tensor<AscendC::LocalTensor<ElementAccumulator>, LayoutL0C, tla::Coord<tla::_0, tla::_0>,
-        AscendC::TPosition::CO1>;
+    using TensorL0C = tla::
+        Tensor<AscendC::LocalTensor<ElementAccumulator>, LayoutL0C, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::CO1>;
     using TensorL1Bias = std::conditional_t<
         HAS_BIAS,
-        tla::Tensor<AscendC::LocalTensor<ElementBias>, detail::TagToLayout_t<ElementBias, layout::VectorLayout>,
-                    tla::Coord<tla::_0>, AscendC::TPosition::A1>,
+        tla::Tensor<
+            AscendC::LocalTensor<ElementBias>,
+            detail::TagToLayout_t<ElementBias, layout::VectorLayout>,
+            tla::Coord<tla::_0>,
+            AscendC::TPosition::A1>,
         EmptyClass>;
     using TensorL0Bias = tla::Tensor<
         AscendC::LocalTensor<ElementAccumulator>,
@@ -428,23 +385,19 @@ struct PackedTileCopyTla {
     using CopyGmToL1B = Gemm::Tile::TileCopyTla<ArchTag, TensorB, TensorL1B>;
 
     template <class TensorBias>
-    using CopyGmToL1Bias = std::conditional_t<
-        HAS_BIAS,
-        Gemm::Tile::TileCopyTla<ArchTag, TensorBias, TensorL1Bias>,
-        EmptyClass>;
+    using CopyGmToL1Bias =
+        std::conditional_t<HAS_BIAS, Gemm::Tile::TileCopyTla<ArchTag, TensorBias, TensorL1Bias>, EmptyClass>;
 
     using CopyL1ToL0A = Gemm::Tile::TileCopyTla<ArchTag, TensorL1A, TensorL0A>;
     using CopyL1ToL0B = Gemm::Tile::TileCopyTla<ArchTag, TensorL1B, TensorL0B>;
-    using CopyL1ToBT = std::conditional_t<
-        HAS_BIAS,
-        Gemm::Tile::TileCopyTla<ArchTag, TensorL1Bias, TensorL0Bias>,
-        EmptyClass>;
+    using CopyL1ToBT =
+        std::conditional_t<HAS_BIAS, Gemm::Tile::TileCopyTla<ArchTag, TensorL1Bias, TensorL0Bias>, EmptyClass>;
 
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 3510)
     template <class TensorC>
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
 #endif
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
     template <class TensorC>
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
 #endif
@@ -462,17 +415,19 @@ template <
     class TensorBias = void,
     class LayoutTagBias = void,
     bool IS_PADDING_A = false,
-    bool IS_PADDING_B = false
->
+    bool IS_PADDING_B = false>
 struct PaddingPackedTileCopyTla {
-    static_assert(std::is_same_v<LayoutTagA, layout::RowMajor> || std::is_same_v<LayoutTagA, layout::ColumnMajor>,
-        "Unsupported layout, only can be RowMajor and ColumnMajor");
-    static_assert(std::is_same_v<LayoutTagB, layout::RowMajor> || std::is_same_v<LayoutTagB, layout::ColumnMajor>,
-        "Unsupported layout, only can be RowMajor and ColumnMajor");
+    static_assert(
+        std::is_same_v<LayoutTagA, layout::RowMajor> || std::is_same_v<LayoutTagA, layout::ColumnMajor>,
+        "Unsupported layout, only can be RowMajor and ColumnMajor"
+    );
+    static_assert(
+        std::is_same_v<LayoutTagB, layout::RowMajor> || std::is_same_v<LayoutTagB, layout::ColumnMajor>,
+        "Unsupported layout, only can be RowMajor and ColumnMajor"
+    );
     using ElementA = typename TensorA::Element;
     using ElementB = typename TensorB::Element;
-    using ElementAccumulator =
-        typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
+    using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
 
     using LayoutTagL1A = typename helper::L1ATypeSelector<Gemm::GemmType<ElementA, LayoutTagA>>::L1AType::Layout;
     using LayoutTagL1B = typename helper::L1BTypeSelector<Gemm::GemmType<ElementB, LayoutTagB>>::L1BType::Layout;
@@ -493,39 +448,37 @@ struct PaddingPackedTileCopyTla {
         tla::Tensor<AscendC::LocalTensor<ElementA>, LayoutL0A, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::A2>;
     using TensorL0B =
         tla::Tensor<AscendC::LocalTensor<ElementB>, LayoutL0B, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::B2>;
-    using TensorL0C = tla::Tensor<AscendC::LocalTensor<ElementAccumulator>, LayoutL0C, tla::Coord<tla::_0, tla::_0>,
-        AscendC::TPosition::CO1>;
+    using TensorL0C = tla::
+        Tensor<AscendC::LocalTensor<ElementAccumulator>, LayoutL0C, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::CO1>;
 
     using L1AAlignHelper = Gemm::helper::L1AlignHelper<ElementA, LayoutTagA>;
     using L1BAlignHelper = Gemm::helper::L1AlignHelper<ElementB, LayoutTagB>;
 
-    using LayoutPaddingTagA = std::conditional_t<std::is_same_v<LayoutTagA, layout::RowMajor>,
-        layout::PaddingRowMajor, layout::PaddingColumnMajor>;
-    using LayoutPaddingTagB = std::conditional_t<std::is_same_v<LayoutTagB, layout::RowMajor>,
-        layout::PaddingRowMajor, layout::PaddingColumnMajor>;
+    using LayoutPaddingTagA = std::
+        conditional_t<std::is_same_v<LayoutTagA, layout::RowMajor>, layout::PaddingRowMajor, layout::PaddingColumnMajor>;
+    using LayoutPaddingTagB = std::
+        conditional_t<std::is_same_v<LayoutTagB, layout::RowMajor>, layout::PaddingRowMajor, layout::PaddingColumnMajor>;
 
     using CopyGmToL1A = std::conditional_t<
         IS_PADDING_A,
         Gemm::Tile::TileCopyTlaExt<ArchTag, TensorA, TensorL1A, LayoutPaddingTagA, LayoutTagL1A>,
-        Gemm::Tile::TileCopyTlaExt<ArchTag, TensorA, TensorL1A, LayoutTagA, LayoutTagL1A>
-    >;
+        Gemm::Tile::TileCopyTlaExt<ArchTag, TensorA, TensorL1A, LayoutTagA, LayoutTagL1A>>;
     using CopyGmToL1B = std::conditional_t<
         IS_PADDING_B,
         Gemm::Tile::TileCopyTlaExt<ArchTag, TensorB, TensorL1B, LayoutPaddingTagB, LayoutTagL1B>,
-        Gemm::Tile::TileCopyTlaExt<ArchTag, TensorB, TensorL1B, LayoutTagB, LayoutTagL1B>
-    >;
+        Gemm::Tile::TileCopyTlaExt<ArchTag, TensorB, TensorL1B, LayoutTagB, LayoutTagL1B>>;
 
     using CopyL1ToL0A = Gemm::Tile::TileCopyTla<ArchTag, TensorL1A, TensorL0A>;
     using CopyL1ToL0B = Gemm::Tile::TileCopyTla<ArchTag, TensorL1B, TensorL0B>;
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 3510)
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
 #endif
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
     using CopyL0CToGm = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
 #endif
 };
 
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 3510)
 template <
     /// Tag indicating architecture
     class ArchTag,
@@ -538,10 +491,9 @@ template <
     class ElementBias = void,
     CopyL0CToUBMode CopyMode_ = CopyL0CToUBMode::NO_SPLIT,
     bool ReluEnable = false,
-    ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT
->
-struct PackedTileCopyTlaToUB : public PackedTileCopyTla<ArchTag, ElementA_, LayoutTagA, ElementB_, LayoutTagB,
-                                                        ElementC_, LayoutTagC, ElementBias> {
+    ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT>
+struct PackedTileCopyTlaToUB
+    : public PackedTileCopyTla<ArchTag, ElementA_, LayoutTagA, ElementB_, LayoutTagB, ElementC_, LayoutTagC, ElementBias> {
     static constexpr CopyL0CToUBMode CopyMode = CopyMode_;
     // 重写 CopyL0CToDst
     using TensorL0C = typename PackedTileCopyTla<
