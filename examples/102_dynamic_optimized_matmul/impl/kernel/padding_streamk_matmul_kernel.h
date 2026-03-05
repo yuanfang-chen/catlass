@@ -115,8 +115,8 @@ template <
     LayoutB layoutB{k, n, strideB};
     LayoutC layoutC{m, n, strideC};
 
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
+    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementA, LayoutA, paddingTagA>;
+    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementB, LayoutB, paddingTagB>;
     using PaddingA = typename PaddingBuilderA::Padding;
     using PaddingB = typename PaddingBuilderB::Padding;
 
@@ -172,8 +172,8 @@ void LaunchPaddingStreamkMatmulKernel(
     TilingParams &tilingParams
 )
 {
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
+    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementA, LayoutA, paddingTagA>;
+    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementB, LayoutB, paddingTagB>;
     uint32_t m = tilingParams.m;
     uint32_t n = tilingParams.n;
     uint32_t k = tilingParams.k;
@@ -223,8 +223,8 @@ template <
     PaddingTag paddingTagB>
 size_t PaddingStreamkMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
 {
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
+    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementA, LayoutA, paddingTagA>;
+    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementB, LayoutB, paddingTagB>;
     using ElementAccumulator =
         typename Catlass::Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
     uint32_t m = tilingParams.m;

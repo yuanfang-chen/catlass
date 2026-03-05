@@ -108,8 +108,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     LayoutB layoutB{k, n, strideB};
     LayoutC layoutC{m, n, strideC};
     
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
+    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementA, LayoutA, paddingTagA>;
+    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementB, LayoutB, paddingTagB>;
     using ElementAccumulator = typename Catlass::Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
     using RemovePaddingNDAndCastC = std::conditional_t<paddingTagC == PaddingTag::PADDING_ND || !std::is_same_v<ElementAccumulator, ElementC>,
         Catlass::Gemm::Kernel::RemovePaddingNDAndCast<paddingTagC, ArchTag, ElementAccumulator, ElementC, LayoutC>, void>;
@@ -171,8 +171,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 void LaunchPaddingSingleCoreSplitkKLoopOuterMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, uint8_t *dA, uint8_t *dB, uint8_t *dC,
     uint8_t *dW, uint8_t *dTilingParams, TilingParams &tilingParams)
 {
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
+    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementA, LayoutA, paddingTagA>;
+    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementB, LayoutB, paddingTagB>;
 
     uint32_t m = tilingParams.m;
     uint32_t n = tilingParams.n;
@@ -215,8 +215,8 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
 size_t PaddingSingleCoreSplitkKLoopOuterMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
 {
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
+    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementA, LayoutA, paddingTagA>;
+    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementB, LayoutB, paddingTagB>;
     using ElementAccumulator = typename Catlass::Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
     using RemovePaddingNDAndCastC = std::conditional_t<paddingTagC == PaddingTag::PADDING_ND || !std::is_same_v<ElementAccumulator, ElementC>,
         Catlass::Gemm::Kernel::RemovePaddingNDAndCast<paddingTagC, ArchTag, ElementAccumulator, ElementC, LayoutC>, void>;

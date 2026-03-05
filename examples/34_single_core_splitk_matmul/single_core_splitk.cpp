@@ -94,8 +94,8 @@ static void Run(const Options &options) {
                                            ? PaddingTag::NO_PADDING
                                            : PaddingTag::PADDING_NZ;
     constexpr PaddingTag paddingTagC = PaddingTag::NO_PADDING;
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
+    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementA, LayoutA, 0, paddingTagA>;
+    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementB, LayoutB, 0, paddingTagB>;
     using PaddingA = typename PaddingBuilderA::Padding;
     using PaddingB = typename PaddingBuilderB::Padding;
     using RemovePaddingNDAndCast_ = Catlass::Gemm::Kernel::RemovePaddingNDAndCast<paddingTagC, ArchTag, ElementAccumulator, ElementC, LayoutC>;

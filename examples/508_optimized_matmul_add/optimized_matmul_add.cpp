@@ -161,11 +161,11 @@ static void Run(const Options &options) {
                                            : PaddingTag::PADDING_NZ;
     static const uint32_t COMPUTE_LENGTH_A = 48 * 1024 / sizeof(ElementA);
     using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<
-        paddingTagA, ArchTag, ElementA, LayoutA, COMPUTE_LENGTH_A>;
+        ArchTag, ElementA, LayoutA, COMPUTE_LENGTH_A, paddingTagA>;
     using GlobalPaddingA = typename PaddingBuilderA::Padding;
     static const uint32_t COMPUTE_LENGTH_B = 48 * 1024 / sizeof(ElementB);
     using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<
-        paddingTagB, ArchTag, ElementB, LayoutB, COMPUTE_LENGTH_B>;
+        ArchTag, ElementB, LayoutB, COMPUTE_LENGTH_B, paddingTagB>;
     using GlobalPaddingB = typename PaddingBuilderB::Padding;
 
     std::vector<bfloat16> hostA(lenA);
