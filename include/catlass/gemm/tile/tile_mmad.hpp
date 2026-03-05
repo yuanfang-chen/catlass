@@ -141,7 +141,7 @@ struct TileMmadTla {
             mmadParams.kDirectionAlign = true;
         }
 #endif
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
         if constexpr(std::is_same_v<LayoutTagL1A, layout::VectorLayout>) {
             mmadParams.disableGemv = false;
         } else {
@@ -180,7 +180,7 @@ struct TileMmadTla {
             mmadParams.kDirectionAlign = true;
         }
 #endif
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
         mmadParams.disableGemv = true;
 #endif
 
@@ -217,7 +217,7 @@ struct TileMmadTla {
         mmadParams.k = k;
         mmadParams.unitFlag = 0;
         mmadParams.cmatrixInitVal = true;
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
         mmadParams.disableGemv = true;
 #endif
 

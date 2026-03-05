@@ -29,7 +29,7 @@
 #include "catlass/gemm/tile/cast_int8_to_fp16.hpp"
 #include "catlass/gemm/tile/cast_fp8_to_fp16.hpp"
 #endif
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
 #include "catlass/gemm/tile/copy_gm_to_l1_950.hpp"
 #include "catlass/gemm/tile/copy_l0c_to_gm_950.hpp"
 #include "catlass/gemm/tile/copy_l0c_to_ub_950.hpp"
@@ -440,7 +440,7 @@ struct PackedTileCopyTla {
         Gemm::Tile::TileCopyTla<ArchTag, TensorL1Bias, TensorL0Bias>,
         EmptyClass>;
 
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
     template <class TensorC>
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC, DEQUANT_GRANULARITY, ReluEnable>;
 #endif
@@ -517,7 +517,7 @@ struct PaddingPackedTileCopyTla {
 
     using CopyL1ToL0A = Gemm::Tile::TileCopyTla<ArchTag, TensorL1A, TensorL0A>;
     using CopyL1ToL0B = Gemm::Tile::TileCopyTla<ArchTag, TensorL1B, TensorL0B>;
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
     using CopyL0CToDst = Gemm::Tile::CopyL0CToGmTla<ArchTag, TensorL0C, TensorC>;
 #endif
 #if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
@@ -525,7 +525,7 @@ struct PaddingPackedTileCopyTla {
 #endif
 };
 
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3101)
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
 template <
     /// Tag indicating architecture
     class ArchTag,

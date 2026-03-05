@@ -26,7 +26,7 @@ endif()
 
 if(CATLASS_BISHENG_ARCH STREQUAL "950")
     set(CCE_AICORE_ARCH_BASE dav-c310)
-    add_compile_definitions(CATLASS_ARCH=3101)
+    add_compile_definitions(CATLASS_ARCH=3510)
 endif()
 # common compile options
 add_compile_options(

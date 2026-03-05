@@ -1,8 +1,25 @@
 # CATLASS
 
 ---
-
+### ⚠ 重要变更
+我们于2026年3月第一次社区会议正式确定CATLASS社区主线将开始新增对下一代昇腾硬件Ascend 950PR/Ascend 950DT的支持。
+该新增支持将引入新的编译宏，在某些场景下属于<font color="red">**不兼容**</font>变更，用户需要注意。
+- 新增宏：`CATLASS_ARCH`，用于指定目标架构。其取值可在[SIMD BuiltIn关键字和API](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850/opdevg/Ascendcopdevg/atlas_ascendc_10_10053.html#ZH-CN_TOPIC_0000002534415727__table65291052154114)中查询（`__NPU_ARCH__`列）。
+    - `Atlas A2/A3`平台：`2201`
+    - `Ascend 950PR/Ascend 950DT`平台：`3510`
+- 相关场景说明：
+    - 场景1：用户将CATLASS头文件引入msopgen/aclnn工程/ops-math等开源算子仓，该场景单独编译算子Kernel源码，该宏会通过框架从算子原型中传入的NPU型号自动确定，用户无需手动指定。
+    - 场景2：用户将CATLASS头文件引入使用[**内核调用符**`<<<...>>>`](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850/opdevg/Ascendcopdevg/atlas_ascendc_10_0014.html)实现的异构编程工程，该场景下若在host侧组装CATLASS算子，为在host上也能正常特化模板，需要手动指定这个宏的值。
+        - `bisheng`命令行场景：`bisheng ... -DCATLASS_ARCH=2201 ...`
+        - `cmake`场景：`add_compile_definitions(CATLASS_ARCH=2201)`
+        - 库上代码参考：[examples/CMakeLists.txt](https://gitcode.com/cann/catlass/blob/master/examples/CMakeLists.txt#L18)
+- 在CATLASS源码仓中进行examples的开发，编译脚本提供`-DCATLASS_BISHENG_ARCH`选项，用于指定目标架构。
+    - `Atlas A2`平台：`a2`
+    - `Atlas A3`平台：`a3`
+    - `Ascend 950PR/Ascend 950DT`平台：`950`
+    - 与`CATLASS_ARCH`的区别：该宏为`cmake`所使用，用于在仓上开发时避免接触无规律的NPU代号。在[examples/CMakeLists.txt](https://gitcode.com/cann/catlass/blob/master/examples/CMakeLists.txt)中，会转换成对应的编译选项和宏。
 ### Latest News
+- [2026/03] 社区主线正式开始新增对下一代昇腾硬件Ascend 950PR/Ascend 950DT的支持
 - [2026/02] 社区版[v1.4.0](https://gitcode.com/cann/catlass/releases/v1.4.0)发布，新增 [StreamK Matmul](https://gitcode.com/cann/catlass/blob/v1.4.0/examples/37_streamk_matmul/README.md)、[W4A4 Matmul](https://gitcode.com/cann/catlass/blob/v1.4.0/examples/38_w4a4_matmul_per_token_per_channel_dequant/README.md)、[Sparse Matmul](https://gitcode.com/cann/catlass/blob/v1.4.0/examples/41_sparse_matmul_tla/README.md)等示例
 - [2025/12] 社区版[v1.3.0](https://gitcode.com/cann/catlass/releases/v1.3.0)发布，支持[`FixPipe`随路量化](https://gitcode.com/cann/catlass/tree/v1.3.0/include/catlass/gemm/tile/tile_copy.hpp#L373)，[Matmul泛化工程](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/102_dynamic_optimized_matmul/README.md)新增多个模板，并新增[INT4反量化](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/32_w4a8_matmul/README.md)、[2D卷积](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/33_basic_conv2d/README.md)等示例
 - [2025/10] 社区版[v1.2.0](https://gitcode.com/cann/catlass/releases/v1.2.0)发布，新增[Matmul算子泛化](https://gitcode.com/cann/catlass/tree/v1.2.0/examples/102_dynamic_optimized_matmul/README.md)等示例
@@ -90,45 +107,15 @@ CATLASS所需的软硬件环境依赖如下：
 
 不同CATLASS发行版可支持的硬件平台及所需的最低[CANN](https://www.hiascend.com/developer/download/community/result?module=cann)版本如下表：
 
-<table style="width: 75%; margin: 0 auto;">
-  <colgroup>
-    <col style="width: 25%">
-    <col style="width: 22%">
-    <col style="width: 22%">
-  </colgroup>
-  <thead>
-      <tr>
-          <th>CATLASS社区版本</th>
-          <th>最低支持CANN包版本</th>
-          <th>支持昇腾产品</th>
-      </tr>
-  </thead>
-  <tbody style="text-align: center">
-  <tr>
-      <td>当前</td>
-      <td>Atlas A2 & Atlas A3: <a href="https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1">8.2.RC1</a><br>
-      Ascend 950: 9.0</td>
-      <td><a href="https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html">Atlas A2训练/推理产品</a> <br>
-          <a href="https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html">Atlas A3训练/推理产品</a><br>
-      Ascend 950</td>
-      </tr>
-  <tr>
-          <td><a href="https://gitcode.com/cann/releases/v1.2.2">v1.4.0-v.1.2.2</a>
-          <td><a href="https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1">8.2.RC1</a></td>
-          <td><a href="https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html">Atlas A2训练/推理产品</a> <br>
-          <a href="https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html">Atlas A3训练/推理产品</a></td>
-      </tr>
-      <tr>
-          <td><a href="https://gitcode.com/cann/catlass/releases/v1.2.1">v1.2.1</a>~<a href="https://gitcode.com/cann/catlass/releases/v1.0.0">v1.0.0</a></td>
-          <td><a href="https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1.alpha002">8.2.RC1.alpha002</a></td>
-          <td><a href="https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html">Atlas A2训练/推理产品</a> <br>
-          <a href="https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html">Atlas A3训练/推理产品</a></td>
-      </tr>
-  </tbody>
-</table>
+| CATLASS社区版本 | 最低支持CANN包版本 | 支持昇腾产品 |
+| --- | --- | --- |
+| 当前 | [8.2.RC1](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1)<br>9.0.0 (Ascend 950PR/Ascend 950DT) | [Atlas A2训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) <br>[Atlas A3训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html)<br>Ascend 950PR/Ascend 950DT |
+| [v1.4.0-v.1.2.2](https://gitcode.com/cann/releases/v1.2.2) | [8.2.RC1](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1) | [Atlas A2训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) <br>[Atlas A3训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) |
+| [v1.2.1](https://gitcode.com/cann/catlass/releases/v1.2.1)~[v1.0.0](https://gitcode.com/cann/catlass/releases/v1.0.0) | [8.2.RC1.alpha002](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1.alpha002) | [Atlas A2训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) <br>[Atlas A3训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) |
 
 
 - 对于某些调测工具，可能需要较上述更新的CANN版本，详情参考[调测工具文档](./docs/evaluation_collections.md)。
+- 上述9.0.0版本为正式版本，尚未发布，敬请期待。当前最新社区版本9.0.0.beta1**并不支持Ascend 950PR/Ascend 950DT**。
 
 下述环境经测试支持[当前CATLASS](https://gitcode.com/cann/catlass)构建：
 
