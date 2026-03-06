@@ -46,7 +46,7 @@ struct TileMmad {
          uint32_t m, uint32_t n, uint32_t k,
          bool initC = true, uint8_t unitFlag = 0)
     {
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)        
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 2201)        
         AscendC::MmadParams mmadParams;
         mmadParams.m = m;
         mmadParams.n = n;
@@ -79,7 +79,7 @@ struct TileMmad {
          uint32_t m, uint32_t n, uint32_t k,
          bool initC = true, uint8_t unitFlag = 0)
     {
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 2201)
         AscendC::MmadParams mmadParams;
         mmadParams.m = m;
         mmadParams.n = n;
@@ -136,12 +136,12 @@ struct TileMmadTla {
         mmadParams.k = k;
         mmadParams.unitFlag = unitFlag;
         mmadParams.cmatrixInitVal = initC;
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 2201)
         if constexpr (std::is_same_v<ElementA, float> && std::is_same_v<LayoutTagL1A, layout::nZ>) {
             mmadParams.kDirectionAlign = true;
         }
 #endif
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 3510)
         if constexpr(std::is_same_v<LayoutTagL1A, layout::VectorLayout>) {
             mmadParams.disableGemv = false;
         } else {
@@ -175,12 +175,12 @@ struct TileMmadTla {
         mmadParams.k = k;
         mmadParams.unitFlag = unitFlag;
         mmadParams.cmatrixInitVal = false;
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 2201)
         if constexpr (std::is_same_v<ElementA, float> && std::is_same_v<LayoutTagL1A, layout::nZ>) {
             mmadParams.kDirectionAlign = true;
         }
 #endif
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 3510)
         mmadParams.disableGemv = true;
 #endif
 
@@ -217,10 +217,9 @@ struct TileMmadTla {
         mmadParams.k = k;
         mmadParams.unitFlag = 0;
         mmadParams.cmatrixInitVal = true;
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 3510)
         mmadParams.disableGemv = true;
 #endif
-
         for (uint32_t l0BatchIdx = 0; l0BatchIdx < l0Batch; l0BatchIdx++) {
             AscendC::Mmad(l0CTensor.data()[l0BatchIdx * L0CM * L0CN],
                 l0ATensor.data()[l0BatchIdx * L0AM * L0AK],

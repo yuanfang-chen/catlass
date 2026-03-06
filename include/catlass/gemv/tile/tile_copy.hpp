@@ -18,7 +18,7 @@
 #include "catlass/gemv/tile/vec_copy_ub_to_gm.hpp"
 #include "catlass/gemv/tile/matrix_copy_gm_to_ub.hpp"
 
-#include "catlass/gemm/tile/tile_copy.hpp"
+#include "catlass/gemm/tile/copy_gm_to_l1.hpp"
 
 #include "catlass/gemm/helper.hpp"
 #include "catlass/gemv/helper.hpp"
