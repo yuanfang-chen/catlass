@@ -13,6 +13,7 @@
 
 #include "catlass/detail/macros.hpp"
 #include "tla/numeric/integral_constant.hpp"
+#include <type_traits>
 
 template <uint32_t ALIGN, typename T>
 CATLASS_HOST_DEVICE
@@ -88,21 +89,21 @@ constexpr auto CeilDiv(T const &dividend, U const &divisor)
 
 template <class T, class U>
 CATLASS_HOST_DEVICE
-constexpr auto Max(T const &a, U const &b) {
+constexpr typename std::common_type<T, U>::type Max(T const &a, U const &b) {
     if (a > b) {
-        return a;
+        return static_cast<typename std::common_type<T, U>::type>(a);
     } else {
-        return b;
+        return static_cast<typename std::common_type<T, U>::type>(b);
     }
 }
 
 template <class T, class U>
 CATLASS_HOST_DEVICE
-constexpr auto Min(T const &a, U const &b) {
+constexpr typename std::common_type<T, U>::type Min(T const &a, U const &b) {
     if (a < b) {
-        return a;
+        return static_cast<typename std::common_type<T, U>::type>(a);
     } else {
-        return b;
+        return static_cast<typename std::common_type<T, U>::type>(b);
     }
 }
 
