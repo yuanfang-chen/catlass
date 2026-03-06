@@ -8,12 +8,11 @@
     - `Atlas A2/A3`平台：`2201`
     - `Ascend 950PR/Ascend 950DT`平台：`3510`（此数值尚未于CANN文档中公开，从相关开源仓获得）
 - 相关场景说明：
-    - 场景1：用户将CATLASS头文件引入msopgen/aclnn工程/ops-math等开源算子仓，该场景单独编译算子Kernel源码，该宏会通过框架从算子原型中传入的NPU型号自动确定，用户无需手动指定。
-    - 场景2：用户将CATLASS头文件引入使用[**内核调用符**`<<<...>>>`](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850/opdevg/Ascendcopdevg/atlas_ascendc_10_0014.html)实现的异构编程工程，该场景下若在host侧组装CATLASS算子，为在host上也能正常特化模板，需要手动指定这个宏的值。
-        - `bisheng`命令行场景：`bisheng ... -DCATLASS_ARCH=2201 ...`
-        - `cmake`场景：`add_compile_definitions(CATLASS_ARCH=2201)`
-        - CATLASS源码仓：`bash scripts/build.sh -DCATLASS_ARCH=2201 ...`
-        - 库上代码参考：[examples/CMakeLists.txt](https://gitcode.com/cann/catlass/blob/master/examples/CMakeLists.txt#L18)
+    - `bisheng`命令行场景：`bisheng ... -DCATLASS_ARCH=2201 ...`
+    - `cmake`场景：`add_compile_definitions(CATLASS_ARCH=2201)`
+    - `msopgen/aclnn`工程场景：`add_ops_compile_options(ALL OPTIONS -DCATLASS_ARCH=2201 ...)`
+    - CATLASS源码仓：`bash scripts/build.sh -DCATLASS_ARCH=2201 ...`
+    - 库上代码参考：[examples/CMakeLists.txt](https://gitcode.com/cann/catlass/blob/master/examples/CMakeLists.txt#L18)
 
 ### Latest News
 - [2026/03] 社区主线正式开始新增对下一代昇腾硬件Ascend 950PR/Ascend 950DT的支持
