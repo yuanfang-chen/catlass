@@ -131,10 +131,10 @@ static void Run(const Options &options)
     // >;
     using L1TileShape = Shape<Int<256>, Int<256>, Int<128>>;
     using L0TileShape = Shape<Int<256>, Int<256>, Int<32>>;
-
-    auto layoutA = tla::MakeLayoutFromTag(tagA);
-    auto layoutB = tla::MakeLayoutFromTag(tagB);
-    auto layoutC = tla::MakeLayoutFromTag(tagC);
+    
+    auto layoutA = tla::MakeLayout<ElementA, LayoutTagA>(m, k);
+    auto layoutB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
+    auto layoutC = tla::MakeLayout<ElementC, LayoutTagC>(m, n);
 
     using TileCopy = Gemm::Tile::PackedTileCopyTla<
         ArchTag, ElementA, LayoutTagA, ElementB, LayoutTagB, ElementC, LayoutTagC, ElementBias>;
