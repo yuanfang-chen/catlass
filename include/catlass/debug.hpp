@@ -16,6 +16,7 @@
 #include <functional>
 
 #include <acl/acl.h>
+#include <runtime/rt_ffts.h>
 
 #define SINGLE_CORE_DUMPSIZE (1024 * 1024)
 // 75 is from AscendC host stub

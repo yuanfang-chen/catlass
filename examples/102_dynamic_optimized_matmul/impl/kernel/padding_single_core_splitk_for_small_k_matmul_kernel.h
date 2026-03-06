@@ -108,9 +108,9 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     LayoutB layoutB{k, n, strideB};
     LayoutC layoutC{m, n, strideC};
 
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
-    using RemovePaddingBuilderC = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagC, ArchTag, ElementC, LayoutC>;
+    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementA, LayoutA, paddingTagA>;
+    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementB, LayoutB, paddingTagB>;
+    using RemovePaddingBuilderC = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementC, LayoutC, paddingTagC>;
     using PaddingA = typename PaddingBuilderA::Padding;
     using PaddingB = typename PaddingBuilderB::Padding;
     using RemovePaddingC = typename RemovePaddingBuilderC::Padding;
@@ -170,9 +170,9 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
 void LaunchPaddingSingleCoreSplitkForSmallKMatmulKernel(aclrtStream &stream, uint64_t fftsAddr, uint8_t *dA, uint8_t *dB, uint8_t *dC,
     uint8_t *dW, uint8_t *dTilingParams, TilingParams &tilingParams)
 {
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
-    using RemovePaddingC = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagC, ArchTag, ElementC, LayoutC>;
+    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementA, LayoutA, paddingTagA>;
+    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementB, LayoutB, paddingTagB>;
+    using RemovePaddingC = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementC, LayoutC, paddingTagC>;
     uint32_t m = tilingParams.m;
     uint32_t n = tilingParams.n;
     uint32_t k = tilingParams.k;
@@ -216,9 +216,9 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     PaddingTag paddingTagA, PaddingTag paddingTagB,  PaddingTag paddingTagC>
 size_t PaddingSingleCoreSplitkForSmallKMatmulKernelGetWorkspaceSize(TilingParams &tilingParams)
 {
-    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagA, ArchTag, ElementA, LayoutA>;
-    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagB, ArchTag, ElementB, LayoutB>;
-    using RemovePaddingC = Catlass::Gemm::Kernel::PaddingBuilder<paddingTagC, ArchTag, ElementC, LayoutC>;
+    using PaddingBuilderA = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementA, LayoutA, paddingTagA>;
+    using PaddingBuilderB = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementB, LayoutB, paddingTagB>;
+    using RemovePaddingC = Catlass::Gemm::Kernel::PaddingBuilder<ArchTag, ElementC, LayoutC, paddingTagC>;
     uint32_t m = tilingParams.m;
     uint32_t n = tilingParams.n;
     uint32_t k = tilingParams.k;

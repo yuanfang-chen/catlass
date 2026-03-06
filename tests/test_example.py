@@ -89,17 +89,17 @@ class CatlassExampleTest(unittest.TestCase):
         self.run_case("511_w4a8_matmul_msd", case_cpp)
 
     def test_512_w4a8_grouped_matmul_msd_per_channel(self):
-        case_py = [str(i) for i in [30, 77, 1072, 8192]] # g, m, k, n
+        case_py = [str(i) for i in [30, 77, 8192, 1072]] # g, m, n, k
         ret = subprocess.run(["python", os.path.join(
             CMAKE_EXAMPLES_PATH, "512_w4a8_grouped_matmul_msd_per_channel", "gen_data.py")] + case_py)
-        case_cpp = [str(i) for i in [30, 77, 1072, 8192, 0]]
+        case_cpp = [str(i) for i in [30, 77, 8192, 1072, 0]]
         self.run_case("512_w4a8_grouped_matmul_msd_per_channel", case_cpp)
 
     def test_513_w4a8_matmul_msd_per_channel(self):
-        case_py = [str(i) for i in [77, 1072, 8192]]
+        case_py = [str(i) for i in [77, 8192, 1072]]
         ret = subprocess.run(["python", os.path.join(
             CMAKE_EXAMPLES_PATH, "513_w4a8_matmul_msd_per_channel", "gen_data.py")] + case_py)
-        case_cpp = [str(i) for i in [77, 1072, 8192, 0]]
+        case_cpp = [str(i) for i in [77, 8192, 1072, 0]]
         self.run_case("513_w4a8_matmul_msd_per_channel", case_cpp)
 
 normal_cases = ["00_basic_matmul 256 512 1024 0",
@@ -132,14 +132,14 @@ normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "31_small_matmul 256 1024 256 0",
                 "33_basic_conv2d 2 33 43 112 80 3 3 2 2 2 2 1 1 1 1 0",
                 "102_dynamic_optimized_matmul 256 512 1024 0 0 0",
-                "501_grouped_matmul_slice_m_dequant_moe_combine 128 128 512 1024 2048 0"
-                "502_quant_grouped_matmul_slice_k_reducesum 128 256 512 1024 0"
-                "503_quant_grouped_matmul_slice_m_reducesum 128 512 1024 2048 0"
-                "504_grouped_matmul_add_slice_k 4 512 1024 2048 0"
-                "505_grouped_matmul_add_slice_m 4 512 1024 2048 0"
-                "506_symm_matmul 256 256 256 0"
+                "501_grouped_matmul_slice_m_dequant_moe_combine 128 128 512 1024 2048 0",
+                "502_quant_grouped_matmul_slice_k_reducesum 128 256 512 1024 0",
+                "503_quant_grouped_matmul_slice_m_reducesum 128 512 1024 2048 0",
+                "504_grouped_matmul_add_slice_k 4 512 1024 2048 0",
+                "505_grouped_matmul_add_slice_m 4 512 1024 2048 0",
+                "506_symm_matmul 256 256 256 0",
                 "507_matmul_add 256 512 1024 0",
-                "508_optimized_matmul_add 256 512 1024 0"
+                "508_optimized_matmul_add 256 512 1024 0",
                 ]
 
 
