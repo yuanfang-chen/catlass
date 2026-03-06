@@ -115,46 +115,11 @@ CATLASS所需的软硬件环境依赖如下：
 
 下述环境经测试支持[当前CATLASS](https://gitcode.com/cann/catlass)构建：
 
-<table style="width: 75%; margin: 0 auto;">
-  <colgroup>
-      <col style="width: 15%">
-      <col style="width: 15%">
-      <col style="width: 10%">
-      <col style="width: 10%">
-      <col style="width: 10%">
-  </colgroup>
-  <thead>
-      <tr style="text-align: center">
-          <th>系统</th>
-          <th><code>CANN</code></th>
-          <th><code>gcc</code></th>
-          <th><code>cmake</code></th>
-          <th><code>python</code></th>
-      </tr>
-  </thead>
-  <tbody style="text-align: center">
-      <tr>
-          <td>Ubuntu 20.04.5</td>
-          <td><code>8.2.RC1</code></td>
-          <td><code>9.3</code></td>
-          <td><code>3.16</code></td>
-          <td><code>3.10</code></td>
-      </tr><tr>
-          <td>Ubuntu 22.04.5</td>
-          <td><code>8.2.RC1</code></td>
-          <td><code>11.3</code></td>
-          <td><code>3.22</code></td>
-          <td><code>3.10</code></td>
-      </tr>
-      <tr>
-          <td>openEuler 22.03 SP4</td>
-          <td><code>8.2.RC1</code></td>
-          <td><code>10.3</code></td>
-          <td><code>3.22</code></td>
-          <td><code>3.10</code></td>
-      </tr>
-  </tbody>
-</table>
+| 系统                 | `CANN`    | `gcc`  | `cmake` | `python` |
+|----------------------|-----------|--------|---------|----------|
+| Ubuntu 20.04.5       | 8.2.RC1   | 9.3    | 3.16    | 3.10     |
+| Ubuntu 22.04.5       | 8.2.RC1   | 11.3   | 3.22    | 3.10     |
+| openEuler 22.03 SP4  | 8.2.RC1   | 10.3   | 3.22    | 3.10     |
 
 ## 👥 合作贡献者
 
