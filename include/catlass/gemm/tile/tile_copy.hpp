@@ -15,30 +15,21 @@
 
 #include "catlass/catlass.hpp"
 #include "catlass/detail/tag_to_layout.hpp"
+#include "catlass/gemm/helper.hpp"
+#include "catlass/gemm/tile/cast_fp8_to_fp16.hpp"
+#include "catlass/gemm/tile/cast_int4_to_int8.hpp"
+#include "catlass/gemm/tile/cast_int8_to_fp16.hpp"
+#include "catlass/gemm/tile/copy_gm_to_l1.hpp"
+#include "catlass/gemm/tile/copy_gm_to_ub.hpp"
+#include "catlass/gemm/tile/copy_l0c_to_gm.hpp"
+#include "catlass/gemm/tile/copy_l0c_to_ub.hpp"
+#include "catlass/gemm/tile/copy_l1_to_bt.hpp"
+#include "catlass/gemm/tile/copy_l1_to_fp.hpp"
+#include "catlass/gemm/tile/copy_l1_to_l0a.hpp"
+#include "catlass/gemm/tile/copy_l1_to_l0b.hpp"
+#include "catlass/gemm/tile/copy_ub_to_gm.hpp"
 #include "catlass/gemm/tile/tile_copy_tla.hpp"
 #include "tla/tensor.hpp"
-#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
-#include "catlass/gemm/tile/atlasa2/cast_fp8_to_fp16.hpp"
-#include "catlass/gemm/tile/atlasa2/cast_int4_to_int8.hpp"
-#include "catlass/gemm/tile/atlasa2/cast_int8_to_fp16.hpp"
-#include "catlass/gemm/tile/atlasa2/copy_gm_to_l1.hpp"
-#include "catlass/gemm/tile/atlasa2/copy_gm_to_ub.hpp"
-#include "catlass/gemm/tile/atlasa2/copy_l0c_to_gm.hpp"
-#include "catlass/gemm/tile/atlasa2/copy_l1_to_bt.hpp"
-#include "catlass/gemm/tile/atlasa2/copy_l1_to_fp.hpp"
-#include "catlass/gemm/tile/atlasa2/copy_l1_to_l0a.hpp"
-#include "catlass/gemm/tile/atlasa2/copy_l1_to_l0b.hpp"
-#include "catlass/gemm/tile/atlasa2/copy_ub_to_gm.hpp"
-#endif
-#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 3510)
-#include "catlass/gemm/tile/ascend950/copy_gm_to_l1.hpp"
-#include "catlass/gemm/tile/ascend950/copy_l0c_to_gm.hpp"
-#include "catlass/gemm/tile/ascend950/copy_l0c_to_ub.hpp"
-#include "catlass/gemm/tile/ascend950/copy_l1_to_bt.hpp"
-#include "catlass/gemm/tile/ascend950/copy_l1_to_l0a.hpp"
-#include "catlass/gemm/tile/ascend950/copy_l1_to_l0b.hpp"
-#endif
-#include "catlass/gemm/helper.hpp"
 
 namespace Catlass::Gemm::Tile {
 

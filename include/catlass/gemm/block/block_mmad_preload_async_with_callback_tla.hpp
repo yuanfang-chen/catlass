@@ -409,8 +409,8 @@ public:
         }
     }
 
-    // When enableing L1 resident mode, restore the pointer and coordinates that record the last state
-    // to the initial state. if tow blockmmad instances need to be consecutively invoked at the kernel layer,
+    // When enabling L1 resident mode, restore the pointer and coordinates that record the last state
+    // to the initial state. if two blockmmad instances need to be consecutively invoked at the kernel layer,
     // RestoreStatus() must be inserted between them.
     CATLASS_DEVICE
     void RestoreStatus()
