@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef SELECT_KERNEL_HALF_H
-#define SELECT_KERNEL_HALF_H
+#ifndef SELECT_KERNEL_B8_H
+#define SELECT_KERNEL_B8_H
 
 #include <limits>
 #include "platform_info.h"
@@ -90,4 +90,4 @@ void SelectKernelB8(TilingParams &tilingParams, PlatformInfo& platformInfo)
     SetSwizzleParams(tilingParams);
 }
 
-#endif  // SELECT_KERNEL_HALF_H
+#endif  // SELECT_KERNEL_B8_H

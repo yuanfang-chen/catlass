@@ -32,22 +32,6 @@
 #include "catlass/gemm/kernel/dynamic_w8a8_matmul_per_token_per_channel_dequant.hpp"
 #include "catlass/gemm/gemm_type.hpp"
 
-template <
-    /// Tag indicating architecture
-    class ArchTag,
-    /// GemmType for A matrix operand
-    class AType,
-    /// GemmType type for B matrix operand
-    class BType,
-    /// GemmType type for C matrix operand
-    class CType,
-    /// GemmType type for Bias operand
-    class BiasType = void>
-struct TileCopyDynamicOptimized : public Catlass::Gemm::Tile::TileCopy<ArchTag, AType, BType, CType, BiasType> {
-    using CopyGmToL1A = typename Catlass::Gemm::Tile::CopyGmToL1DynamicOptimized<ArchTag, AType>;
-    using CopyGmToL1B = typename Catlass::Gemm::Tile::CopyGmToL1DynamicOptimized<ArchTag, BType>;
-};
-
 template <class ArchTag, class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementC, class LayoutC>
 [[bisheng::core_ratio(1, 2)]] CATLASS_GLOBAL void PerTokenMatmulKernel(uint64_t fftsAddr, __gm__ uint8_t *__restrict__ gmA,
     __gm__ uint8_t *__restrict__ gmB, __gm__ uint8_t *__restrict__ gmC, __gm__ uint8_t *__restrict__ gmWQuant, __gm__ uint8_t *__restrict__ gmScale, __gm__ uint8_t *__restrict__ gmPerTokenScale, __gm__ uint8_t *__restrict__ tilingData)
@@ -73,12 +57,15 @@ template <class ArchTag, class ElementA, class LayoutA, class ElementB, class La
     * | 40-41  | 2    | k1               | uint16_t  | l1 kTile(16-bit to save space)|
     * | 42-42  | 1    | swizzleOffset    | uint8_t   | swizzle offset                |
     * | 43-43  | 1    | swizzleDirection | uint8_t   | swizzle direction             |
-    * | 44-47  | 4    | (reserved)       | -         | unused                        |
+    * | 44-45  | 2    | m0               | uint16_t  | l0 mTile(16-bit to save space)|
+    * | 46-47  | 2    | n0               | uint16_t  | l0 nTile(16-bit to save space)|
+    * | 48-49  | 2    | k0               | uint16_t  | l0 kTile(16-bit to save space)|
+    * | 50-55  | 6    | (reserved)       | -         | unused                        |
     * --------------------------------------------------------------------------------
     */
 
     // This kernel only needs to read TILING_PARAMS_BYTES bytes of data.
-    constexpr uint32_t TILING_PARAMS_BYTES = 64;
+    constexpr uint32_t TILING_PARAMS_BYTES = 56;
     uint8_t tilingParams[TILING_PARAMS_BYTES];
     ReadTilingParams(tilingParams, tilingData, TILING_PARAMS_BYTES);
     // The byte size of the TilingParams structure may exceed TILING_PARAMS_BYTES. 

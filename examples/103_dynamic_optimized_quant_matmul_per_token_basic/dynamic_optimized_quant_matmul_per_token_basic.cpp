@@ -14,7 +14,7 @@
 #include "golden.hpp"
 #include "helper.hpp"
 #include "catlass/layout/layout.hpp"
-#include "dynamic_optimized_matmul.h"
+#include "dynamic_optimized_matmul_w8a8.h"
 
 
 void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layoutTagA, LayoutTag layoutTagB,

@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_DYNAMIC_OPTIMIZED_MATMUL_H
-#define CATLASS_DYNAMIC_OPTIMIZED_MATMUL_H
+#ifndef CATLASS_DYNAMIC_OPTIMIZED_MATMUL_W8A8_H
+#define CATLASS_DYNAMIC_OPTIMIZED_MATMUL_W8A8_H
 
 #include <iostream>
 #include <iomanip>
@@ -19,7 +19,7 @@
 #include "launch_map.h"
 
 template <class DType>
-void DoTiling(TilingParams &tilingParams, PlatformInfo &platformInfo)
+void DoW8A8Tiling(TilingParams &tilingParams, PlatformInfo &platformInfo)
 {
     uint32_t layoutTagA = tilingParams.layoutTagA;
     uint32_t layoutTagB = tilingParams.layoutTagB;
@@ -28,7 +28,7 @@ void DoTiling(TilingParams &tilingParams, PlatformInfo &platformInfo)
 }
 
 template <class DType>
-void SelectKernel(TilingParams &tilingParams, PlatformInfo &platformInfo)
+void SelectW8A8Kernel(TilingParams &tilingParams, PlatformInfo &platformInfo)
 {
     SelectKernelB8(tilingParams, platformInfo);
 }
@@ -36,8 +36,8 @@ void SelectKernel(TilingParams &tilingParams, PlatformInfo &platformInfo)
 template <class DType>
 void DoTilingAndSelectKernel(TilingParams &tilingParams, PlatformInfo &platformInfo)
 {
-    DoTiling<DType>(tilingParams, platformInfo);
-    SelectKernel<DType>(tilingParams, platformInfo);
+    DoW8A8Tiling<DType>(tilingParams, platformInfo);
+    SelectW8A8Kernel<DType>(tilingParams, platformInfo);
 }
 
 size_t DynamicOptimizedMatmulGetWorkspace(TilingParams &tilingParams)
@@ -84,4 +84,4 @@ void PrintTilingParams(TilingParams &tilingParams, PlatformInfo& platformInfo)
     std::cout << std::dec << "Kernel Func Name : " << funcNameMap[tilingParams.tilingKey.value] << std::endl;
 }
 
-#endif  // CATLASS_DYNAMIC_OPTIMIZED_MATMUL_H
+#endif  // CATLASS_DYNAMIC_OPTIMIZED_MATMUL_W8A8_H

@@ -48,7 +48,7 @@ export LD_LIBRARY_PATH=/path/to/catlass/output/shared_lib/lib/:$LD_LIBRARY_PATH
 │       ├── per_token_matmul_kernel_int8_t_layout11.cpp # 自动生成
 └── include
     ├── do_tiling_b8.h
-    ├── dynamic_optimized_matmul.h
+    ├── dynamic_optimized_matmul_w8a8.h
     ├── launch_map.h # 自动生成
     ├── platform_info.h
     ├── select_kernel_b8.h
