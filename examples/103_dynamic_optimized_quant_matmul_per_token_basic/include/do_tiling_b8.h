@@ -11,6 +11,7 @@
 #ifndef ADJUST_TILING_B8_H
 #define ADJUST_TILING_B8_H
 
+#include <array>
 #include <opdev/bfloat16.h>
 #include <opdev/fp16_t.h>
 #include "utils.h"
