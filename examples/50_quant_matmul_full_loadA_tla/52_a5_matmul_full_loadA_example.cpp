@@ -15,7 +15,8 @@
 #define K_MAX_SHAPE_DIM 0
 #endif
 
-#include "catlass/gemm/kernel/matmul_full_loadA_tla.hpp"
+// #include "catlass/gemm/kernel/matmul_full_loadA_tla.hpp"
+#include "catlass/gemm/kernel/quant_matmul_full_loadA_tla.hpp"
 
 #include "catlass/arch/arch.hpp"
 #include "catlass/catlass.hpp"
@@ -39,6 +40,11 @@ using Options = GemmOptions;
 static void Run(const Options &options)
 {
     aclrtStream stream{nullptr};
+    
+    // Prepare FFTS address
+    uint64_t fftsAddr{0};
+    uint32_t fftsLen{0};
+    RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
 
     ACL_CHECK(aclInit(nullptr));
     ACL_CHECK(aclrtSetDevice(options.deviceId));
@@ -47,10 +53,14 @@ static void Run(const Options &options)
     uint32_t m = options.problemShape.m();
     uint32_t n = options.problemShape.n();
     uint32_t k = options.problemShape.k();
-
-    using ElementA = float;
-    using ElementB = float;
-    using ElementC = float;
+    
+    using ElementA = int8_t;
+    using ElementB = int8_t;
+    using ElementC = int32_t;
+    using ElementScale = float;
+    using ElementPerTokenScale = float;
+    using ElementD = bfloat16_t;
+    using ArchTag = Arch::AtlasA2;
     // if no bias, set ElementBias to void
     using ElementBias = void;
 
@@ -59,26 +69,44 @@ static void Run(const Options &options)
     using LayoutTagA = layout::RowMajor;
     using LayoutTagB = layout::RowMajor;
     using LayoutTagC = layout::RowMajor;
+    layout::VectorLayout layoutScale{n};
+    layout::VectorLayout layoutPerTokenScale{m};
+    using LayoutTagD = layout::RowMajor;
+
     LayoutTagA tagA = LayoutTagA::MakeLayout<ElementA>(m, k);
     LayoutTagB tagB = LayoutTagB::MakeLayout<ElementB>(k, n);
     LayoutTagC tagC = LayoutTagC::MakeLayout<ElementC>(m, n);
+    LayoutTagScale tagScale = layoutScale.MakeLayout<ElementScale>(n);
+    LayoutTagPerTokenScale tagPerTokenScale = layoutPerTokenScale.MakeLayout<ElementPerTokenScale>(m);
+    LayoutTagD tagD = LayoutTagD::MakeLayout<ElementD>(m, n);
 
     size_t lenA = tagA.Capacity();
     size_t lenB = tagB.Capacity();
     size_t lenC = tagC.Capacity();
+    size_t lenScale = layoutScale.Capacity();
+    size_t lenPerTokenScale = layoutPerTokenScale.Capacity();
+    size_t lenD = tagD.Capacity();
     size_t lenBias = static_cast<size_t>(n);
 
     size_t sizeA = lenA * sizeof(ElementA);
     size_t sizeB = lenB * sizeof(ElementB);
     size_t sizeC = lenC * sizeof(ElementC);
+    size_t sizeScale = lenScale * sizeof(ElementScale);
+    size_t sizePerTokenScale = lenPerTokenScale * sizeof(ElementPerTokenScale);
+    size_t sizeD = lenD * sizeof(ElementD);
     size_t sizeBias = lenBias * sizeof(ElementBiasType);
     size_t sizeWorkspace;
 
     std::vector<ElementA> hostA(lenA);
     std::vector<ElementB> hostB(lenB);
+    std::vector<ElementScale> hostScale(lenScale);
+    std::vector<ElementPerTokenScale> hostPerTokenScale(lenPerTokenScale);
+    std::vector<ElementD> hostD(lenD);
     std::vector<ElementBiasType> hostBias(lenBias);
-    golden::FillRandomData<ElementA>(hostA, -5.0f, 5.0f);
-    golden::FillRandomData<ElementB>(hostB, -5.0f, 5.0f);
+    golden::FillRandomData<ElementA>(hostA, -16, 16);
+    golden::FillRandomData<ElementB>(hostB, -16, 16);
+    golden::FillRandomData<ElementScale>(hostScale, 0.0, 1.0);
+    golden::FillRandomData<ElementPerTokenScale>(hostPerTokenScale, 0.0, 1.0);
     if constexpr (!std::is_void_v<ElementBias>) {
         golden::FillRandomData<ElementBiasType>(hostBias, -5.0f, 5.0f);
     }
@@ -91,8 +119,16 @@ static void Run(const Options &options)
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceB), sizeB, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceB, sizeB, hostB.data(), sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
 
-    uint8_t *deviceC{nullptr};
-    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceC), sizeC, ACL_MEM_MALLOC_HUGE_FIRST));
+    uint8_t *deviceScale{nullptr};
+    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceScale), sizeScale, ACL_MEM_MALLOC_HUGE_FIRST));
+    ACL_CHECK(aclrtMemcpy(deviceScale, sizeScale, hostScale.data(), sizeScale, ACL_MEMCPY_HOST_TO_DEVICE));
+
+    uint8_t *devicePerTokenScale{nullptr};
+    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&devicePerTokenScale), sizePerTokenScale, ACL_MEM_MALLOC_HUGE_FIRST));
+    ACL_CHECK(aclrtMemcpy(devicePerTokenScale, sizePerTokenScale, hostPerTokenScale.data(), sizePerTokenScale, ACL_MEMCPY_HOST_TO_DEVICE));
+
+    uint8_t *deviceD{nullptr};
+    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceD), sizeD, ACL_MEM_MALLOC_HUGE_FIRST));
 
     uint8_t *deviceBias{nullptr};
     if constexpr (!std::is_void_v<ElementBias>) {
@@ -105,7 +141,6 @@ static void Run(const Options &options)
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    using ArchTag = Arch::AtlasA2;
     constexpr bool enableUnitFlag = true;
     constexpr bool useHF32 = false;
     constexpr bool enableL1Resident = false;
@@ -132,7 +167,29 @@ static void Run(const Options &options)
         ArchTag, ElementA, LayoutTagA, ElementB, LayoutTagB, ElementC, LayoutTagC, ElementBias>;
     using BlockMmad = Gemm::Block::BlockMmadTla<
         DispatchPolicy, L1TileShape, L0TileShape, ElementA, ElementB, ElementC, ElementBias, TileCopy>;
-    using BlockEpilogue = void;
+    
+    constexpr uint32_t ubStages = 2;
+    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
+    using ScaleType = Gemm::GemmType<ElementScale, layoutScale>;
+    using PerTokenScaleType = Gemm::GemmType<ElementPerTokenScale, layoutPerTokenScale>;
+    using DType = Gemm::GemmType<ElementD, LayoutTagD>;
+
+    using RowBroadcastMulType = Gemm::GemmType<float, layout::RowMajor>;
+    using BroadcastOneBlkType = Gemm::GemmType<float, layout::RowMajor>;
+    using OneBlkColumnBroadcastMulType = Gemm::GemmType<float, layout::RowMajor>;
+
+    using EpilogueTileShape = MatrixShape<32, 256>;
+    using TileRowBroadcastMul = Epilogue::Tile::TileRowBroadcastMul<ArchTag, RowBroadcastMulType, EpilogueTileShape>;
+    using TileBroadcastOneBlk =
+        Epilogue::Tile::TileBroadcastOneBlk<ArchTag, BroadcastOneBlkType, EpilogueTileShape::ROW>;
+    using TileOneBlkColumnBroadcastMul =
+        Epilogue::Tile::TileOneBlkColumnBroadcastMul<ArchTag, OneBlkColumnBroadcastMulType, EpilogueTileShape>;
+    using TileCopy = Epilogue::Tile::TileCopy<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
+    using TileScheduler = Epilogue::Tile::EpilogueHorizontalTileSwizzle;
+
+    using BlockEpilogue = Epilogue::Block::BlockEpilogue<
+        EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
+        TileOneBlkColumnBroadcastMul, TileCopy, TileScheduler>;
 
     uint32_t taskNum = CeilDiv(options.problemShape.m(), tla::get<0>(L1TileShape{})) *
                        CeilDiv(options.problemShape.n(), tla::get<1>(L1TileShape{}));
@@ -145,12 +202,13 @@ static void Run(const Options &options)
         using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzleL1FullLoad<1, 0>;
 
         // kernel level
-        using MatmulKernel = Gemm::Kernel::MatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
+        // using MatmulKernel = Gemm::Kernel::MatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
+        using MatmulKernel = Gemm::Kernel::QuantMatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
         MatmulKernel::Arguments arguments{
-            options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceC, layoutC, deviceBias
+            options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceD, layoutD, deviceBias
         };
 
         MatmulAdapter matmulOp;
@@ -170,13 +228,14 @@ static void Run(const Options &options)
             );
         }
         matmulOp.Initialize(arguments, deviceWorkspace);
-        matmulOp(stream, aicCoreUsed);
+        matmulOp(stream, aicCoreUsed, fftsAddr);
     } else {
          // Swizzle offset is 3 and direction is 0.
         using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
 
         // kernel level
-        using MatmulKernel = Gemm::Kernel::MatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
+        // using MatmulKernel = Gemm::Kernel::MatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
+        using MatmulKernel = Gemm::Kernel::QuantMatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
@@ -201,12 +260,12 @@ static void Run(const Options &options)
             );
         }
         matmulOp.Initialize(arguments, deviceWorkspace);
-        matmulOp(stream, aicCoreUsed);
+        matmulOp(stream, aicCoreUsed, fftsAddr);
     }
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
-    std::vector<ElementC> hostC(lenC);
-    ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
+    std::vector<ElementD> hostD(lenD);
+    ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);
     if constexpr (!std::is_void_v<ElementBias>) {
@@ -215,16 +274,19 @@ static void Run(const Options &options)
         golden::ComputeMatmul(options.problemShape, hostA, tagA, hostB, tagB, hostGolden, tagC);
     }
 
-    std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k);
+    std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hostGolden, k);
     if (errorIndices.empty()) {
         std::cout << "Compare success." << std::endl;
     } else {
-        std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
+        std::cout << "Compare failed. Error count: " << errorIndices.size() << std::endl;
     }
 
     ACL_CHECK(aclrtFree(deviceA));
     ACL_CHECK(aclrtFree(deviceB));
-    ACL_CHECK(aclrtFree(deviceC));
+    ACL_CHECK(aclrtFree(deviceScale));
+    ACL_CHECK(aclrtFree(devicePerTokenScale));
+    ACL_CHECK(aclrtFree(deviceD));
+
     if constexpr (!std::is_void_v<ElementBias>) {
         ACL_CHECK(aclrtFree(deviceBias));
     }
