@@ -20,6 +20,11 @@
 
 #include "catlass/arch/arch.hpp"
 #include "catlass/catlass.hpp"
+#include "catlass/epilogue/block/block_epilogue.hpp"
+#include "catlass/epilogue/dispatch_policy.hpp"
+#include "catlass/epilogue/tile/tile_broadcast_mul.hpp"
+#include "catlass/epilogue/tile/tile_broadcast_one_blk.hpp"
+#include "catlass/epilogue/tile/tile_swizzle.hpp"
 #include "catlass/gemm/block/block_mmad.hpp"
 #include "catlass/gemm/block/block_swizzle.hpp"
 #include "catlass/gemm/device/device_gemm.hpp"
@@ -28,6 +33,7 @@
 #include "catlass/layout/layout.hpp"
 #include "catlass/status.hpp"
 #include "tla/layout.hpp"
+
 
 #include "golden.hpp"
 #include "helper.hpp"
@@ -59,7 +65,7 @@ static void Run(const Options &options)
     using ElementC = int32_t;
     using ElementScale = float;
     using ElementPerTokenScale = float;
-    using ElementD = bfloat16_t;
+    using ElementD = bfloat16;
     using ArchTag = Arch::AtlasA2;
     // if no bias, set ElementBias to void
     using ElementBias = void;
@@ -69,22 +75,24 @@ static void Run(const Options &options)
     using LayoutTagA = layout::RowMajor;
     using LayoutTagB = layout::RowMajor;
     using LayoutTagC = layout::RowMajor;
+    using LayoutTagScale = layout::RowMajor;
     layout::VectorLayout layoutScale{n};
+    using LayoutTagPerTokenScale = layout::RowMajor;
     layout::VectorLayout layoutPerTokenScale{m};
     using LayoutTagD = layout::RowMajor;
 
     LayoutTagA tagA = LayoutTagA::MakeLayout<ElementA>(m, k);
     LayoutTagB tagB = LayoutTagB::MakeLayout<ElementB>(k, n);
     LayoutTagC tagC = LayoutTagC::MakeLayout<ElementC>(m, n);
-    LayoutTagScale tagScale = layoutScale.MakeLayout<ElementScale>(n);
-    LayoutTagPerTokenScale tagPerTokenScale = layoutPerTokenScale.MakeLayout<ElementPerTokenScale>(m);
+    LayoutTagScale tagScale = LayoutTagScale::MakeLayout<ElementScale>(1, n);
+    LayoutTagPerTokenScale tagPerTokenScale = LayoutTagPerTokenScale::MakeLayout<ElementPerTokenScale>(1, m);
     LayoutTagD tagD = LayoutTagD::MakeLayout<ElementD>(m, n);
 
     size_t lenA = tagA.Capacity();
     size_t lenB = tagB.Capacity();
     size_t lenC = tagC.Capacity();
-    size_t lenScale = layoutScale.Capacity();
-    size_t lenPerTokenScale = layoutPerTokenScale.Capacity();
+    size_t lenScale = static_cast<size_t>(n);
+    size_t lenPerTokenScale = static_cast<size_t>(m);
     size_t lenD = tagD.Capacity();
     size_t lenBias = static_cast<size_t>(n);
 
@@ -101,7 +109,6 @@ static void Run(const Options &options)
     std::vector<ElementB> hostB(lenB);
     std::vector<ElementScale> hostScale(lenScale);
     std::vector<ElementPerTokenScale> hostPerTokenScale(lenPerTokenScale);
-    std::vector<ElementD> hostD(lenD);
     std::vector<ElementBiasType> hostBias(lenBias);
     golden::FillRandomData<ElementA>(hostA, -16, 16);
     golden::FillRandomData<ElementB>(hostB, -16, 16);
@@ -136,6 +143,12 @@ static void Run(const Options &options)
         ACL_CHECK(aclrtMemcpy(deviceBias, sizeBias, hostBias.data(), sizeBias, ACL_MEMCPY_HOST_TO_DEVICE));
     }
 
+    uint8_t *deviceWA{nullptr};
+    deviceWA = deviceA;
+
+    uint8_t *deviceWB{nullptr};
+    deviceWB = deviceB;
+
     uint8_t *deviceWorkspace{nullptr};
 
     // Get the number of cube cores of the current hardware
@@ -156,6 +169,7 @@ static void Run(const Options &options)
     auto layoutA = tla::MakeLayout<ElementA, LayoutTagA>(m, k);
     auto layoutB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
     auto layoutC = tla::MakeLayout<ElementC, LayoutTagC>(m, n);
+    auto layoutD = tla::MakeLayout<ElementC, LayoutTagC>(m, n);
 	
     using DispatchPolicy = Gemm::MmadAtlasA5FullLoadA<
         ArchTag,
@@ -170,26 +184,29 @@ static void Run(const Options &options)
     
     constexpr uint32_t ubStages = 2;
     using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
-    using ScaleType = Gemm::GemmType<ElementScale, layoutScale>;
-    using PerTokenScaleType = Gemm::GemmType<ElementPerTokenScale, layoutPerTokenScale>;
     using DType = Gemm::GemmType<ElementD, LayoutTagD>;
 
     using RowBroadcastMulType = Gemm::GemmType<float, layout::RowMajor>;
     using BroadcastOneBlkType = Gemm::GemmType<float, layout::RowMajor>;
     using OneBlkColumnBroadcastMulType = Gemm::GemmType<float, layout::RowMajor>;
 
+    using ElementCompute = float;
     using EpilogueTileShape = MatrixShape<32, 256>;
-    using TileRowBroadcastMul = Epilogue::Tile::TileRowBroadcastMul<ArchTag, RowBroadcastMulType, EpilogueTileShape>;
+    using TileRowBroadcastMul = Epilogue::Tile::TileRowBroadcastMulTla<ArchTag, ElementCompute, EpilogueTileShape>;
     using TileBroadcastOneBlk =
-        Epilogue::Tile::TileBroadcastOneBlk<ArchTag, BroadcastOneBlkType, EpilogueTileShape::ROW>;
+        Epilogue::Tile::TileBroadcastOneBlkTla<ArchTag, ElementCompute, EpilogueTileShape::ROW>;
     using TileOneBlkColumnBroadcastMul =
-        Epilogue::Tile::TileOneBlkColumnBroadcastMul<ArchTag, OneBlkColumnBroadcastMulType, EpilogueTileShape>;
-    using TileCopy = Epilogue::Tile::TileCopy<ArchTag, CType, ScaleType, PerTokenScaleType, DType>;
+        Epilogue::Tile::TileOneBlkColumnBroadcastMulTla<ArchTag, ElementCompute, EpilogueTileShape>;
+    using EpilogueTileCopy = Epilogue::Tile::TileCopyDequantTla<ArchTag, ElementC, LayoutTagC, ElementScale, LayoutTagScale, ElementPerTokenScale, LayoutTagPerTokenScale,
+        ElementD, LayoutTagD>;
     using TileScheduler = Epilogue::Tile::EpilogueHorizontalTileSwizzle;
 
     using BlockEpilogue = Epilogue::Block::BlockEpilogue<
-        EpilogueDispatchPolicy, CType, ScaleType, PerTokenScaleType, DType, TileRowBroadcastMul, TileBroadcastOneBlk,
-        TileOneBlkColumnBroadcastMul, TileCopy, TileScheduler>;
+        EpilogueDispatchPolicy, ElementC, ElementScale, ElementPerTokenScale, ElementD, TileRowBroadcastMul, TileBroadcastOneBlk,
+        TileOneBlkColumnBroadcastMul, EpilogueTileCopy, TileScheduler>;
+
+    auto layoutWA = tla::MakeLayout<ElementA, LayoutTagA>(m, k);
+    auto layoutWB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
 
     uint32_t taskNum = CeilDiv(options.problemShape.m(), tla::get<0>(L1TileShape{})) *
                        CeilDiv(options.problemShape.n(), tla::get<1>(L1TileShape{}));
@@ -210,6 +227,13 @@ static void Run(const Options &options)
         MatmulKernel::Arguments arguments{
             options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceD, layoutD, deviceBias
         };
+
+        // TODO: refactor the arguments
+        // MatmulKernel::Arguments arguments{
+        //     options.problemShape, aicCoreNum, 
+        //     {deviceA, layoutA, deviceB, layoutB, deviceWA, layoutWA, deviceWB, layoutWB},
+        //     {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
+        // };
 
         MatmulAdapter matmulOp;
         Status status = matmulOp.CanImplement(arguments);
@@ -240,7 +264,7 @@ static void Run(const Options &options)
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
         MatmulKernel::Arguments arguments{
-            options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceC, layoutC, deviceBias
+            options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceD, layoutD, deviceBias
         };
 
         MatmulAdapter matmulOp;
@@ -268,11 +292,13 @@ static void Run(const Options &options)
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);
-    if constexpr (!std::is_void_v<ElementBias>) {
-        golden::ComputeMatmulBias(options.problemShape, hostA, tagA, hostB, tagB, hostBias, hostGolden, tagC);
-    } else {
-        golden::ComputeMatmul(options.problemShape, hostA, tagA, hostB, tagB, hostGolden, tagC);
-    }
+    // if constexpr (!std::is_void_v<ElementBias>) {
+    //     golden::ComputeMatmulBias(options.problemShape, hostA, tagA, hostB, tagB, hostBias, hostGolden, tagC);
+    // } else {
+    golden::QuantMatmul(options.problemShape, hostA, tagA, hostB, tagB, hostScale, tagScale, 
+        hostPerTokenScale, tagPerTokenScale, hostGolden, tagD
+    );
+    // }
 
     std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hostGolden, k);
     if (errorIndices.empty()) {
