@@ -40,7 +40,7 @@ include_directories(${Python3_INCLUDE_DIRS}
 link_directories(${ASCEND_HOME_PATH}/lib64
     ${Python3_SITELIB}/torch_npu/lib)
 
-link_libraries("${TORCH_LIBRARIES}" torch_npu tiling_api)
+link_libraries(${TORCH_LIBRARIES} torch_npu tiling_api)
 
 file(GLOB WRAPPER_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/wrapper/*.cpp)
 add_library(catlass_kernel_wrapper OBJECT ${WRAPPER_SOURCES})
