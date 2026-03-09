@@ -15,4 +15,4 @@
 #include "catlass/gemm/tile/atlasa2/copy_gm_to_ub.hpp"
 #endif
 
-#endif
+#endif // CATLASS_GEMM_TILE_COPY_GM_TO_UB_HPP
