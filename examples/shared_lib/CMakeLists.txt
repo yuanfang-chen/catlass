@@ -19,6 +19,7 @@ add_library(catlass_kernel_static STATIC ${CATLASS_SHARED_LIB_SRC})
 set_target_properties(catlass_kernel PROPERTIES POSITION_INDEPENDENT_CODE ON)
 set_target_properties(catlass_kernel_static PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+set_target_properties(catlass_kernel PROPERTIES OUTPUT_NAME catlass_kernel)
 
 if(DEFINED ENABLE_MSSANITIZER AND ENABLE_MSSANITIZER)
     target_compile_options(catlass_kernel PRIVATE "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-g --cce-enable-sanitizer>")
@@ -31,6 +32,9 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src/common
     ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
+target_link_libraries(catlass_kernel PRIVATE runtime)
+target_link_libraries(catlass_kernel_static PRIVATE runtime)
+
 add_custom_target(shared_lib)
 add_dependencies(shared_lib catlass_kernel)
 add_dependencies(shared_lib catlass_kernel_static)
@@ -42,7 +46,7 @@ if(DEFINED CATLASS_BUILD_USAGE AND CATLASS_BUILD_USAGE)
         ${CMAKE_CURRENT_SOURCE_DIR}/include
         ${ASCEND_HOME_PATH}/include
         ${ASCEND_HOME_PATH}/include/aclnn)
-    target_link_libraries(basic_matmul_shared_lib PRIVATE catlass_kernel_static)
+    target_link_libraries(basic_matmul_shared_lib PRIVATE catlass_kernel)
     add_dependencies(shared_lib basic_matmul_shared_lib)
     install(TARGETS basic_matmul_shared_lib DESTINATION bin COMPONENT shared_lib)
 endif()
