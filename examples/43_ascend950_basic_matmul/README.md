@@ -5,7 +5,7 @@
 ## 代码组织
 
 ```
-├── 42_950_basic_matmul
+├── 43_ascend950_basic_matmul
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
 │   └── basic_matmul_tla.cpp # 主文件
@@ -15,11 +15,11 @@
 - 执行算子
 ```
 # 编译指定用例
-bash scripts/build.sh 42_950_basic_matmul -DCATLASS_ARCH=3510
+bash scripts/build.sh 43_ascend950_basic_matmul -DCATLASS_ARCH=3510
 cd output/bin
 # 可执行文件名 |矩阵m轴|n轴|k轴|Device ID
 # Device ID可选，默认为0
-./42_950_basic_matmul 256 512 1024 0
+./43_ascend950_basic_matmul 256 512 1024 0
 ```
 执行结果如下，说明精度比对成功。
 ```
