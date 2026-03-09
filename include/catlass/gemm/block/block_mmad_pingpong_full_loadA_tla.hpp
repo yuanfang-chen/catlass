@@ -286,10 +286,10 @@ public:
 
         using CopyGmToL1A = typename TileCopy_::template CopyGmToL1A<TensorA>;
         using CopyGmToL1B = typename TileCopy_::template CopyGmToL1B<TensorB>;
-        using CopyL0CToDst = typename TileCopy_::template CopyL0CToDst<TensorC>;
+        using CopyL0CToGm = typename TileCopy_::template CopyL0CToGm<TensorC>;
         CopyGmToL1A copyGmToL1A;
         CopyGmToL1B copyGmToL1B;
-        CopyL0CToDst copyL0CToDst;
+        CopyL0CToGm copyL0CToGm;
 
         uint32_t mBlockActual = actualShape.m();
         uint32_t kBlockActual = actualShape.k();
@@ -521,11 +521,11 @@ public:
         if constexpr (!ENABLE_UNIT_FLAG) {
             AscendC::SetFlag<AscendC::HardEvent::M_FIX>(l0CEventList[l0CListId]);
             AscendC::WaitFlag<AscendC::HardEvent::M_FIX>(l0CEventList[l0CListId]);
-            copyL0CToDst(tensorC, tensorL0C);
+            copyL0CToGm(tensorC, tensorL0C);
             AscendC::SetFlag<AscendC::HardEvent::FIX_M>(l0CEventList[l0CListId]);
             l0CListId = (l0CListId + 1 < L0C_STAGES) ? (l0CListId + 1) : 0;
         } else {
-            copyL0CToDst(tensorC, tensorL0C, 0b11);
+            copyL0CToGm(tensorC, tensorL0C, 0b11);
         }
     }
 
