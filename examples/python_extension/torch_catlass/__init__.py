@@ -32,6 +32,13 @@ def _load_depend_libs():
         )
     else:
         os.environ["LD_LIBRARY_PATH"] = f"{EXTEND_LD_LIBRARY_PATH}"
+    print(f"LD_LIBRARY_PATH: {os.environ['LD_LIBRARY_PATH']}")
+    print(os.system(f"ls -a {PYTHON_PKG_PATH}"))
+    # print(os.system(f"ls -a {TORCH_LIB_PATH}"))
+    # print(os.system(f"ls -a {TORCH_NPU_LIB_PATH}"))
+    print(os.system(f"ls -a {TORCH_CATLASS_LIB_PATH}"))
+    print(os.system(f"ldd {PYTHON_PKG_PATH}/torch_catlass/_C.cpython-310-aarch64-linux-gnu.so"))
+    # print(os.system(f"ls -a {EXTEND_LD_LIBRARY_PATH}"))
 
 
 _load_depend_libs()
