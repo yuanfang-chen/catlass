@@ -224,16 +224,15 @@ static void Run(const Options &options)
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-        MatmulKernel::Arguments arguments{
-            options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceD, layoutD, deviceBias
-        };
-
         // TODO: refactor the arguments
         // MatmulKernel::Arguments arguments{
-        //     options.problemShape, aicCoreNum, 
-        //     {deviceA, layoutA, deviceB, layoutB, deviceWA, layoutWA, deviceWB, layoutWB},
-        //     {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
+        //     options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceD, layoutD, deviceBias
         // };
+        MatmulKernel::Arguments arguments{
+            options.problemShape, aicCoreNum, 
+            deviceA, layoutA, deviceB, layoutB,
+            deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD, deviceBias
+        };
 
         MatmulAdapter matmulOp;
         Status status = matmulOp.CanImplement(arguments);
@@ -263,8 +262,14 @@ static void Run(const Options &options)
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
+        // TODO: refactor the arguments
+        // MatmulKernel::Arguments arguments{
+        //     options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceD, layoutD, deviceBias
+        // };
         MatmulKernel::Arguments arguments{
-            options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceD, layoutD, deviceBias
+            options.problemShape, aicCoreNum, 
+            deviceA, layoutA, deviceB, layoutB,
+            deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD, deviceBias
         };
 
         MatmulAdapter matmulOp;

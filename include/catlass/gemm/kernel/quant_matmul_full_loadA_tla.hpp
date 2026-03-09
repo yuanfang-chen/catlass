@@ -55,8 +55,12 @@ public:
         LayoutA layoutA;
         GM_ADDR ptrB;
         LayoutB layoutB;
-        GM_ADDR ptrC;
-        LayoutC layoutC;
+        GM_ADDR ptrScale;
+        LayoutScale layoutScale;
+        GM_ADDR ptrPerTokenScale;
+        LayoutPerTokenScale layoutPerTokenScale;
+        GM_ADDR ptrD;
+        LayoutD layoutD;
         GM_ADDR ptrBias;
 
         // Methods
@@ -65,9 +69,9 @@ public:
 
         CATLASS_HOST_DEVICE
         Params(GemmCoord const &problemShape_, GM_ADDR ptrA_, LayoutA layoutA_, GM_ADDR ptrB_,
-               LayoutB layoutB_, GM_ADDR ptrC_, LayoutC layoutC_, GM_ADDR ptrBias_ = nullptr)
+               LayoutB layoutB_, GM_ADDR ptrScale_, LayoutScale layoutScale_, GM_ADDR ptrPerTokenScale_, LayoutPerTokenScale layoutPerTokenScale_, GM_ADDR ptrD_, LayoutD layoutD_, GM_ADDR ptrBias_ = nullptr)
             : problemShape(problemShape_), ptrA(ptrA_), layoutA(layoutA_), ptrB(ptrB_), layoutB(layoutB_),
-              ptrC(ptrC_), layoutC(layoutC_), ptrBias(ptrBias_) {}
+              ptrScale(ptrScale_), layoutScale(layoutScale_), ptrPerTokenScale(ptrPerTokenScale_), layoutPerTokenScale(layoutPerTokenScale_), ptrD(ptrD_), layoutD(layoutD_), ptrBias(ptrBias_) {}
     };
 
     struct Arguments {
@@ -207,8 +211,125 @@ public:
     CATLASS_DEVICE
     void operator()<AscendC::AIV>(Params const &params) {
         // TODO: Implement AIV Epilogue
+        AscendC::GlobalTensor<ElementA> gmA;
+        gmA.SetGlobalBuffer((__gm__ ElementA *)params.ptrA);
+        auto tensorA = tla::MakeTensor(gmA, params.layoutA, Arch::PositionGM{});
+
+        AscendC::GlobalTensor<ElementB> gmB;
+        gmB.SetGlobalBuffer((__gm__ ElementB *)params.ptrB);
+        auto tensorB = tla::MakeTensor(gmB, params.layoutB, Arch::PositionGM{});
+
+        BlockScheduler blockScheduler;
+        BlockEpilogue blockEpilogue(resource);
+
+        uint32_t coreIdx = AscendC::GetBlockIdx() / AscendC::GetBlockNum();
+        uint32_t coreNum = AscendC::GetBlockNum();
+
+        AscendC::GlobalTensor<ElementC> gmC;
+        gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrC);
+        auto layoutC = tla::MakeLayout<ElementC, layout::RowMajor>(L1_TILE_M * coreNum * WORKSPACE_STAGES, L1_TILE_N);
+        auto tensorC = tla::MakeTensor(gmC, layoutC, Arch::PositionGM{});
+
+        AscendC::GlobalTensor<ElementScale> gmScale;
+        gmScale.SetGlobalBuffer(reinterpret_cast<__gm__ ElementScale *>(params.epiParams.ptrScale));
+        auto tensorScale = tla::MakeTensor(gmScale, params.epiParams.layoutScale, Arch::PositionGM{});
+
+        AscendC::GlobalTensor<ElementPerTokenScale> gmPerTokenScale;
+        gmPerTokenScale.SetGlobalBuffer(reinterpret_cast<__gm__ ElementPerTokenScale *>(params.epiParams.ptrPerTokenScale));
+        auto tensorPerTokenScale = tla::MakeTensor(gmPerTokenScale, params.epiParams.layoutPerTokenScale, Arch::PositionGM{});
+
+        AscendC::GlobalTensor<ElementD> gmD;
+        gmD.SetGlobalBuffer(reinterpret_cast<__gm__ ElementD *>(params.epiParams.ptrD));
+        auto tensorD = tla::MakeTensor(gmD, params.epiParams.layoutD, Arch::PositionGM{});
+
+        uint32_t stageId = 0;
+ 	 
+        blockScheduler.Update(params.problemShape, MakeCoord(L1_TILE_M, L1_TILE_N));
+        blockEpilogue.UpdateParams(params.epiParams);
+        uint32_t coreLoops = blockScheduler.GetCoreLoops();
+
+        for (uint32_t loopIdx = coreIdx; loopIdx < coreLoops; loopIdx += coreNum) {
+            GemmCoord blockCoord = blockScheduler.GetBlockCoord(loopIdx);
+            GemmCoord actualBlockShapeMNK = blockScheduler.GetActualBlockShape(blockCoord);
+
+            auto tensorBlockC = GetTile(
+                tensorC, tla::MakeCoord((stageId * coreNum + coreIdx) * L1_TILE_M, 0),
+                tla::MakeShape(actualBlockShapeMNK.m(), actualBlockShapeMNK.n())
+            );
+            
+            auto tensorBlockScale = GetTile(
+                tensorScale, tla::MakeCoord(0, blockCoord.n() * L1_TILE_N),
+                tla::MakeShape(tla::Int<1>{}, actualBlockShapeMNK.n())
+            );
+            
+            auto tensorBlockPerTokenScaleScale = GetTile(
+                tensorPerTokenScale, tla::MakeCoord(0, blockCoord.m() * L1_TILE_M),
+                tla::MakeShape(tla::Int<1>{}, actualBlockShapeMNK.m())
+            );
+            
+            auto tensorBlockD = GetTile(
+                tensorD, tla::MakeCoord(blockCoord.m() * L1_TILE_M, blockCoord.n() * L1_TILE_N),
+                tla::MakeShape(actualBlockShapeMNK.m(), actualBlockShapeMNK.n())
+            );
+
+            Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
+            blockEpilogue(tensorBlockC, tensorBlockScale, tensorBlockPerTokenScaleScale,
+                        tensorBlockD, actualBlockShapeMNK);
+            Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishComputeList[stageId]);
+
+            stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
+        }
+
+        AscendC::PipeBarrier<PIPE_ALL>();
     }
 private:
+    friend struct AicWaitFunc;
+    friend struct AicSetFunc;
+
+    struct AicWaitFunc {
+        using MatmulKernel = QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler,
+            PaddingA, PaddingB, WORKSPACE_STAGES>;
+
+        CATLASS_DEVICE
+        AicWaitFunc() = default;
+
+        CATLASS_DEVICE
+        void operator()() const
+        {
+            Arch::CrossCoreWaitFlag(ptr->flagAivFinishComputeList[stageId]);
+        }
+
+        MatmulKernel *ptr{nullptr};
+        uint32_t stageId;
+    };
+
+    struct AicSetFunc {
+        using MatmulKernel = QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler,
+            PaddingA, PaddingB, WORKSPACE_STAGES>;
+
+        CATLASS_DEVICE
+        AicSetFunc() = default;
+
+        CATLASS_DEVICE
+        void operator()() const
+        {
+            Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(ptr->flagAicFinishStoreList[stageId]);
+        }
+
+        MatmulKernel *ptr{nullptr};
+        uint32_t stageId;
+    };
+
+    Arch::CrossCoreFlag flagAicFinishStoreList[WORKSPACE_STAGES];
+    Arch::CrossCoreFlag flagAivFinishComputeList[WORKSPACE_STAGES];
+
+    AicWaitFunc aicWaitFuncList[WORKSPACE_STAGES];
+    AicSetFunc aicSetFuncList[WORKSPACE_STAGES];
+
+    static constexpr Arch::FlagID FLAG_AIV_FINISH_STORE = 4;
+    Arch::CrossCoreFlag flagAivFinishPadding{FLAG_AIV_FINISH_STORE};
+    Arch::Resource<ArchTag> resource;
+    
     template<class TensorA>
     CATLASS_DEVICE auto GetTileA(TensorA &tensorA, uint32_t mIndex, uint32_t kIndex, uint32_t mSize, uint32_t kSize)
     {
