@@ -45,7 +45,7 @@ class CMakeBuild(build_ext):
         extdir = os.path.abspath(os.path.dirname(self.get_ext_fullpath(ext.name)))
 
         cmake_args = [
-            "-DCMAKE_INSTALL_PREFIX=" + os.path.extdir + "/torch_catlass",
+            "-DCMAKE_INSTALL_PREFIX=" + os.path.join(extdir, "torch_catlass"),
             "-DPython3_EXECUTABLE=" + sys.executable,
             "-DBUILD_PYBIND=True",
         ] + cmake_extra_args
