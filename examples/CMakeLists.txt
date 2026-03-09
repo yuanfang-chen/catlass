@@ -154,6 +154,14 @@ foreach(EXAMPLE
     add_subdirectory(${EXAMPLE})
 endforeach()
 
+if(CATLASS_ARCH STREQUAL "3510")
+foreach(EXAMPLE
+    00_basic_matmul_a5
+)
+    add_subdirectory(${EXAMPLE})
+endforeach()
+endif()
+
 # advanded examples
 add_subdirectory(shared_lib)
 add_subdirectory(python_extension)
