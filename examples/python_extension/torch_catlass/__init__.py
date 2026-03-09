@@ -10,8 +10,10 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
+import ctypes
 import os
 import sysconfig
+
 import torch
 import torch_npu
 
@@ -29,6 +31,10 @@ def _load_depend_libs():
         + [TORCH_LIB_PATH, TORCH_NPU_LIB_PATH, TORCH_CATLASS_LIB_PATH]
     )
     os.environ["LD_LIBRARY_PATH"] = LD_LIBRARY_PATH.strip(":")
+
+    CATLASS_KERNEL_PATH = os.path.join(TORCH_CATLASS_LIB_PATH, "libcatlass_kernel.so")
+    if os.path.isfile(CATLASS_KERNEL_PATH):
+        ctypes.CDLL(CATLASS_KERNEL_PATH)
 
 
 _load_depend_libs()
