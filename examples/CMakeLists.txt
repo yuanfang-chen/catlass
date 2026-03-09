@@ -13,8 +13,9 @@ set(CATLASS_EXAMPLES_COMMON_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/common)
 add_custom_target(catlass_examples)
 
 # arch specific compile options
-if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
+if(CATLASS_ARCH STREQUAL "2201")
     set(CCE_AICORE_ARCH_BASE dav-c220)
+    add_compile_definitions(CATLASS_ARCH=2201)
     add_compile_options(
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-stack-size=0x8000>"
         "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-mllvm -cce-aicore-function-stack-size=0x8000>"
@@ -23,8 +24,9 @@ if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
     )
 endif()
 
-if(CATLASS_BISHENG_ARCH STREQUAL "a5")
+if(CATLASS_ARCH STREQUAL "3510")
     set(CCE_AICORE_ARCH_BASE dav-c310)
+    add_compile_definitions(CATLASS_ARCH=3510)
 endif()
 
 # common compile options
@@ -44,7 +46,7 @@ if(DEFINED ENABLE_PRINT AND ENABLE_PRINT)
     add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-print>)
 endif()
 if(NOT DEFINED NPU_MODEL OR NPU_MODEL STREQUAL "")
-    determine_npu_model(NPU_MODEL CATLASS_BISHENG_ARCH)
+    determine_npu_model(NPU_MODEL ${CATLASS_ARCH})
     if(NPU_MODEL STREQUAL "")
         message(FATAL_ERROR "Failed to determine NPU_MODEL. Please set NPU_MODEL manually by -DNPU_MODEL=Ascendxxxyy.")
         return()
@@ -151,11 +153,6 @@ foreach(EXAMPLE
 )
     add_subdirectory(${EXAMPLE})
 endforeach()
-
-if(CATLASS_BISHENG_ARCH STREQUAL "a5")
-    # A5-Only examples
-    add_subdirectory(00_basic_matmul_a5)
-endif()
 
 # advanded examples
 add_subdirectory(shared_lib)
