@@ -23,6 +23,10 @@ if(CATLASS_BISHENG_ARCH STREQUAL "a2" OR CATLASS_BISHENG_ARCH STREQUAL "a3")
     )
 endif()
 
+if(CATLASS_BISHENG_ARCH STREQUAL "a5")
+    set(CCE_AICORE_ARCH_BASE dav-c310)
+endif()
+
 # common compile options
 add_compile_options(
     $<$<COMPILE_LANGUAGE:ASCEND>:-Wno-macro-redefined>
@@ -147,6 +151,12 @@ foreach(EXAMPLE
 )
     add_subdirectory(${EXAMPLE})
 endforeach()
+
+if(CATLASS_BISHENG_ARCH STREQUAL "a5")
+    # A5-Only examples
+    add_subdirectory(00_basic_matmul_a5)
+endif()
+
 # advanded examples
 add_subdirectory(shared_lib)
 add_subdirectory(python_extension)

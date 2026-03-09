@@ -37,9 +37,9 @@ struct CopyL0CToGmQuantMode {
 };
 
 // CopyL0CToGm fp32 to fp32
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     float, float,
     ScaleGranularity::NO_QUANT
 > {
@@ -47,18 +47,18 @@ struct CopyL0CToGmQuantMode<
 };
 
 // CopyL0CToGm cast fp32 to fp16
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     float, half,
     ScaleGranularity::NO_QUANT
 > {
     static constexpr auto VALUE = QuantMode_t::F322F16;
 };
 
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     float, half,
     ScaleGranularity::PER_TENSOR
 > {
@@ -66,18 +66,18 @@ struct CopyL0CToGmQuantMode<
 };
 
 // CopyL0CToGm cast fp32 to bf16
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     float, bfloat16_t,
     ScaleGranularity::NO_QUANT
 > {
     static constexpr auto VALUE = QuantMode_t::F322BF16;
 };
 
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     float, bfloat16_t,
     ScaleGranularity::PER_TENSOR
 > {
@@ -85,36 +85,36 @@ struct CopyL0CToGmQuantMode<
 };
 
 // CopyL0CToGm cast float to uint8/int8
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     float, uint8_t,
     ScaleGranularity::PER_TENSOR
 > {
     static constexpr auto VALUE = QuantMode_t::QF322B8_PRE;
 };
 
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     float, uint8_t,
     ScaleGranularity::PER_CHANNEL
 > {
     static constexpr auto VALUE = QuantMode_t::VQF322B8_PRE;
 };
 
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     float, int8_t,
     ScaleGranularity::PER_TENSOR
 > {
     static constexpr auto VALUE = QuantMode_t::QF322B8_PRE;
 };
 
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     float, int8_t,
     ScaleGranularity::PER_CHANNEL
 > {
@@ -122,9 +122,9 @@ struct CopyL0CToGmQuantMode<
 };
 
 // CopyL0CToGm output int32
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     int32_t, int32_t,
     ScaleGranularity::NO_QUANT
 > {
@@ -132,18 +132,18 @@ struct CopyL0CToGmQuantMode<
 };
 
 // CopyL0CToGm cast int32_t to fp16
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     int32_t, half,
     ScaleGranularity::PER_TENSOR
 > {
     static constexpr auto VALUE = QuantMode_t::DEQF16;
 };
 
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     int32_t, half,
     ScaleGranularity::PER_CHANNEL
 > {
@@ -151,36 +151,36 @@ struct CopyL0CToGmQuantMode<
 };
 
 // CopyL0CToGm cast int32 to uint8/int8
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     int32_t, uint8_t,
     ScaleGranularity::PER_TENSOR
 > {
     static constexpr auto VALUE = QuantMode_t::REQ8;
 };
 
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     int32_t, uint8_t,
     ScaleGranularity::PER_CHANNEL
 > {
     static constexpr auto VALUE = QuantMode_t::VREQ8;
 };
 
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     int32_t, int8_t,
     ScaleGranularity::PER_TENSOR
 > {
     static constexpr auto VALUE = QuantMode_t::REQ8;
 };
 
-template <>
+template <class ArchTag>
 struct CopyL0CToGmQuantMode<
-    Catlass::Arch::AtlasA2,
+    ArchTag,
     int32_t, int8_t,
     ScaleGranularity::PER_CHANNEL
 > {
@@ -596,6 +596,282 @@ struct CopyL0CToGmTla<Catlass::Arch::AtlasA2,
         // Call AscendC Fixpipe
         AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_NZ>(
             dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], intriParams);
+    }
+};
+
+//////////////////////////////////////////CopyL1ToL0A(no-TLA)/////////////////////////////////////////////////////////
+
+template <
+    class ElementAccumulator_,
+    class ElementDst_,
+    bool ReluEnable_
+>
+struct CopyL0CToGm<Catlass::Arch::Ascend950,
+                   ElementAccumulator_,
+                   Gemm::GemmType<ElementDst_, layout::RowMajor>,
+                   ScaleGranularity::NO_QUANT,
+                   ReluEnable_>
+{
+    using ArchTag = Catlass::Arch::Ascend950;
+    using ElementDst = ElementDst_;
+    using ElementSrc = ElementAccumulator_;
+    using LayoutSrc = Catlass::layout::zN;
+    using LayoutDst = Catlass::layout::RowMajor;
+    static constexpr auto quantPre = CopyL0CToGmQuantMode<ArchTag, ElementSrc, ElementDst,
+        ScaleGranularity::NO_QUANT>::VALUE;
+    static constexpr auto reluEn = ReluEnable_;
+
+    struct Params {};
+    Params params;
+
+    CATLASS_DEVICE
+    CopyL0CToGm() = default;
+
+    CATLASS_DEVICE
+    CopyL0CToGm(Params const &params_) : params(params_) {};
+
+    CATLASS_DEVICE
+    void operator()(AscendC::GlobalTensor<ElementDst> const &dst, AscendC::LocalTensor<ElementSrc> const &src,
+        LayoutDst const &dstLayout, LayoutSrc const &srcLayout, uint8_t unitFlag = 0)
+    {
+        AscendC::FixpipeParamsV220 intriParams;
+
+        // Fixpipe layout information
+        intriParams.nSize = dstLayout.shape(1);
+        intriParams.mSize = dstLayout.shape(0);
+        intriParams.srcStride = srcLayout.stride(3) / srcLayout.stride(0);
+        intriParams.dstStride = dstLayout.stride(0);
+
+        // Fixpipe auxiliary arguments
+        intriParams.quantPre = quantPre;
+        intriParams.reluEn = reluEn;
+        intriParams.unitFlag = unitFlag;
+
+        // Call AscendC Fixpipe
+        AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_ROW_MAJOR>(dst, src, intriParams);
+    }
+};
+
+template <
+    class ElementAccumulator_,
+    class ElementDst_,
+    bool ReluEnable_
+>
+struct CopyL0CToGm<Catlass::Arch::Ascend950,
+                   ElementAccumulator_,
+                   Gemm::GemmType<ElementDst_, layout::RowMajor>,
+                   ScaleGranularity::PER_TENSOR,
+                   ReluEnable_>
+{
+    using ArchTag = Catlass::Arch::Ascend950;
+    using ElementDst = ElementDst_;
+    using ElementSrc = ElementAccumulator_;
+    using LayoutSrc = Catlass::layout::zN;
+    using LayoutDst = Catlass::layout::RowMajor;
+    static constexpr auto quantPre = CopyL0CToGmQuantMode<ArchTag, ElementSrc, ElementDst,
+        ScaleGranularity::PER_TENSOR>::VALUE;
+    static constexpr auto reluEn = ReluEnable_;
+
+    struct Params {
+        float scale = 1.0;
+
+        CATLASS_HOST_DEVICE
+        Params() = default;
+
+        CATLASS_HOST_DEVICE
+        Params(float scalar)
+        {
+            scale = scalar;
+        }
+    };
+    Params params;
+
+    CATLASS_DEVICE
+    CopyL0CToGm() = default;
+
+    CATLASS_DEVICE
+    CopyL0CToGm(Params const &params_) : params(params_) {};
+
+    CATLASS_DEVICE
+    void operator()(AscendC::GlobalTensor<ElementDst> const &dst, AscendC::LocalTensor<ElementSrc> const &src,
+        LayoutDst const &dstLayout, LayoutSrc const &srcLayout, uint8_t unitFlag = 0)
+    {
+        AscendC::FixpipeParamsV220 intriParams;
+
+        // Fixpipe layout information
+        intriParams.nSize = dstLayout.shape(1);
+        intriParams.mSize = dstLayout.shape(0);
+        intriParams.srcStride = srcLayout.stride(3) / srcLayout.stride(0);
+        intriParams.dstStride = dstLayout.stride(0);
+
+        // Fixpipe auxiliary arguments
+        intriParams.quantPre = quantPre;
+        intriParams.deqScalar = static_cast<uint64_t>(*reinterpret_cast<int32_t*>(&params.scale));
+        intriParams.reluEn = reluEn;
+        intriParams.unitFlag = unitFlag;
+
+        // Call AscendC Fixpipe
+        AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_ROW_MAJOR>(dst, src, intriParams);
+    }
+};
+
+template <
+    class ElementAccumulator_,
+    class ElementDst_,
+    bool ReluEnable_
+>
+struct CopyL0CToGm<Catlass::Arch::AtlasA5,
+                   ElementAccumulator_,
+                   Gemm::GemmType<ElementDst_, layout::RowMajor>,
+                   ScaleGranularity::PER_CHANNEL,
+                   ReluEnable_>
+{
+    using ArchTag = Catlass::Arch::AtlasA5;
+    using ElementDst = ElementDst_;
+    using ElementSrc = ElementAccumulator_;
+    using LayoutSrc = Catlass::layout::zN;
+    using LayoutDst = Catlass::layout::RowMajor;
+    static constexpr auto quantPre = CopyL0CToGmQuantMode<ArchTag, ElementSrc, ElementDst,
+        ScaleGranularity::PER_CHANNEL>::VALUE;
+    static constexpr auto reluEn = ReluEnable_;
+
+    struct Params {};
+    Params params;
+
+    CATLASS_DEVICE
+    CopyL0CToGm() = default;
+
+    CATLASS_DEVICE
+    CopyL0CToGm(Params const &params_) : params(params_) {};
+
+    CATLASS_DEVICE
+    void operator()(AscendC::GlobalTensor<ElementDst> const &dst, AscendC::LocalTensor<ElementSrc> const &src, AscendC::LocalTensor<uint64_t> const &scale,
+        LayoutDst const &dstLayout, LayoutSrc const &srcLayout, uint8_t unitFlag = 0)
+    {
+        AscendC::FixpipeParamsV220 intriParams;
+
+        // Fixpipe layout information
+        intriParams.nSize = dstLayout.shape(1);
+        intriParams.mSize = dstLayout.shape(0);
+        intriParams.srcStride = srcLayout.stride(3) / srcLayout.stride(0);
+        intriParams.dstStride = dstLayout.stride(0);
+
+        // Fixpipe auxiliary arguments
+        intriParams.quantPre = quantPre;
+        intriParams.reluEn = reluEn;
+        intriParams.unitFlag = unitFlag;
+
+        // Call AscendC Fixpipe
+        AscendC::SetFixPipeConfig<uint64_t, false>(scale, false);
+        AscendC::PipeBarrier<PIPE_FIX>();
+        AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_ROW_MAJOR>(dst, src, intriParams);
+    }
+};
+
+template <
+    class ElementAccumulator_,
+    class ElementDst_,
+    bool ReluEnable_
+>
+struct CopyL0CToGm<Catlass::Arch::Ascend950,
+                   ElementAccumulator_,
+                   Gemm::GemmType<ElementDst_, layout::zN>,
+                   ScaleGranularity::NO_QUANT,
+                   ReluEnable_>
+{
+    using ArchTag = Catlass::Arch::Ascend950;
+    using ElementDst = ElementDst_;
+    using ElementSrc = ElementAccumulator_;
+    using LayoutSrc = Catlass::layout::zN;
+    using LayoutDst = Catlass::layout::zN;
+    static constexpr auto quantPre = CopyL0CToGmQuantMode<ArchTag, ElementSrc, ElementDst,
+        ScaleGranularity::NO_QUANT>::VALUE;
+    static constexpr auto reluEn = ReluEnable_;
+
+    struct Params {};
+    Params params;
+
+    CATLASS_DEVICE
+    CopyL0CToGm() = default;
+
+    CATLASS_DEVICE
+    CopyL0CToGm(Params const &params_) : params(params_) {};
+
+    CATLASS_DEVICE
+    void operator()(AscendC::GlobalTensor<ElementDst> const &dst, AscendC::LocalTensor<ElementSrc> const &src,
+        LayoutDst const &dstLayout, LayoutSrc const &srcLayout, uint8_t unitFlag = 0)
+    {
+        AscendC::FixpipeParamsV220 intriParams;
+
+        // Fixpipe layout information
+        intriParams.nSize = dstLayout.shape(2) * dstLayout.shape(3);
+        intriParams.mSize = dstLayout.shape(0) * dstLayout.shape(1);
+        intriParams.srcStride = srcLayout.stride(3) / srcLayout.shape(2);
+        intriParams.dstStride = dstLayout.stride(3) / (BYTE_PER_C0 / sizeof(ElementDst));
+
+        // Fixpipe auxiliary arguments
+        intriParams.quantPre = quantPre;
+        intriParams.reluEn = reluEn;
+        intriParams.unitFlag = unitFlag;
+
+        if constexpr (std::is_same_v<ElementSrc, float> && std::is_same_v<ElementDst, float>) {
+            intriParams.isChannelSplit = true;
+        }
+
+        // Call AscendC Fixpipe
+        AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_NZ>(dst, src, intriParams);
+    }
+};
+
+template <
+    class ElementAccumulator_,
+    class ElementDst_,
+    bool ReluEnable_
+>
+struct CopyL0CToGm<Catlass::Arch::Ascend950,
+                   ElementAccumulator_,
+                   Gemm::GemmType<ElementDst_, layout::NDC1HWC0>,
+                   ScaleGranularity::NO_QUANT,
+                   ReluEnable_>
+{
+    using ArchTag = Catlass::Arch::Ascend950;
+    using ElementDst = ElementDst_;
+    using ElementSrc = ElementAccumulator_;
+    using LayoutSrc = Catlass::layout::zN;
+    using LayoutDst = Catlass::layout::NDC1HWC0;
+    static constexpr auto quantPre = CopyL0CToGmQuantMode<ArchTag, ElementSrc, ElementDst,
+        ScaleGranularity::NO_QUANT>::VALUE;
+    static constexpr auto reluEn = ReluEnable_;
+
+    struct Params {};
+    Params params;
+
+    CATLASS_DEVICE
+    CopyL0CToGm() = default;
+
+    CATLASS_DEVICE
+    CopyL0CToGm(Params const &params_) : params(params_) {};
+
+    CATLASS_DEVICE
+    void operator()(AscendC::GlobalTensor<ElementDst> const &dst, AscendC::LocalTensor<ElementSrc> const &src,
+        LayoutDst const &dstLayout, LayoutSrc const &srcLayout, uint8_t unitFlag = 0)
+    {
+        AscendC::FixpipeParamsV220 intriParams;
+
+        intriParams.nSize = srcLayout.orgShape(1);
+        intriParams.mSize = srcLayout.orgShape(0);
+        intriParams.srcStride = srcLayout.stride(3) / srcLayout.shape(2);
+        intriParams.dstStride = dstLayout.shape(1) * dstLayout.shape(2);
+
+        if constexpr (AscendC::IsSameType<ElementSrc, float>::value &&
+                      AscendC::IsSameType<ElementDst, float>::value) {
+            intriParams.isChannelSplit = true;
+        }
+
+        intriParams.quantPre = quantPre;
+        intriParams.reluEn = false;
+        intriParams.unitFlag = unitFlag;
+        AscendC::Fixpipe<ElementDst, ElementSrc, AscendC::CFG_NZ>(dst, src, intriParams);
     }
 };
 
