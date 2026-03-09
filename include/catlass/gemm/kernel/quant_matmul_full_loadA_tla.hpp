@@ -41,6 +41,14 @@ public:
     using ElementBias = typename BlockMmad::ElementBias;
     using ElementAccumulator = typename BlockMmad::ElementAccumulator;
 
+    using BlockEpilogue = BlockEpilogue_;
+    using ElementScale = typename BlockEpilogue::ElementScale;
+    using LayoutScale = typename BlockEpilogue::LayoutScale;
+    using ElementPerTokenScale = typename BlockEpilogue::ElementPerTokenScale;
+    using LayoutPerTokenScale = typename BlockEpilogue::LayoutPerTokenScale;
+    using ElementD = typename BlockEpilogue::ElementD;
+    using LayoutD = typename BlockEpilogue::LayoutD;
+
     using BlockScheduler = BlockScheduler_;
 
     static constexpr uint32_t L1_TILE_M = tla::get<0>(L1TileShape{});
@@ -227,7 +235,7 @@ public:
 
         AscendC::GlobalTensor<ElementC> gmC;
         gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrC);
-        auto layoutC = tla::MakeLayout<ElementC, layout::RowMajor>(L1_TILE_M * coreNum * WORKSPACE_STAGES, L1_TILE_N);
+        auto layoutC = tla::MakeLayout<ElementC, layout::RowMajor>(L1_TILE_M * coreNum, L1_TILE_N);
         auto tensorC = tla::MakeTensor(gmC, layoutC, Arch::PositionGM{});
 
         AscendC::GlobalTensor<ElementScale> gmScale;
@@ -253,7 +261,7 @@ public:
             GemmCoord actualBlockShapeMNK = blockScheduler.GetActualBlockShape(blockCoord);
 
             auto tensorBlockC = GetTile(
-                tensorC, tla::MakeCoord((stageId * coreNum + coreIdx) * L1_TILE_M, 0),
+                tensorC, tla::MakeCoord((coreNum + coreIdx) * L1_TILE_M, 0),
                 tla::MakeShape(actualBlockShapeMNK.m(), actualBlockShapeMNK.n())
             );
             
@@ -272,62 +280,15 @@ public:
                 tla::MakeShape(actualBlockShapeMNK.m(), actualBlockShapeMNK.n())
             );
 
-            Arch::CrossCoreWaitFlag(flagAicFinishStoreList[stageId]);
             blockEpilogue(tensorBlockC, tensorBlockScale, tensorBlockPerTokenScaleScale,
                         tensorBlockD, actualBlockShapeMNK);
-            Arch::CrossCoreSetFlag<0x2, PIPE_MTE3>(flagAivFinishComputeList[stageId]);
 
-            stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
         }
 
         AscendC::PipeBarrier<PIPE_ALL>();
     }
 private:
-    friend struct AicWaitFunc;
-    friend struct AicSetFunc;
 
-    struct AicWaitFunc {
-        using MatmulKernel = QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler,
-            PaddingA, PaddingB, WORKSPACE_STAGES>;
-
-        CATLASS_DEVICE
-        AicWaitFunc() = default;
-
-        CATLASS_DEVICE
-        void operator()() const
-        {
-            Arch::CrossCoreWaitFlag(ptr->flagAivFinishComputeList[stageId]);
-        }
-
-        MatmulKernel *ptr{nullptr};
-        uint32_t stageId;
-    };
-
-    struct AicSetFunc {
-        using MatmulKernel = QuantOptimizedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler,
-            PaddingA, PaddingB, WORKSPACE_STAGES>;
-
-        CATLASS_DEVICE
-        AicSetFunc() = default;
-
-        CATLASS_DEVICE
-        void operator()() const
-        {
-            Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(ptr->flagAicFinishStoreList[stageId]);
-        }
-
-        MatmulKernel *ptr{nullptr};
-        uint32_t stageId;
-    };
-
-    Arch::CrossCoreFlag flagAicFinishStoreList[WORKSPACE_STAGES];
-    Arch::CrossCoreFlag flagAivFinishComputeList[WORKSPACE_STAGES];
-
-    AicWaitFunc aicWaitFuncList[WORKSPACE_STAGES];
-    AicSetFunc aicSetFuncList[WORKSPACE_STAGES];
-
-    static constexpr Arch::FlagID FLAG_AIV_FINISH_STORE = 4;
-    Arch::CrossCoreFlag flagAivFinishPadding{FLAG_AIV_FINISH_STORE};
     Arch::Resource<ArchTag> resource;
     
     template<class TensorA>
