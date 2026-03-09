@@ -143,6 +143,7 @@ set(EXAMPLE_ATLASA2
     41_sparse_matmul_tla
     42_quant_optimized_matmul_tla
     102_dynamic_optimized_matmul
+    10000_fag_sdp_matmul
 )
 
 set(EXAMPLE_ASCEND950

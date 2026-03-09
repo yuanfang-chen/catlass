@@ -28,9 +28,9 @@ struct L1AlignHelper {
 template<class Element>
 struct L1AlignHelper<Element, layout::RowMajor> {
     static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<Element>::value;
-    static constexpr uint32_t M_ALIGNED = C0_NUM_PER_FRACTAL;
-    static constexpr uint32_t K_ALIGNED = ELE_NUM_PER_C0;
-    static constexpr uint32_t N_ALIGNED = ELE_NUM_PER_C0;
+    static constexpr uint32_t M_ALIGNED = C0_NUM_PER_FRACTAL; // 16
+    static constexpr uint32_t K_ALIGNED = ELE_NUM_PER_C0; // K0
+    static constexpr uint32_t N_ALIGNED = ELE_NUM_PER_C0; // K0
 };
 
 template<class Element>
