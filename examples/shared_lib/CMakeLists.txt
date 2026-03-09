@@ -46,7 +46,7 @@ if(DEFINED CATLASS_BUILD_USAGE AND CATLASS_BUILD_USAGE)
         ${CMAKE_CURRENT_SOURCE_DIR}/include
         ${ASCEND_HOME_PATH}/include
         ${ASCEND_HOME_PATH}/include/aclnn)
-    target_link_libraries(basic_matmul_shared_lib PRIVATE catlass_kernel)
+    target_link_libraries(basic_matmul_shared_lib PRIVATE catlass_kernel_static)
     add_dependencies(shared_lib basic_matmul_shared_lib)
     install(TARGETS basic_matmul_shared_lib DESTINATION bin COMPONENT shared_lib)
 endif()
