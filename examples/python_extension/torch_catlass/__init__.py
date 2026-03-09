@@ -23,15 +23,12 @@ def _load_depend_libs():
     TORCH_LIB_PATH = os.path.join(PYTHON_PKG_PATH, "torch/lib")
     TORCH_NPU_LIB_PATH = os.path.join(PYTHON_PKG_PATH, "torch_npu/lib")
     TORCH_CATLASS_LIB_PATH = os.path.join(PYTHON_PKG_PATH, "torch_catlass/lib")
-    EXTEND_LD_LIBRARY_PATH = (
-        f"{TORCH_LIB_PATH}:{TORCH_NPU_LIB_PATH}:{TORCH_CATLASS_LIB_PATH}"
+    CURRENT_LD_LIBRARY_PATH = os.environ.get("LD_LIBRARY_PATH", "").strip(":")
+    LD_LIBRARY_PATH = ":".join(
+        [CURRENT_LD_LIBRARY_PATH]
+        + [TORCH_LIB_PATH, TORCH_NPU_LIB_PATH, TORCH_CATLASS_LIB_PATH]
     )
-    if "LD_LIBRARY_PATH" in os.environ:
-        os.environ["LD_LIBRARY_PATH"] = (
-            f"{os.environ['LD_LIBRARY_PATH']}:{EXTEND_LD_LIBRARY_PATH}"
-        )
-    else:
-        os.environ["LD_LIBRARY_PATH"] = f"{EXTEND_LD_LIBRARY_PATH}"
+    os.environ["LD_LIBRARY_PATH"] = LD_LIBRARY_PATH.strip(":")
 
 
 _load_depend_libs()
