@@ -55,39 +55,39 @@ public:
     static constexpr uint32_t L1_TILE_N = tla::get<1>(L1TileShape{});
     static constexpr uint32_t L1_TILE_K = tla::get<2>(L1TileShape{});
 
+    /**
+     * @struct BlockMmadArguments
+     * @brief Kernel arguments for the host side
+     */
+    struct BlockMmadArguments {
+        GM_ADDR ptrA{nullptr};          ///< The global memory address of matrix A
+        LayoutA layoutA;
+        GM_ADDR ptrB{nullptr};          ///< The global memory address of matrix B
+        LayoutB layoutB;
+        GM_ADDR ptrBias{nullptr};          ///< The global memory address of bias
+    };
+
+    using BlockMmadParams = BlockMmadArguments;
+    using EpilogueParams = typename BlockEpilogue::Params;
+    using EpilogueArguments = EpilogueParams;
+
     /// Parameters structure
     struct Params {
         // Data members
         GemmCoord problemShape;
-        GM_ADDR ptrA;
-        LayoutA layoutA;
-        GM_ADDR ptrB;
-        LayoutB layoutB;
-        GM_ADDR ptrScale;
-        LayoutScale layoutScale;
-        GM_ADDR ptrPerTokenScale;
-        LayoutPerTokenScale layoutPerTokenScale;
-        GM_ADDR ptrD;
-        LayoutD layoutD;
-        GM_ADDR ptrBias;
-
-        // Methods
-        CATLASS_HOST_DEVICE
-        Params() {}
-
-        CATLASS_HOST_DEVICE
-        Params(GemmCoord const &problemShape_, GM_ADDR ptrA_, LayoutA layoutA_, GM_ADDR ptrB_,
-               LayoutB layoutB_, GM_ADDR ptrScale_, LayoutScale layoutScale_, GM_ADDR ptrPerTokenScale_, LayoutPerTokenScale layoutPerTokenScale_, GM_ADDR ptrD_, LayoutD layoutD_, GM_ADDR ptrBias_ = nullptr)
-            : problemShape(problemShape_), ptrA(ptrA_), layoutA(layoutA_), ptrB(ptrB_), layoutB(layoutB_),
-              ptrScale(ptrScale_), layoutScale(layoutScale_), ptrPerTokenScale(ptrPerTokenScale_), layoutPerTokenScale(layoutPerTokenScale_), ptrD(ptrD_), layoutD(layoutD_), ptrBias(ptrBias_) {}
+        uint32_t aicCoreNum;
+        BlockMmadParams mmadParams;
+        EpilogueParams epiParams;
+        GM_ADDR ptrWorkspace;
+        Params() = default;
     };
 
     struct Arguments {
         GemmCoord problemShape;
-        uint8_t *ptrA; LayoutA layoutA;
-        uint8_t *ptrB; LayoutB layoutB;
-        uint8_t *ptrC; LayoutC layoutC;
-        uint8_t *ptrBias{nullptr};
+        uint32_t aicCoreNum;
+        BlockMmadArguments mmadArgs;
+        EpilogueArguments epiArgs;
+        Arguments() = default;
     };
 
     static bool CanImplement(const Arguments &args)
@@ -102,16 +102,22 @@ public:
 
     static size_t GetWorkspaceSize(const Arguments &args)
     {
-        return 0;
+        size_t lenWorkspace = static_cast<size_t>(L1_TILE_M) * L1_TILE_N * args.aicCoreNum;
+        size_t sizeWorkspace = lenWorkspace * sizeof(ElementC);
+        return sizeWorkspace;
     }
 
     static Params ToUnderlyingArguments(const Arguments &args, uint8_t *workspace)
     {
-        Params params{args.problemShape,
-            args.ptrA, args.layoutA,
-            args.ptrB, args.layoutB,
-            args.ptrC, args.layoutC,
-            args.ptrBias};
+        BlockMmadParams mmadParams = {args.mmadArgs.ptrA, args.mmadArgs.layoutA,
+                                      args.mmadArgs.ptrB, args.mmadArgs.layoutB, 
+                                      args.mmadArgs.ptrBias};
+        EpilogueParams epiParams = {args.epiArgs.ptrScale, args.epiArgs.layoutScale,
+                                    args.epiArgs.ptrPerTokenScale, args.epiArgs.layoutPerTokenScale,
+                                    args.epiArgs.ptrD, args.epiArgs.layoutD};
+        
+        // mmad params with epilogue takes workspaceGm as output
+ 	    Params params = {args.problemShape, args.aicCoreNum, mmadParams, epiParams, workspace};
         return params;
     }
 
@@ -136,11 +142,11 @@ public:
 
         // Represent the full gm
         AscendC::GlobalTensor<ElementA> gmA;
-        gmA.SetGlobalBuffer((__gm__ ElementA *)params.ptrA);
+        gmA.SetGlobalBuffer((__gm__ ElementA *)params.mmadParams.ptrA);
         AscendC::GlobalTensor<ElementB> gmB;
-        gmB.SetGlobalBuffer((__gm__ ElementB *)params.ptrB);
+        gmB.SetGlobalBuffer((__gm__ ElementB *)params.mmadParams.ptrB);
         AscendC::GlobalTensor<ElementC> gmC;
-        gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrC);
+        gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrWorkspace);
 
         // Matrix A or Matrix B does not have duplicate data reads. Setting L2 Cache to Disable,
         // data reads will bypass L2 Cache.
@@ -154,15 +160,17 @@ public:
         using GlobalTensorBiasType = std::conditional_t<std::is_void_v<ElementBias>, uint8_t, ElementBias>;
         AscendC::GlobalTensor<GlobalTensorBiasType> gmBias;
         if constexpr (!std::is_void_v<ElementBias>) {
-            gmBias.SetGlobalBuffer((__gm__ ElementBias *)params.ptrBias);
+            gmBias.SetGlobalBuffer((__gm__ ElementBias *)params.mmadParams.ptrBias);
         }
 
         auto layoutBias = tla::MakeLayout(params.problemShape.n());
+        uint32_t aicCoreNum = AscendC::GetBlockNum();
 
         // Represent the full tensors
-        auto tensorA = tla::MakeTensor(gmA, params.layoutA, Arch::PositionGM{});
-        auto tensorB = tla::MakeTensor(gmB, params.layoutB, Arch::PositionGM{});
-        auto tensorC = tla::MakeTensor(gmC, params.layoutC, Arch::PositionGM{});
+        auto tensorA = tla::MakeTensor(gmA, params.mmadParams.layoutA, Arch::PositionGM{});
+        auto tensorB = tla::MakeTensor(gmB, params.mmadParams.layoutB, Arch::PositionGM{});
+        auto layoutC = tla::MakeLayout<ElementC, layout::RowMajor>(L1_TILE_M * aicCoreNum, L1_TILE_N);
+        auto tensorC = tla::MakeTensor(gmC, layoutC, Arch::PositionGM{});
         auto tensorBias = tla::MakeTensor(gmBias, layoutBias, Arch::PositionGM{});
 
         int64_t gmOffsetAPreload{0};
@@ -220,22 +228,22 @@ public:
     void operator()<AscendC::AIV>(Params const &params) {
         // TODO: Implement AIV Epilogue
         AscendC::GlobalTensor<ElementA> gmA;
-        gmA.SetGlobalBuffer((__gm__ ElementA *)params.ptrA);
-        auto tensorA = tla::MakeTensor(gmA, params.layoutA, Arch::PositionGM{});
+        gmA.SetGlobalBuffer((__gm__ ElementA *)params.mmadParams.ptrA);
+        auto tensorA = tla::MakeTensor(gmA, params.mmadParams.layoutA, Arch::PositionGM{});
 
         AscendC::GlobalTensor<ElementB> gmB;
-        gmB.SetGlobalBuffer((__gm__ ElementB *)params.ptrB);
-        auto tensorB = tla::MakeTensor(gmB, params.layoutB, Arch::PositionGM{});
+        gmB.SetGlobalBuffer((__gm__ ElementB *)params.mmadParams.ptrB);
+        auto tensorB = tla::MakeTensor(gmB, params.mmadParams.layoutB, Arch::PositionGM{});
 
         BlockScheduler blockScheduler;
         BlockEpilogue blockEpilogue(resource);
 
         uint32_t coreIdx = AscendC::GetBlockIdx() / AscendC::GetBlockNum();
-        uint32_t coreNum = AscendC::GetBlockNum();
+        uint32_t aicCoreNum = AscendC::GetBlockNum();
 
         AscendC::GlobalTensor<ElementC> gmC;
-        gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrC);
-        auto layoutC = tla::MakeLayout<ElementC, layout::RowMajor>(L1_TILE_M * coreNum, L1_TILE_N);
+        gmC.SetGlobalBuffer((__gm__ ElementC *)params.ptrWorkspace);
+        auto layoutC = tla::MakeLayout<ElementC, layout::RowMajor>(L1_TILE_M * aicCoreNum, L1_TILE_N);
         auto tensorC = tla::MakeTensor(gmC, layoutC, Arch::PositionGM{});
 
         AscendC::GlobalTensor<ElementScale> gmScale;
@@ -256,12 +264,12 @@ public:
         blockEpilogue.UpdateParams(params.epiParams);
         uint32_t coreLoops = blockScheduler.GetCoreLoops();
 
-        for (uint32_t loopIdx = coreIdx; loopIdx < coreLoops; loopIdx += coreNum) {
+        for (uint32_t loopIdx = coreIdx; loopIdx < coreLoops; loopIdx += aicCoreNum) {
             GemmCoord blockCoord = blockScheduler.GetBlockCoord(loopIdx);
             GemmCoord actualBlockShapeMNK = blockScheduler.GetActualBlockShape(blockCoord);
 
             auto tensorBlockC = GetTile(
-                tensorC, tla::MakeCoord((coreNum + coreIdx) * L1_TILE_M, 0),
+                tensorC, tla::MakeCoord((aicCoreNum + coreIdx) * L1_TILE_M, 0),
                 tla::MakeShape(actualBlockShapeMNK.m(), actualBlockShapeMNK.n())
             );
             

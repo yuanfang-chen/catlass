@@ -65,7 +65,7 @@ static void Run(const Options &options)
     using ElementC = int32_t;
     using ElementScale = float;
     using ElementPerTokenScale = float;
-    using ElementD = bfloat16;
+    using ElementD = bfloat16_t;
     using ArchTag = Arch::AtlasA2;
     // if no bias, set ElementBias to void
     using ElementBias = void;
@@ -76,9 +76,7 @@ static void Run(const Options &options)
     using LayoutTagB = layout::RowMajor;
     using LayoutTagC = layout::RowMajor;
     using LayoutTagScale = layout::RowMajor;
-    layout::VectorLayout layoutScale{n};
     using LayoutTagPerTokenScale = layout::RowMajor;
-    layout::VectorLayout layoutPerTokenScale{m};
     using LayoutTagD = layout::RowMajor;
 
     LayoutTagA tagA = LayoutTagA::MakeLayout<ElementA>(m, k);
@@ -166,10 +164,12 @@ static void Run(const Options &options)
     using L1TileShape = Shape<Int<32>, Int<32>, Int<32>>;
     using L0TileShape = Shape<Int<32>, Int<32>, Int<16>>;
 
-    auto layoutA = tla::MakeLayout<ElementA, LayoutTagA>(m, k);
-    auto layoutB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
-    auto layoutC = tla::MakeLayout<ElementC, LayoutTagC>(m, n);
-    auto layoutD = tla::MakeLayout<ElementC, LayoutTagC>(m, n);
+    auto layoutA = MakeLayoutFromTag(tagA);
+    auto layoutB = MakeLayoutFromTag(tagB);
+    auto layoutC = MakeLayoutFromTag(tagC);
+    auto layoutScale = MakeLayoutFromTag(tagScale);
+    auto layoutPerTokenScale = MakeLayoutFromTag(tagPerTokenScale);
+    auto layoutD = MakeLayoutFromTag(tagD);
 	
     using DispatchPolicy = Gemm::MmadAtlasA5FullLoadA<
         ArchTag,
@@ -183,7 +183,7 @@ static void Run(const Options &options)
         DispatchPolicy, L1TileShape, L0TileShape, ElementA, ElementB, ElementC, ElementBias, TileCopy>;
     
     constexpr uint32_t ubStages = 2;
-    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
+    using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequantTla<ubStages>;
     using DType = Gemm::GemmType<ElementD, LayoutTagD>;
 
     using RowBroadcastMulType = Gemm::GemmType<float, layout::RowMajor>;
@@ -219,19 +219,14 @@ static void Run(const Options &options)
         using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzleL1FullLoad<1, 0>;
 
         // kernel level
-        // using MatmulKernel = Gemm::Kernel::MatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
         using MatmulKernel = Gemm::Kernel::QuantMatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-        // TODO: refactor the arguments
-        // MatmulKernel::Arguments arguments{
-        //     options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceD, layoutD, deviceBias
-        // };
         MatmulKernel::Arguments arguments{
             options.problemShape, aicCoreNum, 
-            deviceA, layoutA, deviceB, layoutB,
-            deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD, deviceBias
+            {deviceA, layoutA, deviceB, layoutB, deviceBias}, 
+            {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
         };
 
         MatmulAdapter matmulOp;
@@ -257,19 +252,14 @@ static void Run(const Options &options)
         using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
 
         // kernel level
-        // using MatmulKernel = Gemm::Kernel::MatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
         using MatmulKernel = Gemm::Kernel::QuantMatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
-        // TODO: refactor the arguments
-        // MatmulKernel::Arguments arguments{
-        //     options.problemShape, deviceA, layoutA, deviceB, layoutB, deviceD, layoutD, deviceBias
-        // };
         MatmulKernel::Arguments arguments{
             options.problemShape, aicCoreNum, 
-            deviceA, layoutA, deviceB, layoutB,
-            deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD, deviceBias
+            {deviceA, layoutA, deviceB, layoutB, deviceBias}, 
+            {deviceScale, layoutScale, devicePerTokenScale, layoutPerTokenScale, deviceD, layoutD}
         };
 
         MatmulAdapter matmulOp;
@@ -293,7 +283,7 @@ static void Run(const Options &options)
     }
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
-    std::vector<ElementD> hostD(lenD);
+    std::vector<bfloat16> hostD(lenD);
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);
