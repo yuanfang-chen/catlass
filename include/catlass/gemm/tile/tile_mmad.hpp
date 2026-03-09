@@ -141,7 +141,7 @@ struct TileMmadTla {
             mmadParams.kDirectionAlign = true;
         }
 #endif
-#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 3510)
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 3501)
         if constexpr(std::is_same_v<LayoutTagL1A, layout::VectorLayout>) {
             mmadParams.disableGemv = false;
         } else {
@@ -180,7 +180,7 @@ struct TileMmadTla {
             mmadParams.kDirectionAlign = true;
         }
 #endif
-#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 3510)
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 3501)
         mmadParams.disableGemv = true;
 #endif
 
@@ -217,7 +217,7 @@ struct TileMmadTla {
         mmadParams.k = k;
         mmadParams.unitFlag = 0;
         mmadParams.cmatrixInitVal = true;
-#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 3510)
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 3501)
         mmadParams.disableGemv = true;
 #endif
         for (uint32_t l0BatchIdx = 0; l0BatchIdx < l0Batch; l0BatchIdx++) {
