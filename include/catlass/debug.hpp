@@ -22,7 +22,7 @@
 #if CATLASS_ARCH == 2201
 #define DUMP_CORE_NUM 75
 #endif
-#if CATLASS_ARCH == 3510
+#if CATLASS_ARCH == 3501
 #define DUMP_CORE_NUM 108
 #endif
 #endif

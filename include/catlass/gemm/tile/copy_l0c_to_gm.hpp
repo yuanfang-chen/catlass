@@ -14,7 +14,7 @@
 #if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
 #include "catlass/gemm/tile/atlasa2/copy_l0c_to_gm.hpp"
 #endif
-#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 3510)
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 3501)
 #include "catlass/gemm/tile/ascend950/copy_l0c_to_gm.hpp"
 #endif
 
