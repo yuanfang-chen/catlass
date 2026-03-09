@@ -41,8 +41,4 @@ class EmptyClass {};
 
 } // namespace Catlass
 
-#if defined(__CCE__) && defined(L2_CACHE_HINT) && defined(CATLASS_BUILD_LEGACY)
-inline __gm__ struct OpSystemRunCfg g_opSystemRunCfg{Catlass::L2_OFFSET};
-#endif
-
 #endif // CATLASS_CATLASS_HPP
