@@ -142,7 +142,7 @@ set(EXAMPLE_ATLASA2
     40_flash_attention_infer_tla
     41_sparse_matmul_tla
     42_quant_optimized_matmul_tla
-    43_batched_matmul_tla
+    44_batched_matmul_tla
     102_dynamic_optimized_matmul
     103_dynamic_optimized_quant_matmul_per_token_basic
 )
