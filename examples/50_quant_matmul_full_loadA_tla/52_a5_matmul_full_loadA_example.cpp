@@ -151,6 +151,7 @@ static void Run(const Options &options)
 
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
+    constexpr uint32_t workspaceStages = 2;
 
     constexpr bool enableUnitFlag = false;
     constexpr bool useHF32 = false;
@@ -219,7 +220,7 @@ static void Run(const Options &options)
         using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzleL1FullLoad<1, 0>;
 
         // kernel level
-        using MatmulKernel = Gemm::Kernel::QuantMatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
+        using MatmulKernel = Gemm::Kernel::QuantMatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
@@ -252,7 +253,7 @@ static void Run(const Options &options)
         using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
 
         // kernel level
-        using MatmulKernel = Gemm::Kernel::QuantMatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler>;
+        using MatmulKernel = Gemm::Kernel::QuantMatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler, workspaceStages>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 

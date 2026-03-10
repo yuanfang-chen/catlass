@@ -13,6 +13,8 @@
 
 #include "catlass/catlass.hpp"
 #include "catlass/arch/resource.hpp"
+#include "catlass/arch/cross_core_sync.hpp"
+#include "catlass/detail/callback.hpp"
 #include "catlass/coord.hpp"
 #include "catlass/gemm_coord.hpp"
 #include "catlass/matrix_coord.hpp"
@@ -25,7 +27,8 @@ namespace Catlass::Gemm::Kernel {
 template <
     class BlockMmad_,
     class BlockEpilogue_,
-    class BlockScheduler_
+    class BlockScheduler_, 
+    uint32_t WORKSPACE_STAGES_
 >
 class QuantMatmulFullLoadATla {
 public:
@@ -50,6 +53,7 @@ public:
     using LayoutD = typename BlockEpilogue::LayoutD;
 
     using BlockScheduler = BlockScheduler_;
+    static constexpr uint32_t WORKSPACE_STAGES = WORKSPACE_STAGES_;
 
     static constexpr uint32_t L1_TILE_M = tla::get<0>(L1TileShape{});
     static constexpr uint32_t L1_TILE_N = tla::get<1>(L1TileShape{});
@@ -102,7 +106,7 @@ public:
 
     static size_t GetWorkspaceSize(const Arguments &args)
     {
-        size_t lenWorkspace = static_cast<size_t>(L1_TILE_M) * L1_TILE_N * args.aicCoreNum * 2;
+        size_t lenWorkspace = static_cast<size_t>(L1_TILE_M) * L1_TILE_N * args.aicCoreNum * WORKSPACE_STAGES;
         size_t sizeWorkspace = lenWorkspace * sizeof(ElementC);
         return sizeWorkspace;
     }
@@ -123,7 +127,16 @@ public:
 
     // Methods
     CATLASS_DEVICE
-    QuantMatmulFullLoadATla() {}
+    QuantMatmulFullLoadATla() 
+    {
+        Arch::FlagID flagId = 0;
+        for (uint32_t stageId = 0; stageId < WORKSPACE_STAGES; ++stageId) {
+            flagAicFinishStoreList[stageId] = Arch::CrossCoreFlag(flagId++);
+            flagAivFinishComputeList[stageId] = Arch::CrossCoreFlag(flagId++);
+            aicWaitFuncList[stageId] = {this, stageId};
+            aicSetFuncList[stageId] = {this, stageId};
+        }
+    }
 
     template <int32_t CORE_TYPE = g_coreType>
     CATLASS_DEVICE
@@ -165,20 +178,31 @@ public:
 
         auto layoutBias = tla::MakeLayout(params.problemShape.n());
         uint32_t aicCoreNum = AscendC::GetBlockNum();
+        uint32_t aicCoreIdx = AscendC::GetBlockIdx();
 
         // Represent the full tensors
         auto tensorA = tla::MakeTensor(gmA, params.mmadParams.layoutA, Arch::PositionGM{});
         auto tensorB = tla::MakeTensor(gmB, params.mmadParams.layoutB, Arch::PositionGM{});
-        auto layoutC = tla::MakeLayout<ElementC, layout::RowMajor>(L1_TILE_M * aicCoreNum, L1_TILE_N);
+        auto layoutC = tla::MakeLayout<ElementC, layout::RowMajor>(L1_TILE_M * aicCoreNum * WORKSPACE_STAGES, L1_TILE_N);
         auto tensorC = tla::MakeTensor(gmC, layoutC, Arch::PositionGM{});
         auto tensorBias = tla::MakeTensor(gmBias, layoutBias, Arch::PositionGM{});
 
+        uint32_t stageId = 0;
+        uint32_t stageUsed = 0;
         int64_t gmOffsetAPreload{0};
 
-        for (uint32_t loopIdx = AscendC::GetBlockIdx(); loopIdx < coreLoops; loopIdx += AscendC::GetBlockNum()) {
+        for (uint32_t loopIdx = aicCoreIdx; loopIdx < coreLoops; loopIdx += AscendC::GetBlockNum()) {
             // Compute block location
             GemmCoord blockCoord = matmulBlockScheduler.GetBlockCoord(loopIdx);
             GemmCoord actualBlockShape = matmulBlockScheduler.GetActualBlockShape(blockCoord);
+
+            Callback callbackBeforeFixpipe{};
+            if (stageUsed == WORKSPACE_STAGES) {
+                callbackBeforeFixpipe = MakeCallback(&aicWaitFuncList[stageId]);
+            } else {
+                ++stageUsed;
+            }
+            Callback callbackAfterFixpipe = MakeCallback(&aicSetFuncList[stageId]);
 
             // Make tiled views
             auto tensorBlockA = GetTileA(tensorA, blockCoord.m() * L1_TILE_M, blockCoord.k() * L1_TILE_K,
@@ -187,7 +211,7 @@ public:
                                         tla::MakeCoord(blockCoord.k() * L1_TILE_K, blockCoord.n() * L1_TILE_N),
                                         tla::MakeShape(actualBlockShape.k(), actualBlockShape.n()));
             auto tensorBlockC = GetTile(tensorC,
-                                        tla::MakeCoord(blockCoord.m() * L1_TILE_M, blockCoord.n() * L1_TILE_N),
+                                        tla::MakeCoord((stageId * aicCoreNum + aicCoreIdx) * L1_TILE_M, blockCoord.n() * L1_TILE_N),
                                         tla::MakeShape(actualBlockShape.m(), actualBlockShape.n()));
 
             int64_t gmOffsetA = blockCoord.m() * L1_TILE_M * tla::get<0>(tensorA.stride()) + blockCoord.k() * L1_TILE_K;
@@ -216,8 +240,17 @@ public:
             }
         }
 
+        stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
+
         if constexpr (BlockMmad::DispatchPolicy::ASYNC) {
             blockMmad.template SynchronizeBlock<decltype(tensorC)>();
+        }
+
+        while (stageUsed > 0) {
+            uint32_t aivComputeStageId = (stageId >= stageUsed) ?
+                (stageId - stageUsed) : (stageId + WORKSPACE_STAGES - stageUsed);
+            Arch::CrossCoreWaitFlag(flagAivFinishComputeList[aivComputeStageId]);
+            --stageUsed;
         }
 
         AscendC::PipeBarrier<PIPE_ALL>();
@@ -293,6 +326,47 @@ public:
         AscendC::PipeBarrier<PIPE_ALL>();
     }
 private:
+
+    friend struct AicWaitFunc;
+    friend struct AicSetFunc;
+
+    struct AicWaitFunc {
+        using MatmulKernel = QuantMatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler, WORKSPACE_STAGES>;
+
+        CATLASS_DEVICE
+        AicWaitFunc() = default;
+
+        CATLASS_DEVICE
+        void operator()() const
+        {
+            Arch::CrossCoreWaitFlag(ptr->flagAivFinishComputeList[stageId]);
+        }
+
+        MatmulKernel *ptr{nullptr};
+        uint32_t stageId;
+    };
+
+    struct AicSetFunc {
+        using MatmulKernel = QuantMatmulFullLoadATla<BlockMmad, BlockEpilogue, BlockScheduler, WORKSPACE_STAGES>;
+
+        CATLASS_DEVICE
+        AicSetFunc() = default;
+
+        CATLASS_DEVICE
+        void operator()() const
+        {
+            Arch::CrossCoreSetFlag<0x2, PIPE_FIX>(ptr->flagAicFinishStoreList[stageId]);
+        }
+
+        MatmulKernel *ptr{nullptr};
+        uint32_t stageId;
+    };
+
+    Arch::CrossCoreFlag flagAicFinishStoreList[WORKSPACE_STAGES];
+    Arch::CrossCoreFlag flagAivFinishComputeList[WORKSPACE_STAGES];
+
+    AicWaitFunc aicWaitFuncList[WORKSPACE_STAGES];
+    AicSetFunc aicSetFuncList[WORKSPACE_STAGES];
 
     Arch::Resource<ArchTag> resource;
     
