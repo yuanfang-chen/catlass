@@ -127,29 +127,29 @@ GetTile(coord=(2,4), tileShape=(4,8)) 选中区域：行 [2..5]、列 [4..11]（
 - `tile.layout().origin_shape()` 表达“逻辑有效尺寸”（触边时会裁剪成 tail tile）
 ```
 
-### LocalTile
+### TileView
 
-`LocalTile` 与 `GetTile` 类似，但它的输入坐标语义是 **tile 坐标**（不是元素坐标）。
+`TileView` 与 `GetTile` 类似，但它的输入坐标语义是 **tile 坐标**（不是元素坐标）。
 
 - `tileCoord`：以 tile 为单位的坐标（第几个 tile）
 - `tileShape`：tile 尺寸（元素个数），用于内存布局计算
 
-`LocalTile` 会先把 tile 坐标换算成**元素坐标偏移**（各维度的 tile 下标乘以对应的 tile 尺寸），随后按 `GetTile` 的规则创建 tile 视图，并自动处理 tail tile：
+`TileView` 会先把 tile 坐标换算成**元素坐标偏移**（各维度的 tile 下标乘以对应的 tile 尺寸），随后按 `GetTile` 的规则创建 tile 视图，并自动处理 tail tile：
 
-- 近似等价：`LocalTile(t, tileCoord, tileShape) ≈ GetTile(t, tileCoord ⊙ tileShape, tileShape)`
+- 近似等价：`TileView(t, tileCoord, tileShape) ≈ GetTile(t, tileCoord ⊙ tileShape, tileShape)`
 
 ```cpp
 template <class TensorT, class TileCoord, class TileShape>
-auto LocalTile(TensorT const& tensor,
+auto TileView(TensorT const& tensor,
                TileCoord const& tileCoord,  // tile 单位坐标（不是元素坐标）
                TileShape const& tileShape); // 用于内存布局的 tile 尺寸
 // 从 GM tensor 创建 tile view
-auto tensorTileA = tla::LocalTile(tensorA,
+auto tensorTileA = tla::TileView(tensorA,
                                   tla::MakeCoord(0u, kLoopIdx),
                                   tla::MakeShape(Int<L1_TILE_M>{}, Int<L1_TILE_K>{}));
 ```
 
-**图示理解**：下面用 8x16 的例子说明 `LocalTile` 的“tile 坐标”和 `GetTile` 的“元素坐标”的区别。
+**图示理解**：下面用 8x16 的例子说明 `TileView` 的“tile 坐标”和 `GetTile` 的“元素坐标”的区别。
 
 设 `tileShape = (4,8)`，父 tensor 会被划分为 2x2 个 tile（按 tile 计数）：
 
@@ -167,13 +167,13 @@ tile_r=1| rows[4..7]     | rows[4..7]     |
         | cols[0..7]     | cols[8..15]    |
        +----------------+----------------+
 
-LocalTile(tileCoord=(1,0), tileShape=(4,8))
+TileView(tileCoord=(1,0), tileShape=(4,8))
   => elementOffset = (1*4, 0*8) = (4,0)
   => 等价于 GetTile(coord=(4,0), tileShape=(4,8))
 ```
 
 当父 tensor 的 `origin_shape` 不是 tileShape 的整倍数时，右/下边缘的 tile 会自动按边界裁剪origin_shape成真实有效范围：
-因此，从语义上看，`LocalTile` 等价于“把 `tileCoord` 先换算为元素偏移，再执行一次 `GetTile`”。它的优势是输入单位更贴近分块循环（按 tile 计数），不需要自己手动进行乘法。
+因此，从语义上看，`TileView` 等价于“把 `tileCoord` 先换算为元素偏移，再执行一次 `GetTile`”。它的优势是输入单位更贴近分块循环（按 tile 计数），不需要自己手动进行乘法。
 
 ## 创建类似的 Tensor
 
@@ -224,6 +224,6 @@ auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(
 ```
 
 在 block 层和 kernel 层，可以使用以下模式：
-1. 使用 `LocalTile` 创建 tile view，自动处理边界情况
+1. 使用 `TileView` 创建 tile view，自动处理边界情况
 2. 使用 `MakeTensorLike` 在不同位置创建 tensor，自动继承 `origin_shape`
 隐式处理尾块相关逻辑。

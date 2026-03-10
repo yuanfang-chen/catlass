@@ -189,9 +189,9 @@ public:
 
         // load first matrix A tile from GM to L1
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[l1ListId]);
-        // LocalTile: tileCoord is in tile units (not element units).
+        // TileView: tileCoord is in tile units (not element units).
         // It internally converts tileCoord to elementOffset = tileCoord ⊙ tileShape and handles tail tiles via origin_shape.
-        auto tensorTileA = tla::LocalTile(tensorA,
+        auto tensorTileA = tla::TileView(tensorA,
                                            tla::MakeCoord(0u, 0u),  // (m_tile, k_tile)
                                            tla::MakeShape(Int<L1_TILE_M>{}, Int<L1_TILE_K>{}));
         auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(l1ATensorList[l1ListId], tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
@@ -200,7 +200,7 @@ public:
 
         // load first matrix B tile from GM to L1
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[l1ListId]);
-        auto tensorTileB = tla::LocalTile(tensorB,
+        auto tensorTileB = tla::TileView(tensorB,
                                            tla::MakeCoord(0u, 0u),  // (k_tile, n_tile)
                                            tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{}));
         auto tensorL1B = tla::MakeTensorLike<LayoutTagL1B>(l1BTensorList[l1ListId], tensorTileB, Arch::PositionL1{}, L1B_LAYOUT);
@@ -226,10 +226,10 @@ public:
                 auto l1ATensor = l1ATensorList[l1ListIdNext];
                 auto l1BTensor = l1BTensorList[l1ListIdNext];
                 // Get GM tile for next stage
-                auto tensorTileA = tla::LocalTile(tensorA,
+                auto tensorTileA = tla::TileView(tensorA,
                                                    tla::MakeCoord(0u, kLoopIdxNext),  // (m_tile, k_tile)
                                                    tla::MakeShape(Int<L1_TILE_M>{}, Int<L1_TILE_K>{}));
-                auto tensorTileB = tla::LocalTile(tensorB,
+                auto tensorTileB = tla::TileView(tensorB,
                                                    tla::MakeCoord(kLoopIdxNext, 0u),  // (k_tile, n_tile)
                                                    tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{}));
                 auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(l1ATensor, tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
@@ -250,10 +250,10 @@ public:
             auto l1ATensor = l1ATensorList[l1ListId];
             auto l1BTensor = l1BTensorList[l1ListId];
             // Create tile view for current K iteration
-            auto tensorTileA = tla::LocalTile(tensorA,
+            auto tensorTileA = tla::TileView(tensorA,
                                                tla::MakeCoord(0u, kLoopIdx),  // (m_tile, k_tile)
                                                tla::MakeShape(Int<L1_TILE_M>{}, Int<L1_TILE_K>{}));
-            auto tensorTileB = tla::LocalTile(tensorB,
+            auto tensorTileB = tla::TileView(tensorB,
                                                tla::MakeCoord(kLoopIdx, 0u),  // (k_tile, n_tile)
                                                tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{}));
             auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(l1ATensor, tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
@@ -268,7 +268,7 @@ public:
                     auto l0ATile = l0ATensorList[l0AListId];
                     // Locate the current tile of matrix A on L1
                     // Take a (L0_TILE_M, L0_TILE_K) tile from the current L1A tile (tile coordinates within L1 tile).
-                    auto tensorTileL1A = tla::LocalTile(
+                    auto tensorTileL1A = tla::TileView(
                         tensorL1A,
                         tla::MakeCoord(mPartIdx, kPartIdx),
                         tla::MakeShape(Int<L0_TILE_M>{}, Int<L0_TILE_K>{})
@@ -292,7 +292,7 @@ public:
                         auto l0BTile = l0BTensorList[l0BListId];
                         // Locate the current tile of matrix B on L1
                         // Take a (L0_TILE_K, L0_TILE_N) tile from the current L1B tile (tile coordinates within L1 tile).
-                        auto tensorTileL1B = tla::LocalTile(
+                        auto tensorTileL1B = tla::TileView(
                             tensorL1B,
                             tla::MakeCoord(kPartIdx, nPartIdx),
                             tla::MakeShape(Int<L0_TILE_K>{}, Int<L0_TILE_N>{})
@@ -318,7 +318,7 @@ public:
 
                         // Locate the current tile on L0C
                         // View into L0C accumulator tile (tile coordinates in (m_part, n_part)).
-                        auto tensorTileL0C = tla::LocalTile(
+                        auto tensorTileL0C = tla::TileView(
                             tensorL0C,
                             tla::MakeCoord(mPartIdx, nPartIdx),
                             tla::MakeShape(Int<L0_TILE_M>{}, Int<L0_TILE_N>{})

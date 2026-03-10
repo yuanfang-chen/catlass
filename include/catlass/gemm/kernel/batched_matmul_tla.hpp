@@ -138,17 +138,17 @@ public:
             auto tensorB = tensorB3(batchIdx, tla::_, tla::_);
             auto tensorC = tensorC3(batchIdx, tla::_, tla::_);
 
-            auto tensorBlockA = tla::LocalTile(
+            auto tensorBlockA = tla::TileView(
                 tensorA,
                 tla::MakeCoord(blockCoord.m(), 0u),
                 tla::MakeShape(L1_TILE_M, params.problemShape.k())
             );
-            auto tensorBlockB = tla::LocalTile(
+            auto tensorBlockB = tla::TileView(
                 tensorB,
                 tla::MakeCoord(0u, blockCoord.n()),
                 tla::MakeShape(params.problemShape.k(), L1_TILE_N)
             );
-            auto tensorBlockC = tla::LocalTile(
+            auto tensorBlockC = tla::TileView(
                 tensorC,
                 tla::MakeCoord(blockCoord.m(), blockCoord.n()),
                 tla::MakeShape(L1_TILE_M, L1_TILE_N)

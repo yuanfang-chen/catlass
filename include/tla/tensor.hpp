@@ -45,7 +45,7 @@ auto GetTileImpl(TensorT const& tensor, CoordT const& coord, ShapeT const& shape
 
 template <class TensorT, class TileCoord, class TileShape, int R>
 CATLASS_DEVICE constexpr
-auto LocalTileImpl(TensorT const& tensor, TileCoord const& tileCoord, TileShape const& tileShape, Int<R>)
+auto TileViewImpl(TensorT const& tensor, TileCoord const& tileCoord, TileShape const& tileShape, Int<R>)
 {
     static_assert(is_tuple<TileCoord>::value && depth_v<TileCoord> == 1 && rank_v<TileCoord> == R, "TileCoord rank mismatch.");
     static_assert(is_tuple<TileShape>::value && depth_v<TileShape> == 1 && rank_v<TileShape> == R, "TileShape rank mismatch.");
@@ -212,16 +212,16 @@ auto GetTile(Tensor const& tensor, Coord const& coord, Shape const& shape)
 /// 从 tensor 中获取一个 tile，自动处理边界情况（tail tile）。
 /// tileCoord 是 tile 单位坐标；tileShape 是用于内存布局的 tile 尺寸。
 /// 返回的 Tensor 的 layout.shape() 用于内存布局计算，layout.origin_shape() 是实际逻辑尺寸（可能小于 tileShape）。
-/// LocalTile(tensor, tileCoord, tileShape) ≈ GetTile(tensor, tileCoord ⊙ tileShape, tileShape)
+/// TileView(tensor, tileCoord, tileShape) ≈ GetTile(tensor, tileCoord ⊙ tileShape, tileShape)
 /// Supports tensors of any rank (rank >= 1).
 template <class TensorT, class TileCoord, class TileShape>
 CATLASS_DEVICE constexpr
-auto LocalTile(TensorT const& tensor, TileCoord const& tileCoord, TileShape const& tileShape)
+auto TileView(TensorT const& tensor, TileCoord const& tileCoord, TileShape const& tileShape)
 {
-    static_assert(TensorT::rank >= 1, "LocalTile requires tensor rank >= 1.");
+    static_assert(TensorT::rank >= 1, "TileView requires tensor rank >= 1.");
     static_assert(TensorT::rank == rank_v<TileCoord> && TensorT::rank == rank_v<TileShape>, 
-                  "LocalTile: tileCoord and tileShape must have the same rank as the tensor.");
-    return detail::LocalTileImpl(tensor, tileCoord, tileShape, Int<TensorT::rank>{});
+                  "TileView: tileCoord and tileShape must have the same rank as the tensor.");
+    return detail::TileViewImpl(tensor, tileCoord, tileShape, Int<TensorT::rank>{});
 }
 
 /// 创建一个与另一个 Tensor 类似的 Tensor：使用目标布局格式，但继承源 tensor 的 origin_shape。
