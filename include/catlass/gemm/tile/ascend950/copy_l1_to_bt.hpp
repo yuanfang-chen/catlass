@@ -17,8 +17,6 @@
 #include "catlass/gemm/gemm_type.hpp"
 #include "tla/tensor.hpp"
 
-using namespace tla;
-
 namespace Catlass::Gemm::Tile {
 
 template <

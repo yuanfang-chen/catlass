@@ -236,8 +236,7 @@ struct CopyGmToL1<Arch::Ascend950,
     }
 };
 
-
-/// CopyGmToL1DynamicOptimized
+//////////////////////////// CopyGmToL1DynamicOptimized(Ascend950, No TLA) ////////////////////////////
 
 /// Partial specialization for Ascend950, zN in and zN out.
 template <class Element>
@@ -267,9 +266,7 @@ struct CopyGmToL1DynamicOptimized<Arch::Ascend950, Gemm::GemmType<Element, layou
         AscendC::GlobalTensor<Element> const &srcTensor,
         LayoutDst const &layoutDst, LayoutSrc const &layoutSrc)
     {
-        const uint32_t cpLen = 16;
-
-        if (layoutSrc.shape(0) <= cpLen) {
+        if (layoutSrc.shape(0) <= 16) {
             // If the number of matrix row is very small, call the regular interval-based data-copy
             for (int i=0; i<layoutSrc.shape(0); ++i) {
                 AscendC::DataCopyParams dataCopyParams(
@@ -281,8 +278,117 @@ struct CopyGmToL1DynamicOptimized<Arch::Ascend950, Gemm::GemmType<Element, layou
                 AscendC::DataCopy(dstTensor[i * layoutDst.shape(2)], srcTensor[i * layoutSrc.stride(0)], dataCopyParams);
             }
         } else {
-            // TODO
+            AscendC::Nd2NzParams intriParams;
+
+            intriParams.ndNum = 1;
+            intriParams.nValue = layoutSrc.shape(0);
+            intriParams.dValue = layoutSrc.shape(1);
+            intriParams.srcDValue = layoutSrc.stride(0);
+            intriParams.dstNzC0Stride = layoutDst.stride(3) / ELE_NUM_PER_C0; 
+            intriParams.dstNzNStride = layoutDst.stride(0) / ELE_NUM_PER_C0;
+
+            intriParams.srcNdMatrixStride = 0;
+            intriParams.dstNzMatrixStride = 0;
+            
+            AscendC::DataCopy(dstTensor, srcTensor, intriParams);
         }
+    }
+};
+
+/// Partial specialization for Ascend950, ColumnMajor in and nZ out.
+template <class Element>
+struct CopyGmToL1DynamicOptimized<Arch::Ascend950, Gemm::GemmType<Element, layout::ColumnMajor>> {
+    using LayoutDst = layout::nZ;
+    using LayoutSrc = layout::ColumnMajor;
+
+    static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<Element>::value;
+
+    // Methods
+    CATLASS_DEVICE
+    CopyGmToL1DynamicOptimized() {};
+
+    CATLASS_DEVICE
+    void operator()(
+        AscendC::LocalTensor<Element> const &dstTensor,
+        AscendC::GlobalTensor<Element> const &srcTensor,
+        LayoutDst const &layoutDst, LayoutSrc const &layoutSrc)
+    {
+        if (layoutSrc.shape(1) <= 16) {
+            // If the number of matrix cols is 1, the regular interval-based DataCopy interface can be used instead of
+            // the ND2NZ DataCopy interface, resulting in higher transfer efficiency.
+            for (int i = 0; i < layoutSrc.shape(1); ++i) {
+                AscendC::DataCopyParams dataCopyParams(
+                    CeilDiv(layoutSrc.shape(0), layoutDst.shape(0)),
+                    layoutDst.shape(0) / ELE_NUM_PER_C0,
+                    0,
+                    (layoutDst.stride(1) - layoutDst.shape(0)) / ELE_NUM_PER_C0
+                );
+                AscendC::DataCopy(
+                    dstTensor[i * layoutDst.shape(0)], srcTensor[i * layoutSrc.stride(1)], dataCopyParams);
+            }
+        } else {
+            AscendC::Nd2NzParams intriParams;
+
+            intriParams.ndNum = 1;
+            intriParams.nValue = layoutSrc.shape(1);
+            intriParams.dValue = layoutSrc.shape(0);
+            intriParams.srcDValue = layoutSrc.stride(1);
+
+            intriParams.dstNzC0Stride = layoutDst.stride(1) / ELE_NUM_PER_C0;   // Outer stride -- col
+            intriParams.dstNzNStride = layoutDst.stride(2) / ELE_NUM_PER_C0;
+
+            intriParams.srcNdMatrixStride = 0;
+            intriParams.dstNzMatrixStride = 0;
+
+            AscendC::DataCopy(dstTensor, srcTensor, intriParams);
+        }
+    }
+};
+
+//////////////////////////// CopyGmToL1GMMPTD(Ascend950, No TLA) ////////////////////////////
+/// Partial specialization for Ascend950, RowMajor in and zN out.
+template <class Element>
+struct CopyGmToL1GMMPTD<Arch::Ascend950, Gemm::GemmType<Element, layout::RowMajor>> {
+    using LayoutDst = layout::zN;
+    using LayoutSrc = layout::RowMajor;
+
+    static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<Element>::value;
+
+    // Mehtods
+
+    CATLASS_DEVICE
+    CopyGmToL1GMMPTD() {};
+
+    CATLASS_DEVICE
+    void operator()(
+        AscendC::LocalTensor<Element> const &dstTensor,
+        AscendC::GlobalTensor<Element> const &srcTensor,
+        LayoutDst const &layoutDst, LayoutSrc const &layoutSrc)
+    {
+        if (layoutSrc.shape(0) == 1) {
+                // If the number of matrix rows is 1, the regular interval-based DataCopy interface can be used instead of
+                // the ND2NZ DataCopy interface, resulting in higher transfer efficiency.
+                AscendC::DataCopyParams dataCopyParams(
+                    CeilDiv(layoutSrc.shape(1), layoutDst.shape(2)),
+                    layoutDst.shape(2) / ELE_NUM_PER_C0,
+                    0,
+                    (layoutDst.stride(3) - layoutDst.shape(2)) / ELE_NUM_PER_C0);
+                AscendC::DataCopy(dstTensor, srcTensor, dataCopyParams);
+            } else {
+                    AscendC::Nd2NzParams intriParams;
+                    intriParams.ndNum = 1;
+                    intriParams.nValue = layoutSrc.shape(0);
+                    intriParams.dValue = layoutSrc.shape(1);
+                    intriParams.srcDValue = layoutSrc.stride(0);
+
+                    intriParams.dstNzC0Stride = layoutDst.stride(3) / ELE_NUM_PER_C0; 
+                    intriParams.dstNzNStride = layoutDst.stride(0) / ELE_NUM_PER_C0;
+
+                    intriParams.srcNdMatrixStride = 0;
+                    intriParams.dstNzMatrixStride = 0;
+                    
+                    AscendC::DataCopy(dstTensor, srcTensor, intriParams);
+            }
     }
 };
 
