@@ -229,12 +229,16 @@ public:
 
             // Compute block-scoped matrix multiply-add
             if constexpr (std::is_void_v<ElementBias>) {
+                callbackBeforeFixpipe();
                 blockMmad(tensorBlockA, tensorBlockB, tensorBlockC, actualBlockShape, needLoadL1);
+                callbackAfterFixpipe();
             } else {
                 auto tensorBlockBias = GetTile(
                     tensorBias, tla::MakeCoord(blockCoord.n() * L1_TILE_N), tla::MakeShape(actualBlockShape.n())
                 );
+                callbackBeforeFixpipe();
                 blockMmad(tensorBlockA, tensorBlockB, tensorBlockC, actualBlockShape, needLoadL1, tensorBlockBias);
+                callbackAfterFixpipe();
             }
             stageId = (stageId + 1 < WORKSPACE_STAGES) ? (stageId + 1) : 0;
         }
