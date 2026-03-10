@@ -73,6 +73,7 @@ TLA 不仅将 `IntTuple` 用在了`Layout`上，还会在很多其他的地方�
 **注：在昇腾CUBE核内部，存在 `zN` 、 `nZ` 、 `zZ` 、 `nN` 、 `L0C` 等内部格式；同时在 GEMV/Scale/Bias 等场景也会用到一维 `VectorLayout`。因此目前昇腾算子模板库中常用并封装了 `VectorLayout`、`行优先`、`列优先`以及前述内部格式**。
 
 ```c++
+using namespace tla;
 // MakeLayout 隐式推导 origin_shape
 Layout w2xh4 = MakeLayout(MakeShape(Int<2>{}, 4),
                           MakeStride(Int<12>{}, Int<1>{}));
@@ -186,6 +187,7 @@ auto GetTileLayout(Layout const& layout,
                    TileShape const& tileShape,  // tile 的“期望尺寸”
                    Coord const& coord);         // 元素坐标，rank 与 tileShape 一致
 
+using namespace tla;
 Layout a   = Layout<Shape<Shape<_4,_2>,Shape<_4,_3>>, Stride<Stride<_4,_16>,Stride<_1,_32>>, Shape<_8, _12>>{}; // ((4,2),(4,3)):((4,16),(1,32):(8,12))
 Layout a0  = GetTileLayout(a, MakeShape(4, 4), MakeCoord(6, 10)); // ((4,1),(4,1)):((4,16),(1,32)):(2,2))
 ```

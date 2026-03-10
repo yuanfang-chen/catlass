@@ -18,6 +18,7 @@
 有如下两种方式构造：
 
 ```cpp
+using namespace tla;
 GlobalTensor<float> A = ...;
 
 // 缺省Coord, 默认为（0， 0）
@@ -84,6 +85,7 @@ auto GetTile(Tensor const& tensor,
              Coord const& coord,   // 元素坐标（不是 tile 坐标），rank 与 tensor.rank 一致
              Shape const& shape);  // tileShape：用于内存布局计算的“期望尺寸”，rank 与 tensor.rank 一致
 
+using namespace tla;
 auto w8xh16 = tla::MakeLayout<float, Catlass::layout::RowMajor>(8, 16);
 Tensor tensor_8x16 = MakeTensor(A, w8xh16, Arch::PositionGM{});
 

@@ -412,6 +412,7 @@ auto MakeLayout(T const& rows, U const& cols)
 {
     static_assert(std::is_same_v<LayoutTag, Catlass::layout::RowMajor> ||
                   std::is_same_v<LayoutTag, Catlass::layout::ColumnMajor> ||
+                  std::is_same_v<LayoutTag, Catlass::layout::VectorLayout> ||
                   std::is_same_v<LayoutTag, Catlass::layout::zN> ||
                   std::is_same_v<LayoutTag, Catlass::layout::nZ> ||
                   std::is_same_v<LayoutTag, Catlass::layout::zZ> ||
@@ -422,7 +423,9 @@ auto MakeLayout(T const& rows, U const& cols)
     constexpr uint32_t ELE_NUM_PER_C0 = Catlass::BYTE_PER_C0 / sizeof(Element);
     constexpr uint32_t ELE_NUM_PER_FRACTAL = Catlass::BYTE_PER_FRACTAL / sizeof(Element);
 
-    if constexpr (std::is_same_v<LayoutTag, Catlass::layout::RowMajor>) {
+    if constexpr (std::is_same_v<LayoutTag, Catlass::layout::VectorLayout>) {
+        return MakeLayout(MakeShape(cols), MakeStride(Int<1>{}), MakeShape(cols));
+    } else if constexpr (std::is_same_v<LayoutTag, Catlass::layout::RowMajor>) {
         return MakeLayout(MakeShape(rows, cols),
                           MakeStride((int64_t)cols, Int<1>{}),
                           MakeShape(rows, cols));

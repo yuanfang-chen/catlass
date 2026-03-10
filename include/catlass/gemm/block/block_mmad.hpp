@@ -17,6 +17,7 @@
 
 namespace Catlass::Gemm::Block {
 
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)    
 template <
     class DispatchPolicy,
     class L1TileShape,
@@ -30,38 +31,6 @@ template <
 >
 struct BlockMmad {
     static_assert(DEPENDENT_FALSE<DispatchPolicy>, "BlockMmad is not implemented for this DispatchPolicy");
-};
-
-template <
-    class DispatchPolicy,
-    class L1TileShape,
-    class L0TileShape,
-    class ElementA,
-    class ElementB,
-    class ElementC,
-    class ElementBias = void,
-    class TileCopy = Gemm::Tile::PackedTileCopyTla<typename DispatchPolicy::ArchTag, ElementA, layout::RowMajor,
-        ElementB, layout::RowMajor, ElementC, layout::RowMajor, ElementBias, layout::RowMajor>,
-    class TileMmad =
-        Gemm::Tile::TileMmadTla<typename DispatchPolicy::ArchTag, ElementA, typename TileCopy::LayoutTagL1A>
->
-struct BlockMmadTla {
-    static_assert(DEPENDENT_FALSE<DispatchPolicy>, "BlockMmadTla is not implemented for this DispatchPolicy");
-};
-
-template <
-    class DispatchPolicy,
-    class L1TileShape,
-    class L0TileShape,
-    class ElementA,
-    class ElementB,
-    class ElementC,
-    class ElementBias = void,
-    class TileCopy = Gemm::Tile::SparseTileCopyTla<typename DispatchPolicy::ArchTag, ElementA, layout::RowMajor,
-        ElementB, layout::ColumnMajor, ElementC, layout::RowMajor>
->
-struct BlockMmadSparseTla {
-    static_assert(DEPENDENT_FALSE<DispatchPolicy>, "BlockMmadSparseTla is not implemented for this DispatchPolicy");
 };
 
 /// new add for the reason that i am using the dispatchpolicy which is same as the policy of the optimized_matmul
@@ -94,8 +63,44 @@ struct BlockMmadAiv {
     static_assert(DEPENDENT_FALSE<DispatchPolicy>, "BlockMmadAiv is not implemented for this DispatchPolicy");
 };
 
+
+template <
+    class DispatchPolicy,
+    class L1TileShape,
+    class L0TileShape,
+    class ElementA,
+    class ElementB,
+    class ElementC,
+    class ElementBias = void,
+    class TileCopy = Gemm::Tile::SparseTileCopyTla<typename DispatchPolicy::ArchTag, ElementA, layout::RowMajor,
+        ElementB, layout::ColumnMajor, ElementC, layout::RowMajor>
+>
+struct BlockMmadSparseTla {
+    static_assert(DEPENDENT_FALSE<DispatchPolicy>, "BlockMmadSparseTla is not implemented for this DispatchPolicy");
+};
+
+#endif
+
+template <
+    class DispatchPolicy,
+    class L1TileShape,
+    class L0TileShape,
+    class ElementA,
+    class ElementB,
+    class ElementC,
+    class ElementBias = void,
+    class TileCopy = Gemm::Tile::PackedTileCopyTla<typename DispatchPolicy::ArchTag, ElementA, layout::RowMajor,
+        ElementB, layout::RowMajor, ElementC, layout::RowMajor, ElementBias>,
+    class TileMmad =
+        Gemm::Tile::TileMmadTla<typename DispatchPolicy::ArchTag, ElementA, typename TileCopy::LayoutTagL1A>
+>
+struct BlockMmadTla {
+    static_assert(DEPENDENT_FALSE<DispatchPolicy>, "BlockMmadTla is not implemented for this DispatchPolicy");
+};
+
 } // namespace Catlass::Gemm::Block
 
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
 #include "catlass/gemm/block/block_mmad_pingpong.hpp"
 #include "catlass/gemm/block/block_mmad_fa_qk.hpp"
 #include "catlass/gemm/block/block_mmad_fa_pv.hpp"
@@ -105,9 +110,6 @@ struct BlockMmadAiv {
 #include "catlass/gemm/block/block_mmad_mla_pv_tp1_spec.hpp"
 #include "catlass/gemm/block/block_mmad_preload.hpp"
 #include "catlass/gemm/block/block_mmad_preload_async.hpp"
-#include "catlass/gemm/block/block_mmad_pingpong_tla.hpp"
-#include "catlass/gemm/block/block_mmad_pingpong_tla_new.hpp"
-#include "catlass/gemm/block/block_mmad_preload_tla.hpp"
 #include "catlass/gemm/block/block_mmad_preload_async_with_callback.hpp"
 #include "catlass/gemm/block/block_mmad_gemm.hpp"
 #include "catlass/gemm/block/block_mmad_pingpong_bias.hpp"
@@ -115,10 +117,6 @@ struct BlockMmadAiv {
 #include "catlass/gemm/block/block_mmad_fai_qk_normal.hpp"
 #include "catlass/gemm/block/block_mmad_fai_pv_head_tail.hpp"
 #include "catlass/gemm/block/block_mmad_fai_pv_normal.hpp"
-#include "catlass/gemm/block/block_mmad_fai_qk_head_tail_tla.hpp"
-#include "catlass/gemm/block/block_mmad_fai_qk_normal_tla.hpp"
-#include "catlass/gemm/block/block_mmad_fai_pv_head_tail_tla.hpp"
-#include "catlass/gemm/block/block_mmad_fai_pv_normal_tla.hpp"
 #include "catlass/gemm/block/block_mmad_pingpong_full_loadA.hpp"
 #include "catlass/gemm/block/block_mmad_pingpong_with_prologue.hpp"
 #include "catlass/gemm/block/block_mmad_pingpong_slice_k_with_prologue.hpp"
@@ -126,10 +124,22 @@ struct BlockMmadAiv {
 #include "catlass/gemm/block/block_mmad_dynamic_small.hpp"
 #include "catlass/gemm/block/block_mmad_dynamic_streamk.hpp"
 #include "catlass/gemm/block/block_mmad_dynamic_single_core_splitk.hpp"
+#include "catlass/gemm/block/block_mmad_dynamic_preload_async_with_callback.hpp"
 #include "catlass/gemm/block/block_mmad_small.hpp"
 #include "catlass/gemm/block/block_mmad_single_core_splitk.hpp"
 #include "catlass/gemm/block/block_mmad_dynamic_aiv.hpp"
 #include "catlass/gemm/block/block_mmad_streamk.hpp"
 #include "catlass/gemm/block/block_mmad_w4a4_per_token_per_channel_dequant.hpp"
 #include "catlass/gemm/block/block_mmad_sparse_tla.hpp"
+#include "catlass/gemm/block/block_mmad_fai_qk_head_tail_tla.hpp"
+#include "catlass/gemm/block/block_mmad_fai_qk_normal_tla.hpp"
+#include "catlass/gemm/block/block_mmad_fai_pv_head_tail_tla.hpp"
+#include "catlass/gemm/block/block_mmad_fai_pv_normal_tla.hpp"
+#endif
+
+#include "catlass/gemm/block/block_mmad_pingpong_tla.hpp"
+#include "catlass/gemm/block/block_mmad_pingpong_tla_new.hpp"
+#include "catlass/gemm/block/block_mmad_preload_tla.hpp"
+#include "catlass/gemm/block/block_mmad_preload_async_with_callback_tla.hpp"
+
 #endif // CATLASS_GEMM_BLOCK_BLOCK_MMAD_HPP
