@@ -1,0 +1,179 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+// By setting the K_MAX_SHAPE_DIM macro, the dimension of the AscendC Tensor's ShapeInfo is configured to 0,
+// optimizing stack space. If you need to use the ShapeInfo of the AscendC Tensor, please undefine this macro.
+#ifndef K_MAX_SHAPE_DIM
+#define K_MAX_SHAPE_DIM 0
+#endif
+
+// 1. 修改包含的头文件，确保名字与你保存的一致
+#include "catlass/gemm/kernel/fag_dqkv_matmul.hpp" // 修改为你的 Kernel 头文件
+
+#include "catlass/arch/arch.hpp"
+#include "catlass/catlass.hpp"
+#include "catlass/gemm/block/block_mmad.hpp"
+#include "catlass/gemm/block/block_swizzle.hpp"
+#include "catlass/gemm/device/device_gemm.hpp"
+#include "catlass/gemm/dispatch_policy.hpp"
+#include "catlass/gemm/gemm_type.hpp"
+#include "catlass/layout/layout.hpp"
+#include "catlass/status.hpp"
+
+#include "golden.hpp"
+#include "helper.hpp"
+
+using namespace Catlass;
+
+using Options = GemmOptions;
+
+static void Run(const Options &options) {
+    aclrtStream stream{nullptr};
+
+    ACL_CHECK(aclInit(nullptr));
+    ACL_CHECK(aclrtSetDevice(options.deviceId));
+    ACL_CHECK(aclrtCreateStream(&stream));
+
+    // 获取实际问题大小 (要求 M=512, K=512, N={64,128,192,256})
+    uint32_t m = options.problemShape.m();
+    uint32_t n = options.problemShape.n();
+    uint32_t k = options.problemShape.k();
+
+    using ElementA = half;
+    using ElementB = half;
+    using ElementC = half;
+
+    size_t lenA = static_cast<size_t>(m) * k;
+    size_t lenB = static_cast<size_t>(k) * n;
+    size_t lenC = static_cast<size_t>(m) * n;
+
+    size_t sizeA = lenA * sizeof(ElementA);
+    size_t sizeB = lenB * sizeof(ElementB);
+    size_t sizeC = lenC * sizeof(ElementC);
+
+    // 2. 对齐矩阵内存排布 (根据你代码中的 Layout 断言)
+    using LayoutA = layout::RowMajor; 
+    using LayoutB = layout::ColumnMajor;
+    using LayoutC = layout::RowMajor;
+    
+    LayoutA layoutA = LayoutA::template MakeLayout<ElementA>(m, k);
+    LayoutB layoutB = LayoutB::template MakeLayout<ElementB>(k, n);
+    LayoutC layoutC = LayoutC::template MakeLayout<ElementC>(m, n);
+
+    std::vector<fp16_t> hostA(lenA);
+    std::vector<fp16_t> hostB(lenB);
+    golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
+    golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+
+    uint8_t *deviceA{nullptr};
+    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
+    ACL_CHECK(aclrtMemcpy(deviceA, sizeA, hostA.data(), sizeA, ACL_MEMCPY_HOST_TO_DEVICE));
+
+    uint8_t *deviceB{nullptr};
+    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceB), sizeB, ACL_MEM_MALLOC_HUGE_FIRST));
+    ACL_CHECK(aclrtMemcpy(deviceB, sizeB, hostB.data(), sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
+
+    uint8_t *deviceC{nullptr};
+    ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceC), sizeC, ACL_MEM_MALLOC_HUGE_FIRST));
+    
+    // 3. 【极度重要】因为使用了 Atomic Add，必须对 C 矩阵空间清零
+    ACL_CHECK(aclrtMemset(deviceC, sizeC, 0, sizeC));
+
+    // Get the number of cube cores of the current hardware
+    auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
+
+    using ArchTag = Arch::AtlasA2;
+    // 4. 对齐分块策略
+    // 配置 L1A_STAGES=2, L1B_STAGES=1, ENABLE_UNIT_FLAG=true
+    using DispatchPolicy = Gemm::MmadAtlasA2FagdQKV<2, 1, true>;
+    
+    // 假设本次测试 N=128
+    using BlockTileShape = GemmShape<512, 128, 512>;
+    
+    // 配置 L1 尺寸：A走流水线(M=128,K=256)，B满载(N=128,K=512)
+    using L1ATileShape = GemmShape<128, 0, 256>; 
+    using L1BTileShape = GemmShape<0, 128, 512>;
+    
+    // 配置 L0 尺寸：遵守 mL1A == mL0A (128) 和 nL1B == nL0B (128) 恒成立
+    // L0A K轴步长一般为 16 或 32，这里使用 32
+    using L0TileShape = GemmShape<128, 128, 128>;
+
+    using AType = Gemm::GemmType<ElementA, LayoutA>;
+    using BType = Gemm::GemmType<ElementB, LayoutB>;
+    using CType = Gemm::GemmType<ElementC, LayoutC>;
+
+    // 5. 使用你修改后的多模板参数形式初始化 BlockMmad
+    using BlockMmad = Gemm::Block::BlockMmadFAG<
+        DispatchPolicy,
+        BlockTileShape,
+        L1ATileShape,
+        L1BTileShape,
+        L0TileShape,
+        AType,
+        BType,
+        CType
+        // BiasType, TileCopy, TileMmad (如果在你的定义里有默认模板参数，可以省略；否则需要补齐 void 等)
+    >;
+
+    // 6. 调用你修改过的 Kernel
+    using BlockEpilogue = void;
+    using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
+    using MatmulKernel = Gemm::Kernel::FagdQKVMatmul<BlockMmad, BlockEpilogue, BlockScheduler>;
+    using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
+
+    MatmulKernel::Arguments arguments{options.problemShape, deviceA, deviceB, deviceC};
+    MatmulAdapter matmulOp;
+    matmulOp.CanImplement(arguments);
+    
+    size_t sizeWorkspace = matmulOp.GetWorkspaceSize(arguments);
+    uint8_t *deviceWorkspace = nullptr;
+    if (sizeWorkspace > 0) {
+        ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceWorkspace), sizeWorkspace, ACL_MEM_MALLOC_HUGE_FIRST));
+    }
+    
+    matmulOp.Initialize(arguments, deviceWorkspace);
+    matmulOp(stream, aicCoreNum);
+    ACL_CHECK(aclrtSynchronizeStream(stream));
+    
+    if (sizeWorkspace > 0) {
+        ACL_CHECK(aclrtFree(deviceWorkspace));
+    }
+
+    std::vector<fp16_t> hostC(lenC);
+    ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
+
+    std::vector<float> hostGolden(lenC);
+    // Golden 计算验证
+    golden::ComputeMatmul(options.problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
+
+    std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k);
+    if (errorIndices.empty()) {
+        std::cout << "Compare success." << std::endl;
+    } else {
+        std::cerr << "Compare failed. Error count: " << errorIndices.size() << std::endl;
+    }
+
+    ACL_CHECK(aclrtFree(deviceA));
+    ACL_CHECK(aclrtFree(deviceB));
+    ACL_CHECK(aclrtFree(deviceC));
+
+    ACL_CHECK(aclrtDestroyStream(stream));
+    ACL_CHECK(aclrtResetDevice(options.deviceId));
+    ACL_CHECK(aclFinalize());
+}
+
+int main(int argc, const char **argv) {
+    Options options;
+    if (options.Parse(argc, argv) != 0) {
+        return -1;
+    }
+    Run(options);
+    return 0;
+}
