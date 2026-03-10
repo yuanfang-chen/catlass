@@ -210,7 +210,7 @@ void Run(Options const & options)
     using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
 
     // kernel level
-    using MatmulKernel = Gemm::Kernel::QuantGroupedMatmulSliceMReducesumSync<BlockMmad, BlockEpilogue, BlockScheduler,
+    using MatmulKernel = Gemm::Kernel::GroupedMatmulSliceMPerTokenDequant<BlockMmad, BlockEpilogue, BlockScheduler,
         workspaceStages, int64_t>;
 
     using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;

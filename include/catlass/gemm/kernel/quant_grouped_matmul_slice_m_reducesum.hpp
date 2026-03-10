@@ -32,7 +32,7 @@ template <
     uint32_t WORKSPACE_STAGES_,
     class ElementGroupList_
 >
-class QuantGroupedMatmulSliceMReducesumSync {
+class GroupedMatmulSliceMPerTokenDequant {
 public:
     using BlockMmad = BlockMmad_;
     using ArchTag = typename BlockMmad::ArchTag;
@@ -152,7 +152,7 @@ public:
 
     // Methods
     CATLASS_DEVICE
-    QuantGroupedMatmulSliceMReducesumSync()
+    GroupedMatmulSliceMPerTokenDequant()
     {
         Arch::FlagID flagId = 0;
         for (uint32_t stageId = 0; stageId < WORKSPACE_STAGES; ++stageId) {
@@ -364,7 +364,7 @@ private:
     friend struct AicSetFunc;
 
     struct AicWaitFunc {
-        using MatmulKernel = QuantGroupedMatmulSliceMReducesumSync<BlockMmad, BlockEpilogue, BlockScheduler,
+        using MatmulKernel = GroupedMatmulSliceMPerTokenDequant<BlockMmad, BlockEpilogue, BlockScheduler,
             WORKSPACE_STAGES, ElementGroupList>;
 
         CATLASS_DEVICE
@@ -381,7 +381,7 @@ private:
     };
 
     struct AicSetFunc {
-        using MatmulKernel = QuantGroupedMatmulSliceMReducesumSync<BlockMmad, BlockEpilogue, BlockScheduler,
+        using MatmulKernel = GroupedMatmulSliceMPerTokenDequant<BlockMmad, BlockEpilogue, BlockScheduler,
             WORKSPACE_STAGES, ElementGroupList>;
 
         CATLASS_DEVICE
