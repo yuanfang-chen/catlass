@@ -93,7 +93,7 @@ public:
     static bool CanImplement(const Arguments &args)
     {
         uint32_t L1UsedSpace = L1_TILE_M * args.problemShape.k() * sizeof(ElementA) +
-                               L1_TILE_K * L1_TILE_N* 2 * sizeof(ElementB);
+                               L1_TILE_K * L1_TILE_N * 2 * sizeof(ElementB);
         if (L1UsedSpace > ArchTag::L1_SIZE) {
             return false;
         }
@@ -102,7 +102,7 @@ public:
 
     static size_t GetWorkspaceSize(const Arguments &args)
     {
-        size_t lenWorkspace = static_cast<size_t>(L1_TILE_M) * L1_TILE_N * args.aicCoreNum;
+        size_t lenWorkspace = static_cast<size_t>(L1_TILE_M) * L1_TILE_N * args.aicCoreNum * 2;
         size_t sizeWorkspace = lenWorkspace * sizeof(ElementC);
         return sizeWorkspace;
     }
@@ -226,7 +226,6 @@ public:
     template <>
     CATLASS_DEVICE
     void operator()<AscendC::AIV>(Params const &params) {
-        // TODO: Implement AIV Epilogue
         AscendC::GlobalTensor<ElementA> gmA;
         gmA.SetGlobalBuffer((__gm__ ElementA *)params.mmadParams.ptrA);
         auto tensorA = tla::MakeTensor(gmA, params.mmadParams.layoutA, Arch::PositionGM{});
@@ -257,8 +256,6 @@ public:
         AscendC::GlobalTensor<ElementD> gmD;
         gmD.SetGlobalBuffer(reinterpret_cast<__gm__ ElementD *>(params.epiParams.ptrD));
         auto tensorD = tla::MakeTensor(gmD, params.epiParams.layoutD, Arch::PositionGM{});
-
-        uint32_t stageId = 0;
  	 
         blockScheduler.Update(params.problemShape, MakeCoord(L1_TILE_M, L1_TILE_N));
         blockEpilogue.UpdateParams(params.epiParams);

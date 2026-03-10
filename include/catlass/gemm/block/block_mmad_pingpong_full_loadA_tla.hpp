@@ -443,11 +443,13 @@ public:
 
                         // Load current tile from L1 to L0B
                         copyL1ToL0B(tensorL0B, tensorTileL1B);
-
+                        
+                        /* BUG CODE !!! */
                         // If the current tile is the last one on the k&n axis, notify to load matrix B from GM to L1
                         if ((mL0Idx == mL0Loop - 1) && (kL0Idx == kL0Loop - 1) && (nL0Idx == nL0Loop - 1)) {
                             AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[l1BListId]);
                         }
+                        /* BUG CODE !!! */
 
                         if constexpr (HAS_BIAS && !std::is_same_v<TensorBias, EmptyClass>) {
                             if (initC) {

@@ -46,11 +46,6 @@ using Options = GemmOptions;
 static void Run(const Options &options)
 {
     aclrtStream stream{nullptr};
-    
-    // Prepare FFTS address
-    uint64_t fftsAddr{0};
-    uint32_t fftsLen{0};
-    RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
 
     ACL_CHECK(aclInit(nullptr));
     ACL_CHECK(aclrtSetDevice(options.deviceId));
@@ -149,10 +144,15 @@ static void Run(const Options &options)
 
     uint8_t *deviceWorkspace{nullptr};
 
+    // Prepare FFTS address
+    uint64_t fftsAddr{0};
+    uint32_t fftsLen{0};
+    RT_CHECK(rtGetC2cCtrlAddr(&fftsAddr, &fftsLen));
+
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
-    constexpr bool enableUnitFlag = true;
+    constexpr bool enableUnitFlag = false;
     constexpr bool useHF32 = false;
     constexpr bool enableL1Resident = false;
     constexpr uint32_t l0CStages = 1;
