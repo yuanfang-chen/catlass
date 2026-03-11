@@ -9,6 +9,9 @@
 ## 使用示例
 - 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
 - 执行算子
+
+TODO: 目前只支持无Bias的情况
+
 ```
 # 编译指定用例
 bash scripts/build.sh 50_quant_matmul_full_loadA_tla

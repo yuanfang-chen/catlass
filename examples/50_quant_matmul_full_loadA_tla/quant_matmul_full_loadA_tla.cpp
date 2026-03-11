@@ -62,6 +62,7 @@ static void Run(const Options &options)
     using ElementPerTokenScale = float;
     using ElementD = bfloat16_t;
     using ArchTag = Arch::AtlasA2;
+    // TODO: support bias
     // if no bias, set ElementBias to void
     using ElementBias = void;
 
@@ -288,13 +289,9 @@ static void Run(const Options &options)
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);
-    // if constexpr (!std::is_void_v<ElementBias>) {
-    //     golden::ComputeMatmulBias(options.problemShape, hostA, tagA, hostB, tagB, hostBias, hostGolden, tagC);
-    // } else {
     golden::QuantMatmul(options.problemShape, hostA, tagA, hostB, tagB, hostScale, tagScale, 
         hostPerTokenScale, tagPerTokenScale, hostGolden, tagD
     );
-    // }
 
     std::vector<uint64_t> errorIndices = golden::CompareData(hostD, hostGolden, k);
     if (errorIndices.empty()) {
