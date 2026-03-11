@@ -91,7 +91,7 @@ public:
     static constexpr uint32_t L0B_PINGPONG_BUF_SIZE = L0B_SIZE / L0AB_STAGES;
     static constexpr uint32_t L0C_PINGPONG_BUF_SIZE = L0C_SIZE / L0C_STAGES;
 
-    // static_assert(std::is_same_v<LayoutC, layout::ColumnMajor>, "dk output must be ColumnMajor!");
+    // block M, N, K
     static_assert(BlockTileShape::M == 512, "Only support BlockM==512!");
     static_assert(BlockTileShape::K == 512, "Only support BlockK==512!");
     static_assert((BlockTileShape::N == 64) || \
@@ -100,9 +100,9 @@ public:
                   (BlockTileShape::N == 256), "BlockN must be in (64, 128, 192, 256)!");
 
     // Check Layout
-    static_assert(std::is_same_v<LayoutA, layout::RowMajor>, "LayoutA only support RowMajor yet!"); // A矩阵仅支持[M, K]格式
-    static_assert(std::is_same_v<LayoutB, layout::ColumnMajor>, "LayoutB only support ColumnMajor yet!"); // B矩阵仅支持[N, K]格式，需要在L1到L0B进行transpose
-    static_assert(std::is_same_v<LayoutC, layout::RowMajor>, "LayoutC only support RowMajor yet!"); // C矩阵仅支持[M, N]格式，输出需要NZ2ND
+    static_assert(std::is_same_v<LayoutA, layout::RowMajor>, "LayoutA only support RowMajor yet!"); // oprand A in [M, K]
+    static_assert(std::is_same_v<LayoutB, layout::ColumnMajor>, "LayoutB only support ColumnMajor yet!"); // oprand B in [N, K], need transpose when load from L1 to L0B
+    static_assert(std::is_same_v<LayoutC, layout::RowMajor>, "LayoutC only support RowMajor yet!"); // C in [M, N], output need apply NZ2ND
 
     static_assert(std::is_same_v<LayoutAInL1, layout::zN>, "LayoutAInL1 only support zN yet!");
     static_assert(std::is_same_v<LayoutBInL1, layout::nZ>, "LayoutBInL1 only support nZ yet!");
@@ -209,7 +209,7 @@ void operator()(
     
     for (uint32_t mL1TileIdx = 0; mL1TileIdx < mL1TileCount; mL1TileIdx++) { 
         uint32_t mAL1Actual = (mL1TileIdx < mL1TileCount - 1) ? L1ATileShape::M : (actualM - mL1TileIdx * L1ATileShape::M);
-       
+        uint32_t mAL1Round = RoundUp<L1AAlignHelper::M_ALIGNED>(mAL1Actual);
         for (uint32_t kAL1TileIdx = 0; kAL1TileIdx < kL1TileCount; kAL1TileIdx++) {
             uint32_t kAL1Actual = (kAL1TileIdx < kL1TileCount - 1) ? L1ATileShape::K : (actualK - kAL1TileIdx * L1ATileShape::K);
 
@@ -227,10 +227,10 @@ void operator()(
 
             for (uint32_t kL0TileIdx = 0; kL0TileIdx < kL0TileCount; kL0TileIdx++) {
                 uint32_t kL0Actual = (kL0TileIdx < kL0TileCount - 1) ? L0TileShape::K : (kAL1Actual - kL0TileIdx * L0TileShape::K); 
-
+                uint32_t kL0Round = RoundUp<L1AAlignHelper::K_ALIGNED>(kL0Actual);
                 // ================= L0A MTE1 =================
                 auto l0ATile = l0ATensorList[l0AListId];  // 修正：统一使用 l0AListId
-                LayoutAInL0 layoutAInL0 = LayoutAInL0::template MakeLayout<ElementA>(mAL1Actual, kL0Actual);
+                LayoutAInL0 layoutAInL0 = LayoutAInL0::template MakeLayout<ElementA>(mAL1Round, kL0Round);
                 MatrixCoord l1ACoord{0, kL0TileIdx * L0TileShape::K};
                 auto l1ATile = l1ATensor[layoutAInL1.GetOffset(l1ACoord)];
 
@@ -247,7 +247,7 @@ void operator()(
 
                 // ================= L0B MTE1 =================
                 auto l0BTile = l0BTensorList[l0BListId]; // 修正：统一使用 l0BListId
-                LayoutBInL0 layoutBInL0 = LayoutBInL0::template MakeLayout<ElementB>(kL0Actual, actualN);
+                LayoutBInL0 layoutBInL0 = LayoutBInL0::template MakeLayout<ElementB>(kL0Round, actualN);
                 
                 // 【核心修复】L1B 坐标必须包含全局的 kAL1 偏移！
                 MatrixCoord l1BCoord{kAL1TileIdx * L1ATileShape::K + kL0TileIdx * L0TileShape::K, 0}; 
@@ -265,7 +265,7 @@ void operator()(
 
                 bool initC = (kAL1TileIdx == 0) && (kL0TileIdx == 0);
                 
-                // 【核心修复】确保写回 GM 的 FIX_M 操作完成后，再初始化覆盖 L0C
+                // make sure fixp already finished write, GM then issue mmad to write L0C
                 if (initC) {
                     AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(l0CEventList[0]);
                 }
@@ -273,12 +273,12 @@ void operator()(
                 uint8_t unitFlag = 0b00;
                 if constexpr (ENABLE_UNIT_FLAG) {
                     if ((kAL1TileIdx == kL1TileCount - 1) && (kL0TileIdx == kL0TileCount - 1)) {
-                        unitFlag = 0b11; // 触发 Atomic Add
+                        unitFlag = 0b11;
                     } else {
                         unitFlag = 0b10;
                     }
                 }
-                tileMmad(l0CTile, l0ATile, l0BTile, mAL1Actual, actualN, kL0Actual, initC, unitFlag);
+                tileMmad(l0CTile, l0ATile, l0BTile, mAL1Round, actualN, kL0Round, initC, unitFlag);
 
                 AscendC::SetFlag<AscendC::HardEvent::M_MTE1>(l0BEventList[l0BListId]);
                 l0BListId = (l0BListId + 1 < L0AB_STAGES) ? (l0BListId + 1) : 0;
@@ -294,7 +294,7 @@ void operator()(
         // ================= COPY OUT =================
         // Layout 修改：只 Copy 当前的实际 m 大小，而不是全 Block 大小
         LayoutC layoutBlock = layoutC.GetTileLayout(MakeCoord(mAL1Actual, actualN));
-        auto layoutInL0C = LayoutCInL0::MakeLayoutInL0C(MakeCoord(mAL1Actual, actualN));
+        auto layoutInL0C = LayoutCInL0::MakeLayoutInL0C(MakeCoord(mAL1Round, actualN));
         MatrixCoord gmCoordC{mL1TileIdx * L1ATileShape::M, 0};
         auto gmTileC = gmBlockC[layoutC.GetOffset(gmCoordC)];
 

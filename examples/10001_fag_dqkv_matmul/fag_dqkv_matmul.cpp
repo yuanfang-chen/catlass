@@ -41,7 +41,6 @@ static void Run(const Options &options) {
     ACL_CHECK(aclrtSetDevice(options.deviceId));
     ACL_CHECK(aclrtCreateStream(&stream));
 
-    // 获取实际问题大小 (要求 M=512, K=512, N={64,128,192,256})
     uint32_t m = options.problemShape.m();
     uint32_t n = options.problemShape.n();
     uint32_t k = options.problemShape.k();
@@ -58,7 +57,7 @@ static void Run(const Options &options) {
     size_t sizeB = lenB * sizeof(ElementB);
     size_t sizeC = lenC * sizeof(ElementC);
 
-    // 2. 对齐矩阵内存排布 (根据你代码中的 Layout 断言)
+    // layout for the Opand
     using LayoutA = layout::RowMajor; 
     using LayoutB = layout::ColumnMajor;
     using LayoutC = layout::RowMajor;
