@@ -58,12 +58,11 @@ static void Run(const Options &options) {
     size_t sizeC = lenC * sizeof(ElementC);
 
     // layout for the Opand
-    using LayoutA = layout::RowMajor; 
-    using LayoutB = layout::ColumnMajor;
-    using LayoutC = layout::RowMajor;
-    
+    using LayoutA = layout::ColumnMajor; // can be RoW + col
+    using LayoutB = layout::ColumnMajor; // can be Col
+    using LayoutC = layout::RowMajor; // can be rowMajor
     LayoutA layoutA = LayoutA::template MakeLayout<ElementA>(m, k);
-    LayoutB layoutB = LayoutB::template MakeLayout<ElementB>(k, n);
+    LayoutB layoutB = LayoutB::template MakeLayout<ElementB>(n, k);
     LayoutC layoutC = LayoutC::template MakeLayout<ElementC>(m, n);
 
     std::vector<fp16_t> hostA(lenA);
@@ -82,33 +81,25 @@ static void Run(const Options &options) {
     uint8_t *deviceC{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceC), sizeC, ACL_MEM_MALLOC_HUGE_FIRST));
     
-    // 3. 【极度重要】因为使用了 Atomic Add，必须对 C 矩阵空间清零
+    // makesure zero C matix, since atomic add will be utilized
     ACL_CHECK(aclrtMemset(deviceC, sizeC, 0, sizeC));
 
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
     using ArchTag = Arch::AtlasA2;
-    // 4. 对齐分块策略
-    // 配置 L1A_STAGES=2, L1B_STAGES=1, ENABLE_UNIT_FLAG=true
-    using DispatchPolicy = Gemm::MmadAtlasA2FagdQKV<2, 1, true>;
-    
-    // 假设本次测试 N=128
-    using BlockTileShape = GemmShape<512, 128, 512>;
-    
-    // 配置 L1 尺寸：A走流水线(M=128,K=256)，B满载(N=128,K=512)
-    using L1ATileShape = GemmShape<128, 0, 256>; 
-    using L1BTileShape = GemmShape<0, 128, 512>;
-    
-    // 配置 L0 尺寸：遵守 mL1A == mL0A (128) 和 nL1B == nL0B (128) 恒成立
-    // L0A K轴步长一般为 16 或 32，这里使用 32
-    using L0TileShape = GemmShape<128, 128, 128>;
+    // tiling strategy
+    using DispatchPolicy = Gemm::MmadAtlasA2FagdQKV<2, 1, true>; // L1A_STAGES=2, L1B_STAGES=1, ENABLE_UNIT_FLAG=true
+    using BlockTileShape = GemmShape<512, 128, 512>; // BlockM=512, BlockN=128, BlockK=512
+    using L1ATileShape = GemmShape<128, 0, 256>; // L1A (M=128,K=256)，
+    using L1BTileShape = GemmShape<0, 128, 512>; // L1B full-load(N=128,K=512)
+    using L0TileShape = GemmShape<128, 128, 128>; // L0 
 
     using AType = Gemm::GemmType<ElementA, LayoutA>;
     using BType = Gemm::GemmType<ElementB, LayoutB>;
     using CType = Gemm::GemmType<ElementC, LayoutC>;
 
-    // 5. 使用你修改后的多模板参数形式初始化 BlockMmad
+    // BlockMmad
     using BlockMmad = Gemm::Block::BlockMmadFAG<
         DispatchPolicy,
         BlockTileShape,
@@ -118,10 +109,9 @@ static void Run(const Options &options) {
         AType,
         BType,
         CType
-        // BiasType, TileCopy, TileMmad (如果在你的定义里有默认模板参数，可以省略；否则需要补齐 void 等)
     >;
 
-    // 6. 调用你修改过的 Kernel
+    // gemm Kernel
     using BlockEpilogue = void;
     using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
     using MatmulKernel = Gemm::Kernel::FagdQKVMatmul<BlockMmad, BlockEpilogue, BlockScheduler>;
@@ -149,7 +139,7 @@ static void Run(const Options &options) {
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);
-    // Golden 计算验证
+    // Golden
     golden::ComputeMatmul(options.problemShape, hostA, layoutA, hostB, layoutB, hostGolden, layoutC);
 
     std::vector<uint64_t> errorIndices = golden::CompareData(hostC, hostGolden, k);

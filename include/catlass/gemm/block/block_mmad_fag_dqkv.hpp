@@ -100,11 +100,11 @@ public:
                   (BlockTileShape::N == 256), "BlockN must be in (64, 128, 192, 256)!");
 
     // Check Layout
-    static_assert(std::is_same_v<LayoutA, layout::RowMajor>, "LayoutA only support RowMajor yet!"); // oprand A in [M, K]
-    static_assert(std::is_same_v<LayoutB, layout::ColumnMajor>, "LayoutB only support ColumnMajor yet!"); // oprand B in [N, K], need transpose when load from L1 to L0B
-    static_assert(std::is_same_v<LayoutC, layout::RowMajor>, "LayoutC only support RowMajor yet!"); // C in [M, N], output need apply NZ2ND
+    static_assert(std::is_same_v<LayoutA, layout::RowMajor> || std::is_same_v<LayoutA, layout::ColumnMajor>, "LayoutA can only be in RowMajor, or ColumnMajor yet!");
+    static_assert(std::is_same_v<LayoutB, layout::ColumnMajor>, "LayoutB only support ColumnMajor yet!");
+    static_assert(std::is_same_v<LayoutC, layout::RowMajor>, "LayoutC only support RowMajor yet!");
 
-    static_assert(std::is_same_v<LayoutAInL1, layout::zN>, "LayoutAInL1 only support zN yet!");
+    static_assert(std::is_same_v<LayoutAInL1, layout::zN> || std::is_same_v<LayoutAInL1, layout::nZ>, "LayoutAInL1 only support zN and nZ!");
     static_assert(std::is_same_v<LayoutBInL1, layout::nZ>, "LayoutBInL1 only support nZ yet!");
     static_assert(std::is_same_v<LayoutAInL0, layout::zZ>, "LayoutAInL0 only support zZ yet!");
     static_assert(std::is_same_v<LayoutBInL0, layout::nZ>, "LayoutBInL0 only support nZ yet!");
