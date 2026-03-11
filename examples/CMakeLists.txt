@@ -144,6 +144,7 @@ set(EXAMPLE_ATLASA2
     42_quant_optimized_matmul_tla
     102_dynamic_optimized_matmul
     103_dynamic_optimized_quant_matmul_per_token_basic
+    10001_fag_dqkv_matmul
 )
 
 set(EXAMPLE_ASCEND950
