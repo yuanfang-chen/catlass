@@ -51,7 +51,7 @@ msprof op --application="./00_basic_matmul 256 512 1024 0"
 更多参数可参考[msProf工具概述](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/82RC1alpha003/devaids/optool/atlasopdev_16_0082.html)。
 
 - ⚠ 注意事项
-  - 工具默认会读取第一个算子的性能，使用example进行调测时可直接获取到结果；若接入其他工程，工程中可能存在其他算子（虽然只跑某一个算子的用例），所以性能分析时要通过--kernel-name指定算子名称的方式，否则读取不到结果。
+  - 工具默认会读取第一个算子的性能，使用example进行调测时可直接获取到结果；若接入其他工程，工程中可能存在其他算子（虽然只跑某一个算子的用例），如果性能分析时未通过`--kernel-name`指定算子名称，则可能读取不到结果。
   - 可设置环境变量`ASCEND_RT_VISIBLE_DEVICES`指定上板调测的Device Id号
 
 ```bash
@@ -88,11 +88,14 @@ msprof op ./00_basic_matmul 256 512 1024 0
 bash scripts/build.sh --simulator 00_basic_matmul
 ```
 
-2. 编译完成后，根据提示，执行增加用于仿真的动态链接库的搜索路径
+- 这个选项实际不会改变编译的二进制程序，区别为是否输出第2步的仿真器路径提示。
+
+2. 编译完成后，根据提示，加载仿真器二进制路径。
 
 ```bash
 # 根据第1步的实际输出执行
-export LD_LIBRARY_PATH=/usr/local/Ascend/ascend-toolkit/...:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=/usr/local/Ascend/ascend-toolkit/latest/tools/simulator/Ascendxxxyy/lib:$LD_LIBRARY_PATH
+export LD_PRELOAD=/usr/local/Ascend/ascend-toolkit/latest/tools/simulator/Ascendxxxyy/lib/libruntime_camodel.so:/usr/local/Ascend/ascend-toolkit/latest/tools/simulator/Ascendxxxyy/lib/libnpu_drv_camodel.so
 ```
 
 3. 切换到可执行文件的编译目录 `output/bin` 下， 使用`msprof op simulator`执行算子样例程序。
@@ -105,7 +108,7 @@ msprof op simulator ./00_basic_matmul 256 512 1024 0
 
 - ⚠ 注意事项
   - 若需要查看**代码热点图**，需要在`examples/CMakeLists.txt`中增加`add_compile_options("SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-Xaicore-start -g -Xaicore-end")`。
-  - 性能结果中有大量明显`Vector`操作（如`Add`、`Div`）映射为`Scalar`操作导致性能结果明显异常(`vector_ratio<10%`，`scalar>90%`)，这是编译优化等级造成的，可在`examples/CMakeLists.txt`中增加`add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:"-Xaicore-start -O3 -Xaicore-end")`。
+  - 性能结果中有大量明显`Vector`操作（如`Add`、`Div`）映射为`Scalar`操作导致性能结果明显异常(`vector_ratio<10%`，`scalar>90%`)，这是编译优化等级造成的，可在`examples/CMakeLists.txt`中增加`add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:"-Xaicore-start -O3 -Xaicore-end">)`。
   - 仿真只能在0卡运行，不能指定NPU卡号。
 
 #### 仿真数据说明
@@ -171,7 +174,7 @@ msProf工具采集到的数据，可导入可视化工具[MindStudio Insight](ht
 bash scripts/build.sh --enable_profiling 00_basic_matmul
 ```
 
-2. 切换到可执行文件的编译目录`output/bin`下，用`msprof`执行算子样例程序。
+2. 切换到可执行文件的编译目录`output/bin`下，用`msProf`执行算子样例程序。
 
 ```bash
 cd output/bin

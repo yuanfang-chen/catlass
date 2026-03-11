@@ -292,6 +292,42 @@ bool SmallMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
     return false;
 }
 
+bool LocalPaddingCPaddingCommonMatmulB16Handler(TilingParams &params, PlatformInfo &platformInfo)
+{
+    uint8_t kernelSerial = 10;
+    uint32_t m = params.m;
+    uint32_t n = params.n;
+    uint32_t k = params.k;
+    uint32_t m1t = 128;
+    uint32_t n1t = 256;
+    uint32_t k1t = 256;
+    if (static_cast<size_t>(m) * n > 2048 * 2048 && n > 256 && (n % 256 != 0)) {
+        size_t totalDataSize = static_cast<size_t>(m) * k * CeilDiv(n, n1t) * 2
+                               + static_cast<size_t>(k) * n * CeilDiv(m, m1t) * 2 + static_cast<size_t>(m) * n * 2;
+        double ratio = static_cast<double>(
+                           static_cast<size_t>(m) * k * CeilDiv(n, n1t) + static_cast<size_t>(k) * n * CeilDiv(m, m1t)
+                       )
+                       / (static_cast<size_t>(m) * n);
+        if (totalDataSize >= 192 * 1024 * 1024 && ratio < 16) { // L2 cache size
+            params.m1 = m1t;
+            params.n1 = n1t;
+            params.k1 = k1t;
+            params.n1Factor = 12;
+            uint32_t taskBlocks = CeilDiv(m, params.m1 * params.m1Factor) * CeilDiv(n, params.n1 * params.n1Factor);
+            if (taskBlocks < 8 * platformInfo.coreNum && n > 1024) {
+                params.n1Factor = 1;
+            }
+            params.paddingTagC = static_cast<uint8_t>(PaddingTag::PADDING_ND);
+            params.tilingKey.SetTilingKey(
+                kernelSerial, params.layoutTagA, params.layoutTagB, 0, params.paddingTagA, params.paddingTagB,
+                params.paddingTagC
+            );
+            return true;
+        }
+    }
+    return false;
+}
+
 bool PaddingCommonMatmulB16Handler(TilingParams &params, PlatformInfo& platformInfo)
 {
     uint8_t kernelSerial = 2;
@@ -305,6 +341,10 @@ bool PaddingCommonMatmulB16Handler(TilingParams &params, PlatformInfo& platformI
 
 bool PaddingMultiCoreSplitkMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
 {
+    // The template does not support cases where the stride of matrix C is greater than its shape.
+    if (!IsCStrideEqualShape(params)) {
+        return false;
+    }
     uint32_t m = params.m;
     uint32_t n = params.n;
     uint32_t k = params.k;
@@ -381,7 +421,7 @@ bool PaddingStreamkMatmulB16Handler(TilingParams& params, PlatformInfo& platform
 bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
 {
     // AivMatmul is only used when K=1
-    if (params.k != 1) {
+    if (params.k != 1 || !IsAStrideEqualShape(params) || !IsBStrideEqualShape(params)) {
         return false;
     }
     uint32_t aivCoreNums = platformInfo.coreNum * 2;
@@ -436,7 +476,7 @@ bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
         params.m1 = mTile;
         params.n1 = nTile;
         params.k1 = 0;
-        params.tilingKey.SetTilingKey(kernelSerial, dispatchPolicyTag, 0, 0, 0, 0, 0);
+        params.tilingKey.SetTilingKey(kernelSerial, dispatchPolicyTag, 0, 0, 0, 0, 0); 
     } else {
         uint32_t nTile = RoundUp(params.n, 16);
         uint32_t mTile = params.m;
@@ -467,7 +507,7 @@ bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
         params.n1 = nTile;
         params.k1 = 0;
         dispatchPolicyTag = 2;
-        params.tilingKey.SetTilingKey(kernelSerial, dispatchPolicyTag, 0, 0, 0, 0, 0);
+        params.tilingKey.SetTilingKey(kernelSerial, dispatchPolicyTag, 0, 0, 0, 0, 0); 
     }
 
     uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
@@ -476,7 +516,7 @@ bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
 
 }
 
-void SetSwizzleParamsB16(TilingParams &tilingParams)
+void SetSwizzleParams(TilingParams &tilingParams)
 {
     if (tilingParams.m > tilingParams.n) {
         tilingParams.swizzleOffset = 3;
@@ -494,10 +534,12 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
     uint8_t layoutTagBTmp = tilingParams.layoutTagB;
     // When m=1 or n=1, the row-major and column-major matrix layouts are indentical, the matrix can be stored
     // in either format. In such cases, the layout with higher memory transfer bandwidth should be selected.
-    if (tilingParams.m == 1 && static_cast<LayoutTag>(tilingParams.layoutTagA) == LayoutTag::TagColumnMajor) {
+    if (static_cast<LayoutTag>(tilingParams.layoutTagA) == LayoutTag::TagColumnMajor &&
+        tilingParams.m == 1 && tilingParams.strideA == 1) {
         tilingParams.layoutTagA = static_cast<uint8_t>(LayoutTag::TagRowMajor);
     }
-    if (tilingParams.n == 1 && static_cast<LayoutTag>(tilingParams.layoutTagB) == LayoutTag::TagRowMajor) {
+    if (static_cast<LayoutTag>(tilingParams.layoutTagB) == LayoutTag::TagRowMajor &&
+        tilingParams.n == 1 && tilingParams.strideB == 1) {
         tilingParams.layoutTagB = static_cast<uint8_t>(LayoutTag::TagColumnMajor);
     }
 
@@ -507,6 +549,7 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
         SmallMatmulB16Handler,
         PaddingMultiCoreSplitkMatmulB16Handler,
         PaddingStreamkMatmulB16Handler,
+        LocalPaddingCPaddingCommonMatmulB16Handler,
         PaddingCommonMatmulB16Handler,
         CommonMatmulB16Handler
     };

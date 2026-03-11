@@ -275,14 +275,16 @@ void ComputeGroupedMatmulPerTokenDequant(
 template <
     class LayoutA,
     class LayoutB,
+    class LayoutScale,
+    class LayoutPerTokenScale,
     class ElementScale
 >
 void QuantMatmul(
     const GemmCoord &problemShape,
     const std::vector<int8_t> &dataA, const LayoutA &layoutA,
     const std::vector<int8_t> &dataB, const LayoutB &layoutB,
-    const std::vector<ElementScale> &dataScale, const layout::VectorLayout &layoutScale,
-    const std::vector<ElementScale> &dataPerTokenScale, const layout::VectorLayout &layoutPerTokenScale,
+    const std::vector<ElementScale> &dataScale, const LayoutScale &layoutScale,
+    const std::vector<ElementScale> &dataPerTokenScale, const LayoutPerTokenScale &layoutPerTokenScale,
     std::vector<float> &dataGolden, const layout::RowMajor &layoutGolden
 )
 {
@@ -402,7 +404,7 @@ template <class ElementT> struct Sigmoid {
     }
 };
 
-template <class ElementT> struct Swish {
+template <class ElementT> struct Silu {
     ElementT operator () (ElementT val) const
     {
         return val * Sigmoid<ElementT>{}(val);
@@ -445,12 +447,12 @@ void ComputeMatmulElemWiseGelu(const GemmCoord &problemShape, const std::vector<
 }
 
 template <class ElementA, class LayoutA, class ElementB, class LayoutB, class ElementGolden, class LayoutGolden>
-void ComputeMatmulElemWiseSwish(const GemmCoord &problemShape, const std::vector<ElementA> &dataA,
+void ComputeMatmulElemWiseSilu(const GemmCoord &problemShape, const std::vector<ElementA> &dataA,
     const LayoutA &layoutA, const std::vector<ElementB> &dataB, const LayoutB &layoutB,
     std::vector<ElementGolden> &dataGolden, const LayoutGolden &layoutGolden)
 {
     ComputeMatmulElemWiseActivation(problemShape, dataA, layoutA, dataB, layoutB, dataGolden, layoutGolden,
-        Swish<ElementGolden>{});
+        Silu<ElementGolden>{});
 }
 } // namespace Catlass::golden
 

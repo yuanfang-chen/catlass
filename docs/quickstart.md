@@ -2,7 +2,7 @@
 
 ## 环境准备
 
-> **说明**：请先行确认[基础依赖](../README.md#-软硬件配套说明)、[NPU驱动](https://www.hiascend.com/hardware/firmware-drivers/community)和固件已安装，及[基础依赖](../README.md#-软硬件配套说明)是否满足。
+> **说明**：请先行确认[基础依赖](../README.md#-软硬件配套说明)、[NPU驱动](https://www.hiascend.com/hardware/firmware-drivers/community)和固件已安装。
 
 1. **安装社区版CANN toolkit包**
 
@@ -60,7 +60,7 @@ bash scripts/build.sh [options] <target>
    - `--enable_profiling`：使能Profiling工具，详见[CATLASS样例性能调优](./tools/performance_tools.md#profiling简介)。
    - `--enable_print`：启用编译器的打印功能，详见[基于`cce::printf`进行设备侧打印](./tools/print.md)。
    - `--enable_ascendc_dump`：启用`AscendC`相关算子调测API，详见[CATLASS样例使用AscendC算子调测API](./tools/ascendc_dump.md)。
-   - `-DCATLASS_BISHENG_ARCH`：指明NPU架构，当前支持`a2`或`a3`。
+   - `-DCATLASS_ARCH`：指明NPU架构，当前支持`2201`和`3510`。
    - `-D<option>`：给CMake传递其他的编译选项。
 
  - `target`： 要编译的算子样例，可指定为特定的样例名，也可指定为：
@@ -98,4 +98,4 @@ cd output/bin
 Compare success.
 ```
 
-请进一步参考[快速入门](./dev_guide.md#matmul算子开发)以开始第一个算子开发。
+请进一步参考[基础开发指南](./dev_guide.md#matmul算子开发)以开始第一个算子开发。

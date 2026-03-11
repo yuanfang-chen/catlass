@@ -178,7 +178,9 @@ struct PaddingMatrixNZ {
             uint64_t tileOffsetSrc = computeLayoutSrc.GetOffset(tileCoord);
             ComputeLayoutSrc tileLayoutSrc = computeLayoutSrc.GetTileLayout(MatrixCoord(rowTileActual, colTileActual));
             ComputeLayoutSrc ubLayoutIn = ComputeLayoutSrc{rowTileActual, RoundUp(colTileActual, ELE_NUM_PER_C0)};
-            if (tileCols < computeLayoutSrc.shape(1) || (computeLayoutSrc.shape(1) % ELE_NUM_PER_C0)) {
+            if ((tileCols < computeLayoutSrc.shape(1))
+                || (computeLayoutSrc.shape(1) % ELE_NUM_PER_C0) 
+                || (computeLayoutSrc.shape(1) != computeLayoutSrc.stride(0))) {
                 copyGm2Ub(inputBuffer[bufferIndex], src[tileOffsetSrc], ubLayoutIn, tileLayoutSrc);
             } else {
                 // Continuous copy to ub
@@ -345,7 +347,9 @@ struct PaddingMatrixNZ {
         bool cond2 = computeLayoutSrc.shape(1) < vnchwMaxInnerAxisLen * 2 && computeLayoutSrc.shape(1) % 2 == 0;
         bool cond3 = computeLayoutSrc.shape(1) < vnchwMaxInnerAxisLen * 4 && computeLayoutSrc.shape(1) % 4 == 0;
         bool cond4 = computeLayoutSrc.shape(0) > 1024; // Empirical parameters
-        if (cond0 && cond4 && (cond1 || cond2 || cond3)) {
+        // VnchwND2NZ requires that the shape must be equal the stride
+        bool cond5 = computeLayoutSrc.shape(1) == computeLayoutSrc.stride(0);
+        if (cond0 && cond4 && (cond1 || cond2 || cond3) && cond5) {
             VnchwND2NZ(dst, src, computeLayoutDst, computeLayoutSrc);
         } else {
             CommonND2NZ(dst, src, computeLayoutDst, computeLayoutSrc);
@@ -618,13 +622,17 @@ public:
     CATLASS_DEVICE
     void operator()(AscendC::GlobalTensor<Element> const &dst,
                     AscendC::GlobalTensor<Element> const &src,
-                    Layout const &layoutDst, Layout const &layoutSrc)
+                    Layout const &layoutDst, Layout const &layoutSrc, bool useSingleCore = false)
     {
         ComputeLayout computeLayoutSrc = GetPaddingComputeLayout(layoutSrc);
         ComputeLayout computeLayoutDst = GetPaddingComputeLayout(layoutDst);
 
         uint32_t aivNum = AscendC::GetBlockNum() * AscendC::GetSubBlockNum();
         uint32_t aivId = AscendC::GetBlockIdx();
+        if (useSingleCore) {
+            aivNum = AscendC::GetSubBlockNum();
+            aivId = AscendC::GetSubBlockIdx();
+        }
 
         // Each line is a tile.
         uint32_t tilesNum = computeLayoutSrc.shape(0);
@@ -787,7 +795,10 @@ public:
         ArchTag, Gemm::GemmType<ElementOut, Catlass::layout::RowMajor>>;
     using ComputeLayout = Catlass::layout::RowMajor;
 
-    constexpr static uint32_t ELE_NUM_PER_C0 = std::max(BYTE_PER_C0 / sizeof(ElementIn), BYTE_PER_C0 / sizeof(ElementOut));
+    constexpr static uint32_t ELE_NUM_PER_C0 = 
+        (BYTE_PER_C0 / sizeof(ElementIn) > BYTE_PER_C0 / sizeof(ElementOut))
+            ? BYTE_PER_C0 / sizeof(ElementIn)
+            : BYTE_PER_C0 / sizeof(ElementOut);
 
     static const PaddingTag paddingTag = paddingTag_;
     using LayoutIn = Layout_;
