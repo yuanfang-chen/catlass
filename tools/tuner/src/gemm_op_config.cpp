@@ -456,10 +456,6 @@ bool MatmulGeluGemmOpConfig::InitArgument(Library::Operation *op)
         return false;
     }
     
-    // // Generate input data for A and B tensors
-    // tcA_.SetInputData(lenA, arg_.ptrA);
-    // tcB_.SetInputData(lenB, arg_.ptrB);
-    
     return true;
 }
 
