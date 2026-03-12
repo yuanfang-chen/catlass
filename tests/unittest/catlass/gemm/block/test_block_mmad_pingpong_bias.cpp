@@ -5,32 +5,9 @@
 #include "catlass/gemm_coord.hpp"
 #include "catlass/arch/arch.hpp"
 #include "test_bed.hpp"
-// namespace Catlass::Test {
 
-// class BlockTest : public ::testing::Test {
-//     void SetUp() override
-//     {
-//         aclrtStream stream{nullptr};
-//         aclInit(nullptr);
-//         aclrtSetDevice(1);
-//         aclrtCreateStream(&stream_);
-//     }
-//     void TearDown() override
-//     {
-//         aclrtDestroyStream(stream_);
-//         aclrtResetDevice(1);
-//         aclFinalize();
-//     }
-//     aclError RunMmadWithShape(GemmCoord mmadShape){
-
-//     }
-
-// private:
-//     aclrtStream stream_;
-// };
-//} // namespace Catlass::Test
-// using namespace Catlass::Test;
 using namespace Catlass;
+using namespace Catlass::test;
 TEST(BlockTest, block_mmad_pingpong_bias_f32_f32_f32){
     using ArchTag = Arch::AtlasA2;
     using DispatchPolicy = Gemm::MmadAtlasA2PingpongBias<true>;
@@ -44,7 +21,7 @@ TEST(BlockTest, block_mmad_pingpong_bias_f32_f32_f32){
     using BiasType = Gemm::GemmType<float, layout::VectorLayout>;
 
     using BlockMmad = Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType, BiasType>;
-    EXPECT_TRUE(TestBed<BlockMmad>().run());
+    EXPECT_TRUE(TestBedBlockMmadWithBias<BlockMmad>().run());
 }
 
 // TEST(BlockTest, block_mmad_pingpong_bias_int8_int8_int32){

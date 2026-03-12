@@ -5,18 +5,19 @@
 #include <vector>
 
 namespace Catlass::golden::compare {
-template <class ElementGolden>
-bool Compare(const ElementGolden *result, const ElementGolden *expect, uint32_t computeNum)
+template <class Tensor>
+bool Compare(const Tensor &result, const Tensor &expect)
 {
-    const uint32_t computeNumThreshold = 2048;
+    using Element = typename Tensor::Element;
+    const uint32_t threshold = 2048;
     const float rtolGeneral = 1.0f / 256;
     const float rtolOverThreshold = 1.0f / 128;
 
-    float rtol = computeNum < computeNumThreshold ? rtolGeneral : rtolOverThreshold;
-    for (uint64_t i = 0; i < computeNum; ++i) {
-        ElementGolden actualValue = result[i];
-        ElementGolden expectValue = expect[i];
-        ElementGolden diff = std::fabs(actualValue - expectValue);
+    float rtol = result.layout.Capacity() < threshold ? rtolGeneral : rtolOverThreshold;
+    for (uint64_t i = 0; i < result.layout.Capacity(); ++i) {
+        Element actualValue = result.hostPtr[i];
+        Element expectValue = expect.hostPtr[i];
+        Element diff = std::fabs(actualValue - expectValue);
         if (diff > rtol * std::max(1.0f, std::fabs(expectValue))) {
             std::cout << "Compare failed at index " << i << " with value " << diff << std::endl;
             std::cout << "Actual value: " << actualValue << " Expected value: " << expectValue << std::endl;
