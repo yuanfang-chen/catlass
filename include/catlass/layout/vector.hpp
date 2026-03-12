@@ -123,6 +123,12 @@ public:
         return stride_[idx];
     }
 
+    CATLASS_HOST_DEVICE
+    LongIndex Capacity() const
+    {
+        return static_cast<LongIndex>(shape_[0]) * stride_[0];
+    }
+
 private:
     /// Stride data member
     Shape shape_;
