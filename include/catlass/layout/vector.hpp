@@ -48,6 +48,13 @@ public:
 
     template <class Element>
     CATLASS_HOST_DEVICE
+    static VectorLayout MakeLayout(Index size)
+    {
+        return VectorLayout(size);
+    }
+
+    template <class Element>
+    CATLASS_HOST_DEVICE
     static VectorLayout MakeLayoutInUb(TensorCoord const &tileShape)
     {
         constexpr uint32_t ELE_NUM_PER_BLK = BytesToBits(BYTE_PER_BLK) / SizeOfBits<Element>::value;

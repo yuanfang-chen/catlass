@@ -7,21 +7,53 @@
 
 #include "catlass/catlass.hpp"
 #include "catlass/gemm_coord.hpp"
+#include "catlass/golden/compare/compare.hpp"
+#include "catlass/golden/compute/gemm.hpp"
+#include "catlass/golden/fill/fill.hpp"
+#include "catlass/tensor.hpp"
 
-#include "golden/compare/compare.hpp"
-#include "golden/compute/gemm.hpp"
-#include "golden/fill/fill.hpp"
-
-namespace Catlass {
+#include "common/test_bed_base.hpp"
 
 template <typename BlockMmad>
 CATLASS_GLOBAL void test_npu_func_block_mmad(
+    __gm__ typename BlockMmad::ElementA *ptrA,
+    __gm__ typename BlockMmad::ElementB *ptrB,
+    __gm__ typename BlockMmad::ElementC *ptrC
+)
+{
+    using namespace Catlass;
+    Arch::Resource<Arch::AtlasA2> resource;
+    BlockMmad blockMmad(resource);
+    using L1TileShape = typename BlockMmad::L1TileShape;
+    using ElementA = typename BlockMmad::ElementA;
+    using LayoutA = typename BlockMmad::LayoutA;
+    using ElementB = typename BlockMmad::ElementB;
+    using LayoutB = typename BlockMmad::LayoutB;
+    using ElementC = typename BlockMmad::ElementC;
+    using LayoutC = typename BlockMmad::LayoutC;
+    AscendC::GlobalTensor<ElementA> gmA;
+    gmA.SetGlobalBuffer((__gm__ ElementA *)ptrA);
+    AscendC::GlobalTensor<ElementB> gmB;
+    gmB.SetGlobalBuffer((__gm__ ElementB *)ptrB);
+    AscendC::GlobalTensor<ElementC> gmC;
+    gmC.SetGlobalBuffer((__gm__ ElementC *)ptrC);
+    AscendC::PipeBarrier<PIPE_ALL>();
+    blockMmad(
+        gmA, LayoutA::template MakeLayout<ElementA>(L1TileShape::M, L1TileShape::K), gmB,
+        LayoutB::template MakeLayout<ElementB>(L1TileShape::K, L1TileShape::N), gmC,
+        LayoutC::template MakeLayout<ElementC>(L1TileShape::M, L1TileShape::N), L1TileShape::ToCoord()
+    );
+    AscendC::PipeBarrier<PIPE_ALL>();
+}
+template <typename BlockMmad>
+CATLASS_GLOBAL void test_npu_func_block_mmad_with_bias(
     __gm__ typename BlockMmad::ElementA *ptrA,
     __gm__ typename BlockMmad::ElementB *ptrB,
     __gm__ typename BlockMmad::ElementBias *ptrBias,
     __gm__ typename BlockMmad::ElementC *ptrC
 )
 {
+    using namespace Catlass;
     Arch::Resource<Arch::AtlasA2> resource;
     BlockMmad blockMmad(resource);
     using L1TileShape = typename BlockMmad::L1TileShape;
@@ -50,117 +82,112 @@ CATLASS_GLOBAL void test_npu_func_block_mmad(
     );
     AscendC::PipeBarrier<PIPE_ALL>();
 }
-
-template <typename Element_, typename Layout_>
-struct HostTensor {
-    using Layout = Layout_;
-    using Element = Element_;
-
-    Element *hostPtr{nullptr};
-    Element *devicePtr{nullptr};
-    Layout layout;
-
-    explicit HostTensor(Layout layout)
-    {
-        this->layout = layout;
-        aclrtMallocHost(reinterpret_cast<void **>(&hostPtr), this->layout.Capacity() * sizeof(Element));
-    }
-
-    ~HostTensor()
-    {
-        if (devicePtr != nullptr) {
-            aclrtFree(devicePtr);
-            devicePtr = nullptr;
-        }
-    }
-
-    HostTensor(HostTensor const &) = delete;
-    HostTensor &operator=(HostTensor const &) = delete;
-
-    aclError syncToDevice()
-    {
-        size_t bytes = layout.Capacity() * sizeof(Element);
-        if (devicePtr == nullptr) {
-            aclrtMalloc(reinterpret_cast<void **>(&devicePtr), bytes, ACL_MEM_MALLOC_HUGE_FIRST);
-        }
-        return aclrtMemcpy(devicePtr, bytes, hostPtr, bytes, ACL_MEMCPY_HOST_TO_DEVICE);
-    }
-
-    aclError syncToHost()
-    {
-        size_t bytes = layout.Capacity() * sizeof(Element);
-        return aclrtMemcpy(hostPtr, bytes, devicePtr, bytes, ACL_MEMCPY_DEVICE_TO_HOST);
-    }
-};
-
+namespace Catlass::test {
 template <typename BlockMmad_>
-struct TestBed {
-
+struct TestBedBlockMmad : TestBedBase {
     using BlockMmad = BlockMmad_;
     using L1TileShape = typename BlockMmad::L1TileShape;
     using ElementA = typename BlockMmad::ElementA;
     using LayoutA = typename BlockMmad::LayoutA;
     using ElementB = typename BlockMmad::ElementB;
     using LayoutB = typename BlockMmad::LayoutB;
-
-    // BlockMmad 可能有 LayoutBias，也可能没有：
-    template <typename T, typename = void>
-    struct HasLayoutBias : std::false_type {};
-    template <typename T>
-    struct HasLayoutBias<T, std::void_t<typename T::LayoutBias>> : std::true_type {};
-
-    using HasLayoutBiasT = HasLayoutBias<BlockMmad>;
-    using LayoutBias = std::conditional_t<HasLayoutBiasT::value, typename BlockMmad::LayoutBias, void>;
-    using ElementBias = std::conditional_t<HasLayoutBiasT::value, typename BlockMmad::ElementBias, void>;
-
     using ElementC = typename BlockMmad::ElementC;
     using LayoutC = typename BlockMmad::LayoutC;
 
-    aclrtStream stream{nullptr};
+    HostTensor<ElementA, LayoutA> A{LayoutA::template MakeLayout<ElementA>(L1TileShape::M, L1TileShape::K)};
+    HostTensor<ElementB, LayoutB> B{LayoutB::template MakeLayout<ElementB>(L1TileShape::K, L1TileShape::N)};
+    HostTensor<ElementC, LayoutC> C{LayoutC::template MakeLayout<ElementC>(L1TileShape::M, L1TileShape::N)};
+    HostTensor<ElementC, LayoutC> GoldenC{LayoutC::template MakeLayout<ElementC>(L1TileShape::M, L1TileShape::N)};
 
-    TestBed()
-    {
-        aclrtCreateStream(&stream);
-    }
-
-    ~TestBed()
-    {
-        if (stream != nullptr) {
-            aclrtDestroyStream(stream);
-            stream = nullptr;
-        }
-    }
-
-    TestBed(TestBed const &) = delete;
-    TestBed &operator=(TestBed const &) = delete;
-
-    bool run()
+    bool run(const golden::fill::FillType fillType = golden::fill::FillType::RANDOM_UNIFORM)
     {
 
         LayoutA layoutA = LayoutA::template MakeLayout<ElementA>(L1TileShape::M, L1TileShape::K);
         LayoutB layoutB = LayoutB::template MakeLayout<ElementB>(L1TileShape::K, L1TileShape::N);
         LayoutC layoutC = LayoutC::template MakeLayout<ElementC>(L1TileShape::M, L1TileShape::N);
-        LayoutBias layoutBias = [] {
-            if constexpr (HasLayoutBiasT::value) {
-                return layout::VectorLayout(L1TileShape::N);
-            } else {
-                return LayoutBias{};
-            }
-        }();
-        HostTensor<ElementA, LayoutA> A(layoutA);
-        HostTensor<ElementB, LayoutB> B(layoutB);
-        HostTensor<ElementBias, LayoutBias> Bias(layoutBias);
-        HostTensor<ElementC, LayoutC> C(layoutC);
-        HostTensor<ElementC, LayoutC> GoldenC(layoutC);
 
-        golden::fill::Uniform<ElementA>(A.hostPtr, A.layout.Capacity(), -5, 5);
-        golden::fill::Uniform<ElementB>(B.hostPtr, B.layout.Capacity(), -5, 5);
-        golden::fill::Uniform<ElementBias>(
-            Bias.hostPtr, L1TileShape::N, HasLayoutBiasT::value ? -5 : 0, HasLayoutBiasT::value ? 5 : 0
-        );
+        switch (fillType) {
+        case golden::fill::FillType::ZEROS:
+            golden::fill::Zeros(A);
+            golden::fill::Zeros(B);
+            break;
+        case golden::fill::FillType::ONES:
+            golden::fill::Ones(A);
+            golden::fill::Ones(B);
+            break;
+        case golden::fill::FillType::RANDOM_UNIFORM:
+            golden::fill::Uniform(A, -5, 5);
+            golden::fill::Uniform(B, -5, 5);
+            break;
+        default:
+            break;
+        }
 
-        golden::fill::Fill<ElementC>(C.hostPtr, C.layout.Capacity(), 0);
-        golden::fill::Fill<ElementC>(GoldenC.hostPtr, GoldenC.layout.Capacity(), 0);
+        golden::fill::Fill(C, 0);
+        golden::fill::Fill(GoldenC, 0);
+
+        PRINT_DATA(A.hostPtr, 10);
+        PRINT_DATA(B.hostPtr, 10);
+
+        A.syncToDevice();
+        B.syncToDevice();
+        C.syncToDevice();
+
+        test_npu_func_block_mmad<BlockMmad_><<<1, nullptr, stream>>>(A.devicePtr, B.devicePtr, C.devicePtr);
+        aclrtSynchronizeStream(stream);
+        C.syncToHost();
+
+        GemmCoord problemShape(L1TileShape::ToCoord());
+        golden::compute::Matmul(problemShape, A, B, GoldenC);
+
+        PRINT_DATA_WITH_EXPECT(C.hostPtr, GoldenC.hostPtr, 10);
+        return golden::compare::Compare(C, GoldenC);
+    }
+};
+
+template <typename BlockMmad_>
+struct TestBedBlockMmadWithBias : TestBedBase {
+    using BlockMmad = BlockMmad_;
+    using L1TileShape = typename BlockMmad::L1TileShape;
+    using ElementA = typename BlockMmad::ElementA;
+    using LayoutA = typename BlockMmad::LayoutA;
+    using ElementB = typename BlockMmad::ElementB;
+    using LayoutB = typename BlockMmad::LayoutB;
+    using ElementC = typename BlockMmad::ElementC;
+    using LayoutC = typename BlockMmad::LayoutC;
+    using LayoutBias = typename BlockMmad::LayoutBias;
+    using ElementBias = typename BlockMmad::ElementBias;
+
+    HostTensor<ElementA, LayoutA> A{LayoutA::template MakeLayout<ElementA>(L1TileShape::M, L1TileShape::K)};
+    HostTensor<ElementB, LayoutB> B{LayoutB::template MakeLayout<ElementB>(L1TileShape::K, L1TileShape::N)};
+    HostTensor<ElementC, LayoutC> C{LayoutC::template MakeLayout<ElementC>(L1TileShape::M, L1TileShape::N)};
+    HostTensor<ElementC, LayoutC> GoldenC{LayoutC::template MakeLayout<ElementC>(L1TileShape::M, L1TileShape::N)};
+    HostTensor<ElementBias, LayoutBias> Bias{LayoutBias::template MakeLayout<ElementBias>(L1TileShape::N)};
+
+    bool run(const golden::fill::FillType fillType = golden::fill::FillType::RANDOM_UNIFORM)
+    {
+        switch (fillType) {
+        case golden::fill::FillType::ZEROS:
+            golden::fill::Zeros(A);
+            golden::fill::Zeros(B);
+            golden::fill::Zeros(Bias);
+            break;
+        case golden::fill::FillType::ONES:
+            golden::fill::Ones(A);
+            golden::fill::Ones(B);
+            golden::fill::Ones(Bias);
+            break;
+        case golden::fill::FillType::RANDOM_UNIFORM:
+            golden::fill::Uniform(A, -5, 5);
+            golden::fill::Uniform(B, -5, 5);
+            golden::fill::Uniform(Bias, -5, 5);
+            break;
+        default:
+            break;
+        }
+
+        golden::fill::Fill(C, 0);
+        golden::fill::Fill(GoldenC, 0);
 
         PRINT_DATA(A.hostPtr, 10);
         PRINT_DATA(B.hostPtr, 10);
@@ -168,28 +195,21 @@ struct TestBed {
 
         A.syncToDevice();
         B.syncToDevice();
-        if constexpr (HasLayoutBiasT::value) {
-            Bias.syncToDevice();
-        }
+        Bias.syncToDevice();
         C.syncToDevice();
 
-        GemmCoord problemShape(L1TileShape::ToCoord());
-        test_npu_func_block_mmad<BlockMmad_>
-            <<<20, nullptr, stream>>>(A.devicePtr, B.devicePtr, Bias.devicePtr, C.devicePtr);
+        test_npu_func_block_mmad_with_bias<BlockMmad_>
+            <<<1, nullptr, stream>>>(A.devicePtr, B.devicePtr, Bias.devicePtr, C.devicePtr);
         aclrtSynchronizeStream(stream);
         C.syncToHost();
-        if constexpr (HasLayoutBiasT::value) {
-            golden::compute::MatmulBias(
-                problemShape, A.hostPtr, layoutA, B.hostPtr, layoutB, GoldenC.hostPtr, layoutC, Bias.hostPtr
-            );
-        } else {
-            golden::compute::Matmul(problemShape, A.hostPtr, layoutA, B.hostPtr, layoutB, C.hostPtr, layoutC);
-        }
+
+        GemmCoord problemShape(L1TileShape::ToCoord());
+        golden::compute::MatmulBias(problemShape, A, B, GoldenC, Bias);
+
         PRINT_DATA_WITH_EXPECT(C.hostPtr, GoldenC.hostPtr, 10);
-        return golden::compare::Compare(C.hostPtr, GoldenC.hostPtr, L1TileShape::M * L1TileShape::N);
+        return golden::compare::Compare(C, GoldenC);
     }
 };
-
-} // namespace Catlass
+} // namespace Catlass::test
 
 #endif // CATLASS_UNITTEST_GEMM_BLOCK_TEST_BED_HPP
