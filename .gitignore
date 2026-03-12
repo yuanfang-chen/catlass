@@ -49,3 +49,5 @@ output/
 
 # log文件
 *.log
+
+.cache
