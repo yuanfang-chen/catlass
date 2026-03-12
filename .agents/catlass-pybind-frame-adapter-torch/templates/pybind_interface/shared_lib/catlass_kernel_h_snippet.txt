@@ -1,0 +1,3 @@
+// 在 examples/shared_lib/include/catlass_kernel.h 的 namespace CatlassKernel 中新增一行声明：
+
+void MatmulAdd(const uint32_t blockNum, aclrtStream stream, const KernelInfo &kernelInfo);
