@@ -476,7 +476,7 @@ bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
         params.m1 = mTile;
         params.n1 = nTile;
         params.k1 = 0;
-        params.tilingKey.SetTilingKey(kernelSerial, dispatchPolicyTag, 0, 0, 0, 0, 0); 
+        params.tilingKey.SetTilingKey(kernelSerial, dispatchPolicyTag, 0, 0, 0, 0, 0);
     } else {
         uint32_t nTile = RoundUp(params.n, 16);
         uint32_t mTile = params.m;
@@ -507,7 +507,7 @@ bool AivMatmulB16Handler(TilingParams& params, PlatformInfo& platformInfo)
         params.n1 = nTile;
         params.k1 = 0;
         dispatchPolicyTag = 2;
-        params.tilingKey.SetTilingKey(kernelSerial, dispatchPolicyTag, 0, 0, 0, 0, 0); 
+        params.tilingKey.SetTilingKey(kernelSerial, dispatchPolicyTag, 0, 0, 0, 0, 0);
     }
 
     uint32_t taskBlocks = CeilDiv(params.m, params.m1) * CeilDiv(params.n, params.n1);
@@ -564,7 +564,7 @@ void SelectKernelB16(TilingParams &tilingParams, PlatformInfo& platformInfo)
     tilingParams.layoutTagA = layoutTagATmp;
     tilingParams.layoutTagB = layoutTagBTmp;
 
-    SetSwizzleParamsB16(tilingParams);
+    SetSwizzleParams(tilingParams);
 }
 
 #endif  // SELECT_KERNEL_HALF_H
