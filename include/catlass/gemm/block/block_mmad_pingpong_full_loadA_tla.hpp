@@ -311,12 +311,13 @@ public:
         // uint32_t kL1Actual = min(kBlockActual, L1_TILE_K);
         uint32_t kTileCount = CeilDiv<L1_TILE_K>(kBlockActual);
         uint32_t startTileIdx = 0;
-        if constexpr (ENABLE_SHUFFLE_K) {
-            startTileIdx = AscendC::GetBlockIdx();
-        }
+        // if constexpr (ENABLE_SHUFFLE_K) {
+        //     startTileIdx = AscendC::GetBlockIdx();
+        // }
+        startTileIdx = AscendC::GetBlockIdx();
         uint32_t firstTileIdx = startTileIdx % kTileCount;
         uint32_t lastTileIdx = (startTileIdx + kTileCount - 1) % kTileCount;
-        uint32_t kActual =
+        uint32_t kL1Actual =
             (firstTileIdx < kTileCount - 1) ? L1_TILE_K : (kBlockActual - firstTileIdx * L1_TILE_K);
 
         // load first matrix A tile from GM to L1
@@ -368,13 +369,13 @@ public:
         uint32_t nL0Loop = CeilDiv<L0_TILE_N>(nL1Actual);
 
         // main loop
-        for (uint32_t kL1Idx = 0; kL1Idx < kL1Loop; kL1Idx++) {
+        for (uint32_t kL1Idx = 0; kL1Idx < kTileCount; kL1Idx++) {
             uint32_t l1BListIdNext = (l1BListId + 1 < L1B_STAGES) ? (l1BListId + 1) : 0;
             uint32_t kL1ActualNext{0};
             // preload next tile from GM to L1
-            if (kL1Idx < kL1Loop - 1) {
-                uint32_t kL1IdxNext = (startTileIdx + kL1Idx + 1) % kL1Loop;
-                kL1ActualNext = (kL1IdxNext < kL1Loop - 1) ? L1_TILE_K : (kBlockActual - kL1IdxNext * L1_TILE_K);
+            if (kL1Idx < kTileCount - 1) {
+                uint32_t kL1IdxNext = (startTileIdx + kL1Idx + 1) % kTileCount;
+                kL1ActualNext = (kL1IdxNext < kTileCount - 1) ? L1_TILE_K : (kBlockActual - kL1IdxNext * L1_TILE_K);
 
                 // Get L1 tensor for next stage
                 auto l1BTensor = l1BTensorList[l1BListIdNext];
@@ -492,7 +493,7 @@ public:
                         // If the unit flag is enabled, the unit flag is set according to the calculation progress
                         uint8_t unitFlag = 0b00;
                         if constexpr (ENABLE_UNIT_FLAG) {
-                            if ((kL1Idx == kL1Loop - 1) && (mL0Idx == mL0Loop - 1) &&
+                            if ((kL1Idx == kTileCount - 1) && (mL0Idx == mL0Loop - 1) &&
                                 (kL0Idx == kL0Loop - 1) && (nL0Idx == nL0Loop - 1)) {
                                 unitFlag = 0b11;
                             } else {
