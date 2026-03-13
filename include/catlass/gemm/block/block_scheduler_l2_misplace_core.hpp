@@ -19,7 +19,7 @@
 namespace Catlass::Gemm::Block {
 
 /////////////////////////////////////////////////////////////////////////////////////////////////
-constexpr uint32_t L2_TILE_THRESHOLD = 100 * 1024 * 1024;
+constexpr uint32_t L2_TILE_THRESHOLD = 100 * 1024 * 1024; 
 constexpr uint32_t MIN_SPLIT_TILE_NUM = 4;
 constexpr uint32_t MAX_SPLIT_TILE_NUM = 8;
 
@@ -68,6 +68,28 @@ struct BlockSchedulerL2MisplaceCore {
         MatrixCoord const &loopsMN_)
         : problemShape(problemShape_), tileMN(tileMN_), loopsMN(loopsMN_) {}
 
+    CATLASS_DEVICE
+    void Update(GemmCoord const &problemShape_, MatrixCoord const &tileMN_)
+    {
+        problemShape = problemShape_;
+        tileMN = tileMN_;
+
+        loopsMN = CeilDiv(MatrixCoord(problemShape.GetCoordMN()), tileMN);
+        mTileNum_ = loopsMN.row();
+        nTileNum_ = loopsMN.column();
+        blockNum_ = AscendC::GetBlockNum();
+        InitL2Tile();
+    }
+
+    CATLASS_DEVICE
+    void Update(GemmCoord const &problemShape_, MatrixCoord const &tileMN_,
+                MatrixCoord const &loopsMN_)
+    {
+        problemShape = problemShape_;
+        tileMN = tileMN_;
+        loopsMN = loopsMN_;
+    }
+    
     CATLASS_DEVICE
     uint32_t GetTotalSize(uint32_t mL2, uint32_t nL2, uint32_t kL2)
     {
