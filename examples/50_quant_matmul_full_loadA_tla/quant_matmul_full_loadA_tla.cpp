@@ -154,6 +154,7 @@ static void Run(const Options &options)
     constexpr uint32_t workspaceStages = 2;
 
     constexpr bool enableUnitFlag = false;
+    constexpr bool enableShuffleK = true;
     constexpr bool useHF32 = false;
     constexpr bool enableL1Resident = false;
     constexpr uint32_t l0CStages = 1;
@@ -174,7 +175,7 @@ static void Run(const Options &options)
 	
     using DispatchPolicy = Gemm::MmadAtlasA5FullLoadA<
         ArchTag,
-        enableUnitFlag, useHF32, l0CStages, enableL1Resident,
+        enableUnitFlag, enableShuffleK, useHF32, l0CStages, enableL1Resident,
         l1AStages, l1BStages, l0AStages, l0BStages
     >;
 

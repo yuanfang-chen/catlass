@@ -25,6 +25,7 @@ namespace Catlass::Gemm::Block {
 template <
     class ArchTag_,
     bool ENABLE_UNIT_FLAG_,
+    bool ENABLE_SHUFFLE_K_,
     bool USE_HF32_MODE_,
     uint32_t L0C_STAGES_,
     bool ENABLE_L1_RESIDENT_,
@@ -42,7 +43,7 @@ template <
     class TileMmad_
 >
 struct BlockMmadTla <
-    MmadAtlasA5FullLoadA<ArchTag_, ENABLE_UNIT_FLAG_, USE_HF32_MODE_, L0C_STAGES_, ENABLE_L1_RESIDENT_, L1A_STAGES_, 
+    MmadAtlasA5FullLoadA<ArchTag_, ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_, USE_HF32_MODE_, L0C_STAGES_, ENABLE_L1_RESIDENT_, L1A_STAGES_, 
         L1B_STAGES_, L0A_STAGES_, L0B_STAGES_>,
     L1TileShape_,
     L0TileShape_,
@@ -55,7 +56,7 @@ struct BlockMmadTla <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA5FullLoadA<ArchTag_, ENABLE_UNIT_FLAG_, USE_HF32_MODE_, L0C_STAGES_, ENABLE_L1_RESIDENT_, 
+    using DispatchPolicy = MmadAtlasA5FullLoadA<ArchTag_, ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_, USE_HF32_MODE_, L0C_STAGES_, ENABLE_L1_RESIDENT_, 
         L1A_STAGES_, L1B_STAGES_, L0A_STAGES_, L0B_STAGES_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using TileCopy = TileCopy_;
@@ -90,6 +91,7 @@ public:
         "L0TileShape must be tla::tuple and static!");
 
     static constexpr bool ENABLE_UNIT_FLAG = DispatchPolicy::ENABLE_UNIT_FLAG;
+    static constexpr bool ENABLE_SHUFFLE_K = DispatchPolicy::ENABLE_SHUFFLE_K;
     static constexpr bool USE_HF32_MODE = DispatchPolicy::USE_HF32_MODE;
     static constexpr bool ENABLE_L1_RESIDENT = DispatchPolicy::ENABLE_L1_RESIDENT;
     static constexpr uint32_t L1A_STAGES = DispatchPolicy::L1A_STAGES;
@@ -311,10 +313,9 @@ public:
         // uint32_t kL1Actual = min(kBlockActual, L1_TILE_K);
         uint32_t kTileCount = CeilDiv<L1_TILE_K>(kBlockActual);
         uint32_t startTileIdx = 0;
-        // if constexpr (ENABLE_SHUFFLE_K) {
-        //     startTileIdx = AscendC::GetBlockIdx();
-        // }
-        startTileIdx = AscendC::GetBlockIdx();
+        if constexpr (ENABLE_SHUFFLE_K) {
+            startTileIdx = AscendC::GetBlockIdx();
+        }
         uint32_t firstTileIdx = startTileIdx % kTileCount;
         uint32_t lastTileIdx = (startTileIdx + kTileCount - 1) % kTileCount;
         uint32_t kL1Actual =
