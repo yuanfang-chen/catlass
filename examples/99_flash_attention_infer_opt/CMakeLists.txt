@@ -10,6 +10,6 @@ set(FAI_SOURCES
     fai.cpp)
 
 set_source_files_properties(fai.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(99_flash_attention_infer_opt dav-c220 ${FAI_SOURCES})
+catlass_example_add_executable(99_flash_attention_infer_opt mix ${FAI_SOURCES})
 target_include_directories(99_flash_attention_infer_opt PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(99_flash_attention_infer_opt PRIVATE m)
