@@ -370,6 +370,7 @@ public:
 
         // main loop
         for (uint32_t kL1Idx = 0; kL1Idx < kTileCount; kL1Idx++) {
+            uint32_t shuffleKIdx = (startTileIdx + kL1Idx) % kTileCount;
             uint32_t l1BListIdNext = (l1BListId + 1 < L1B_STAGES) ? (l1BListId + 1) : 0;
             uint32_t kL1ActualNext{0};
             // preload next tile from GM to L1
@@ -423,7 +424,7 @@ public:
                     auto layoutAInL0 = tla::MakeLayout<ElementA, LayoutTagL0A>(mL0Actual, kL0Actual);
                     auto tensorL0A = tla::MakeTensor(l0ATile, layoutAInL0, Arch::PositionL0A{});
                     // Locate the current tile of matrix A on L1
-                    auto tensorTileL1A = GetTileA(tensorL1A, mL0Idx * L0_TILE_M, kL0Idx * L0_TILE_K + kL1Idx * L1_TILE_K,
+                    auto tensorTileL1A = GetTileA(tensorL1A, mL0Idx * L0_TILE_M, kL0Idx * L0_TILE_K + shuffleKIdx * L1_TILE_K,
                                                   mL0Actual, kL0Actual);
 
                     AscendC::WaitFlag<AscendC::HardEvent::M_MTE1>(l0AEventList[l0AListId]);
