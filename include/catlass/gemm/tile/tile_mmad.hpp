@@ -108,7 +108,6 @@ struct TileMmad {
         } else {
             mmadParams.disableGemv = true;
         }
-        // a5版本这里让mmadParams.disableGemv = true;
 #endif
 
         AscendC::Mmad(l0CTensor,
