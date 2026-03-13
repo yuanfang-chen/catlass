@@ -441,8 +441,8 @@ struct TileCopyTla<Arch::AtlasA2,
 
         const uint32_t srcOuterStrideRow = tla::get<0, 1>(srcTensor.stride());
         const uint32_t srcOuterStrideCol = tla::get<1, 1>(srcTensor.stride());
-        const uint32_t dstOuterShapeRow = tla::get<0, 1>(dstTensor.shape());
-        const uint32_t dstOuterShapeCol = tla::get<1, 1>(dstTensor.shape());
+        const uint32_t dstOuterShapeRow = CeilDiv(tla::get<0>(dstTensor.origin_shape()), tla::get<0, 0>(dstTensor.shape()));
+        const uint32_t dstOuterShapeCol = CeilDiv(tla::get<1>(dstTensor.origin_shape()), tla::get<1, 0>(dstTensor.shape()));
         const uint32_t dstOuterStrideRow = tla::get<0, 1>(dstTensor.stride());
 
         AscendC::LoadData2DParams loadDataParams;
@@ -539,8 +539,8 @@ struct TileCopyTla<Arch::AtlasA2,
             "The input parameters do not match. TensorSrc must be L1 and nZ, while TensorDst must be L0A and zZ");
 
         const uint32_t srcOuterStrideRow = tla::get<0, 1>(srcTensor.stride());
-        const uint32_t dstOuterShapeRow = tla::get<0, 1>(dstTensor.shape());
-        const uint32_t dstOuterShapeCol = tla::get<1, 1>(dstTensor.shape());
+        const uint32_t dstOuterShapeRow = CeilDiv(tla::get<0>(dstTensor.origin_shape()), tla::get<0, 0>(dstTensor.shape()));
+        const uint32_t dstOuterShapeCol = CeilDiv(tla::get<1>(dstTensor.origin_shape()), tla::get<1, 0>(dstTensor.shape()));
         const uint32_t dstOuterStrideRow = tla::get<0, 1>(dstTensor.stride());
 
         AscendC::LoadData2DParams loadDataParams;
@@ -592,9 +592,9 @@ struct TileCopyTla<Arch::AtlasA2,
             "The input parameters do not match. TensorSrc must be int8_t, L1 and nZ, "
             "while TensorDst must be int8_t, L0A and zZ");
 
-        const uint32_t srcOuterShapeRow = tla::get<0, 1>(srcTensor.shape());
+        const uint32_t srcOuterShapeRow = CeilDiv(tla::get<0>(srcTensor.origin_shape()), tla::get<0, 0>(srcTensor.shape()));
         const uint32_t srcOuterStrideRow = tla::get<0, 1>(srcTensor.stride());
-        const uint32_t dstOuterShapeCol = tla::get<1, 1>(dstTensor.shape());
+        const uint32_t dstOuterShapeCol = CeilDiv(tla::get<1>(dstTensor.origin_shape()), tla::get<1, 0>(dstTensor.shape()));
         const uint32_t dstOuterStrideRow = tla::get<0, 1>(dstTensor.stride());
 
         AscendC::LoadData2dTransposeParams loadDataParams;
@@ -645,10 +645,10 @@ struct TileCopyTla<Arch::AtlasA2,
             "while TensorDst must be float, L0A and zZ");
 
         constexpr uint8_t PAD_LIST[4] = {0, 0, 0, 0};
-        uint16_t l1M = tla::get<0, 0>(srcTensor.shape()) * tla::get<0, 1>(srcTensor.shape());
-        uint16_t l1K = tla::get<0, 1>(srcTensor.stride()) / tla::get<0, 0>(srcTensor.shape());
-        uint16_t l0M = tla::get<0, 0>(dstTensor.shape()) * tla::get<0, 1>(dstTensor.shape());
-        uint16_t l0K = tla::get<1, 0>(dstTensor.shape()) * tla::get<1, 1>(dstTensor.shape());
+        uint16_t l1M = tla::get<0>(srcTensor.origin_shape());
+        uint16_t l1K = tla::get<1>(srcTensor.origin_shape());
+        uint16_t l0M = tla::get<0>(dstTensor.origin_shape());
+        uint16_t l0K = tla::get<1>(dstTensor.origin_shape());
         // K, M need to be 16 aligned for f32
         uint16_t l1MAlign = RoundUp<C0_NUM_PER_FRACTAL>(l1M);
         uint16_t l1KAlign = RoundUp<C0_NUM_PER_FRACTAL>(l1K);
@@ -703,13 +703,13 @@ struct TileCopySparseTla<Arch::AtlasA2,
         auto srcShape = srcTensor.shape();
         auto dstShape = dstTensor.shape();
         auto coord = srcTensor.coord();
-        uint16_t aL1K = tla::get<1, 0>(srcShape) * tla::get<1, 1>(srcShape);
-        uint16_t aL1M = tla::get<0, 0>(srcShape) * tla::get<0, 1>(srcShape);
+        uint16_t aL1K = tla::get<1>(srcTensor.origin_shape());
+        uint16_t aL1M = tla::get<0>(srcTensor.origin_shape());
         uint16_t wAlign = RoundUp(aL1M, HW_M0);
         AscendC::Load3DSetFMatrixCal(1, wAlign, PAD_LIST);
         // format(M, K), K_axis is k direction, and M_axis is m direction in load3d intrin
-        uint16_t madMAlign = tla::get<0, 0>(dstShape) * tla::get<0, 1>(dstShape);
-        uint16_t kStep = tla::get<1, 0>(dstShape) * tla::get<1, 1>(dstShape);
+        uint16_t madMAlign = tla::get<0>(dstTensor.origin_shape());
+        uint16_t kStep = tla::get<1>(dstTensor.origin_shape());
         AscendC::LoadData3DParamsV2Pro loadData3DV2;
         loadData3DV2.channelSize = aL1K;
         loadData3DV2.extConfig = ((uint64_t)tla::get<0>(coord) << M_POS_BIT) | ((uint64_t)tla::get<1>(coord) << K_POS_BIT) |
