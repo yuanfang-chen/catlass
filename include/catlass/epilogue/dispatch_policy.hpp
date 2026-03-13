@@ -49,6 +49,16 @@ struct EpilogueAtlasA2OnlineSoftmax {
     using ArchTag = Arch::AtlasA2;
 };
 
+// For AtlasA2, FA Infer online Softmax casual mask
+struct EpilogueAtlasA2OnlineSoftmaxCasualMask {
+    using ArchTag = Arch::AtlasA2;
+};
+
+// For AtlasA2, FA Infer RescaleO no split row
+struct EpilogueAtlasA2RescaleO {
+    using ArchTag = Arch::AtlasA2;
+};
+
 // For AtlasA2, FA Infer RescaleO no split row
 struct EpilogueAtlasA2RescaleO {
     using ArchTag = Arch::AtlasA2;
