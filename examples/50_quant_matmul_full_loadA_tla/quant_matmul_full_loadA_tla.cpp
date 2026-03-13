@@ -211,7 +211,7 @@ static void Run(const Options &options)
     uint32_t aicCoreUsed = min(aicCoreNum, taskNum);
 
     // if m > L1TileShape::M, split M for coreLoop.
-    // Use New GemmIdentityBlockSwizzleL1FullLoad<SwizzleOffset, SwizzleDirection, AicCoreNum>.
+    // Use GemmIdentityBlockSwizzleL1FullLoad<SwizzleOffset, SwizzleDirection, AicCoreNum>.
     if (m > tla::get<0>(L1TileShape{})) {
         // Swizzle offset is 1 and direction is 0.
         using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzleL1FullLoad<1, 0>;
