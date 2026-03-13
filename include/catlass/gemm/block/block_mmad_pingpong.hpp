@@ -164,18 +164,34 @@ public:
         auto layoutBInL1 = LayoutBInL1::template MakeLayout<ElementB>(L1TileShape::K, L1TileShape::N);
         auto layoutInL0C = LayoutCInL0::MakeLayoutInL0C(MakeCoord(mRound, nRound));
 
-        uint32_t kActual = min(actualShape.k(), L1TileShape::K);
+        // main loop
+        uint32_t kTileCount = CeilDiv<L1TileShape::K>(actualShape.k());
+
+        // add shuffleK
+        uint32_t startTileIdx = 0;
+        // if constexpr (ENABLE_SHUFFLE_K) {
+        //     startTileIdx = AscendC::GetBlockIdx();
+        // }
+        startTileIdx = AscendC::GetBlockIdx();
+        uint32_t firstTileIdx = startTileIdx % kTileCount;
+        uint32_t lastTileIdx = (startTileIdx + kTileCount - 1) % kTileCount;
+
+        uint32_t kActual =
+            (firstTileIdx < kTileCount - 1) ? L1TileShape::K : (actualShape.k() - firstTileIdx * L1TileShape::K);
 
         // load first matrix A tile from GM to L1
+        uint32_t shuffleKIdx = firstTileIdx;
+        MatrixCoord gmTileAOffset{0, shuffleKIdx * L1TileShape::K};
+        MatrixCoord gmTileBOffset{shuffleKIdx * L1TileShape::K, 0};
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[l1ListId]);
         auto layoutTileA = layoutA.GetTileLayout(MakeCoord(actualShape.m(), kActual));
-        copyGmToL1A(l1ATensorList[l1ListId], gmA, layoutAInL1, layoutTileA);
+        copyGmToL1A(l1ATensorList[l1ListId], gmA[layoutA.GetOffset(gmTileAOffset)], layoutAInL1, layoutTileA);
         AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList[l1ListId]);
 
         // load first matrix B tile from GM to L1
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[l1ListId]);
         auto layoutTileB = layoutB.GetTileLayout(MakeCoord(kActual, actualShape.n()));
-        copyGmToL1B(l1BTensorList[l1ListId], gmB, layoutBInL1, layoutTileB);
+        copyGmToL1B(l1BTensorList[l1ListId], gmB[layoutB.GetOffset(gmTileBOffset)], layoutBInL1, layoutTileB);
         AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1BEventList[l1ListId]);
 
         if constexpr (!ENABLE_UNIT_FLAG) {
@@ -185,14 +201,13 @@ public:
         uint32_t mPartLoop = CeilDiv<L0TileShape::M>(mRound);
         uint32_t nPartLoop = CeilDiv<L0TileShape::N>(nRound);
 
-        // main loop
-        uint32_t kTileCount = CeilDiv<L1TileShape::K>(actualShape.k());
         for (uint32_t kLoopIdx = 0; kLoopIdx < kTileCount; kLoopIdx++) {
             uint32_t l1ListIdNext = (l1ListId + 1 < STAGES) ? (l1ListId + 1) : 0;
             uint32_t kActualNext{0};
             // preload next tile from GM to L1
             if (kLoopIdx < kTileCount - 1) {
-                uint32_t kLoopIdxNext = kLoopIdx + 1;
+                uint32_t kLoopIdxNext = (startTileIdx + kLoopIdx + 1) % kTileCount;
+                // uint32_t kLoopIdxNext = kLoopIdx + 1;
                 kActualNext = (kLoopIdxNext < kTileCount - 1) ?
                     L1TileShape::K : (actualShape.k() - kLoopIdxNext * L1TileShape::K);
 
