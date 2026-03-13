@@ -15,7 +15,6 @@
 #define K_MAX_SHAPE_DIM 0
 #endif
 
-// #include "catlass/gemm/kernel/matmul_full_loadA_tla.hpp"
 #include "catlass/gemm/kernel/quant_matmul_full_loadA_tla.hpp"
 
 #include "catlass/arch/arch.hpp"
@@ -206,9 +205,6 @@ static void Run(const Options &options)
     using BlockEpilogue = Epilogue::Block::BlockEpilogue<
         EpilogueDispatchPolicy, ElementC, ElementScale, ElementPerTokenScale, ElementD, TileRowBroadcastMul, TileBroadcastOneBlk,
         TileOneBlkColumnBroadcastMul, EpilogueTileCopy, TileScheduler>;
-
-    auto layoutWA = tla::MakeLayout<ElementA, LayoutTagA>(m, k);
-    auto layoutWB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
 
     uint32_t taskNum = CeilDiv(options.problemShape.m(), tla::get<0>(L1TileShape{})) *
                        CeilDiv(options.problemShape.n(), tla::get<1>(L1TileShape{}));
