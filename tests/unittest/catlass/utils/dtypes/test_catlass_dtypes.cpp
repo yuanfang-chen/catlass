@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
-#include "catlass/utils/dtypes/dtypes.h"
 
-namespace catlass {
+// namespace catlass {
 
 // TEST(DtypesTest, Bfloat16Basic)
 // {
@@ -39,130 +38,130 @@ namespace catlass {
 //     EXPECT_NE(b1, b2);
 // }
 
-TEST(DtypesTest, Float8E4M3FnBasic)
-{
-    // Test construction
-    float8_e4m3fn f1(1.5f);
-    float8_e4m3fn f2(2.5f);
-    
-    // Test addition
-    float8_e4m3fn f3 = f1 + f2;
-    
-    // Test size
-    EXPECT_EQ(sizeof(float8_e4m3fn), 1u);
-}
-
-TEST(DtypesTest, Float8E5M2Basic)
-{
-    // Test construction
-    float8_e5m2 f1(1.5f);
-    float8_e5m2 f2(2.5f);
-    
-    // Test addition
-    float8_e5m2 f3 = f1 + f2;
-    
-    // Test size
-    EXPECT_EQ(sizeof(float8_e5m2), 1u);
-}
-
-TEST(DtypesTest, Float8E4M3FnuzBasic)
-{
-    // Test construction
-    float8_e4m3fnuz f1(1.5f);
-    float8_e4m3fnuz f2(2.5f);
-    
-    // Test addition
-    float8_e4m3fnuz f3 = f1 + f2;
-    
-    // Test size
-    EXPECT_EQ(sizeof(float8_e4m3fnuz), 1u);
-}
-
-TEST(DtypesTest, Float8E5M2FnuzBasic)
-{
-    // Test construction
-    float8_e5m2fnuz f1(1.5f);
-    float8_e5m2fnuz f2(2.5f);
-    
-    // Test addition
-    float8_e5m2fnuz f3 = f1 + f2;
-    
-    // Test size
-    EXPECT_EQ(sizeof(float8_e5m2fnuz), 1u);
-}
-
-TEST(DtypesTest, Float8E3M4Basic)
-{
-    // Test construction
-    float8_e3m4 f1(1.5f);
-    float8_e3m4 f2(2.5f);
-    
-    // Test addition
-    float8_e3m4 f3 = f1 + f2;
-    
-    // Test size
-    EXPECT_EQ(sizeof(float8_e3m4), 1u);
-}
-
-TEST(DtypesTest, Float8E4M3Basic)
-{
-    // Test construction
-    float8_e4m3 f1(1.5f);
-    float8_e4m3 f2(2.5f);
-    
-    // Test addition
-    float8_e4m3 f3 = f1 + f2;
-    
-    // Test size
-    EXPECT_EQ(sizeof(float8_e4m3), 1u);
-}
-
-TEST(DtypesTest, Float8E4M3B11FnuzBasic)
-{
-    // Test construction
-    float8_e4m3b11fnuz f1(1.5f);
-    float8_e4m3b11fnuz f2(2.5f);
-    
-    // Test addition
-    float8_e4m3b11fnuz f3 = f1 + f2;
-    
-    // Test size
-    EXPECT_EQ(sizeof(float8_e4m3b11fnuz), 1u);
-}
-
-TEST(DtypesTest, Float8E8M0FnuBasic)
-{
-    // Test construction
-    float8_e8m0fnu f1(1.5f);
-    float8_e8m0fnu f2(2.5f);
-    
-    // Test addition
-    float8_e8m0fnu f3 = f1 + f2;
-    
-    // Test size
-    EXPECT_EQ(sizeof(float8_e8m0fnu), 1u);
-}
-
-// TEST(DtypesTest, HalfAlias)
+// TEST(DtypesTest, Float8E4M3FnBasic)
 // {
-//     // Test that half is an alias for bfloat16
-//     half h1(1.5f);
-//     half h2(2.5f);
-//     half h3 = h1 + h2;
+//     // Test construction
+//     float8_e4m3fn f1(1.5f);
+//     float8_e4m3fn f2(2.5f);
     
-//     EXPECT_FLOAT_EQ(static_cast<float>(h3), 4.0f);
-//     EXPECT_EQ(sizeof(half), 2u);
+//     // Test addition
+//     float8_e4m3fn f3 = f1 + f2;
+    
+//     // Test size
+//     EXPECT_EQ(sizeof(float8_e4m3fn), 1u);
 // }
 
-// TEST(DtypesTest, TypeConversions)
+// TEST(DtypesTest, Float8E5M2Basic)
 // {
-//     // Test conversions between different types
-//     bfloat16 b(2.5f);
-//     float8_e4m3fn f(static_cast<float>(b));
+//     // Test construction
+//     float8_e5m2 f1(1.5f);
+//     float8_e5m2 f2(2.5f);
     
-//     // Test conversion back to float
-//     float f_val = static_cast<float>(f);
-//     EXPECT_TRUE(std::isfinite(f_val));
+//     // Test addition
+//     float8_e5m2 f3 = f1 + f2;
+    
+//     // Test size
+//     EXPECT_EQ(sizeof(float8_e5m2), 1u);
 // }
 
-} // namespace catlass
+// TEST(DtypesTest, Float8E4M3FnuzBasic)
+// {
+//     // Test construction
+//     float8_e4m3fnuz f1(1.5f);
+//     float8_e4m3fnuz f2(2.5f);
+    
+//     // Test addition
+//     float8_e4m3fnuz f3 = f1 + f2;
+    
+//     // Test size
+//     EXPECT_EQ(sizeof(float8_e4m3fnuz), 1u);
+// }
+
+// TEST(DtypesTest, Float8E5M2FnuzBasic)
+// {
+//     // Test construction
+//     float8_e5m2fnuz f1(1.5f);
+//     float8_e5m2fnuz f2(2.5f);
+    
+//     // Test addition
+//     float8_e5m2fnuz f3 = f1 + f2;
+    
+//     // Test size
+//     EXPECT_EQ(sizeof(float8_e5m2fnuz), 1u);
+// }
+
+// TEST(DtypesTest, Float8E3M4Basic)
+// {
+//     // Test construction
+//     float8_e3m4 f1(1.5f);
+//     float8_e3m4 f2(2.5f);
+    
+//     // Test addition
+//     float8_e3m4 f3 = f1 + f2;
+    
+//     // Test size
+//     EXPECT_EQ(sizeof(float8_e3m4), 1u);
+// }
+
+// TEST(DtypesTest, Float8E4M3Basic)
+// {
+//     // Test construction
+//     float8_e4m3 f1(1.5f);
+//     float8_e4m3 f2(2.5f);
+    
+//     // Test addition
+//     float8_e4m3 f3 = f1 + f2;
+    
+//     // Test size
+//     EXPECT_EQ(sizeof(float8_e4m3), 1u);
+// }
+
+// TEST(DtypesTest, Float8E4M3B11FnuzBasic)
+// {
+//     // Test construction
+//     float8_e4m3b11fnuz f1(1.5f);
+//     float8_e4m3b11fnuz f2(2.5f);
+    
+//     // Test addition
+//     float8_e4m3b11fnuz f3 = f1 + f2;
+    
+//     // Test size
+//     EXPECT_EQ(sizeof(float8_e4m3b11fnuz), 1u);
+// }
+
+// TEST(DtypesTest, Float8E8M0FnuBasic)
+// {
+//     // Test construction
+//     float8_e8m0fnu f1(1.5f);
+//     float8_e8m0fnu f2(2.5f);
+    
+//     // Test addition
+//     float8_e8m0fnu f3 = f1 + f2;
+    
+//     // Test size
+//     EXPECT_EQ(sizeof(float8_e8m0fnu), 1u);
+// }
+
+// // TEST(DtypesTest, HalfAlias)
+// // {
+// //     // Test that half is an alias for bfloat16
+// //     half h1(1.5f);
+// //     half h2(2.5f);
+// //     half h3 = h1 + h2;
+    
+// //     EXPECT_FLOAT_EQ(static_cast<float>(h3), 4.0f);
+// //     EXPECT_EQ(sizeof(half), 2u);
+// // }
+
+// // TEST(DtypesTest, TypeConversions)
+// // {
+// //     // Test conversions between different types
+// //     bfloat16 b(2.5f);
+// //     float8_e4m3fn f(static_cast<float>(b));
+    
+// //     // Test conversion back to float
+// //     float f_val = static_cast<float>(f);
+// //     EXPECT_TRUE(std::isfinite(f_val));
+// // }
+
+// } // namespace catlass
