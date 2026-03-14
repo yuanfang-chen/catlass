@@ -136,12 +136,6 @@ static void Run(const Options &options)
         ACL_CHECK(aclrtMemcpy(deviceBias, sizeBias, hostBias.data(), sizeBias, ACL_MEMCPY_HOST_TO_DEVICE));
     }
 
-    uint8_t *deviceWA{nullptr};
-    deviceWA = deviceA;
-
-    uint8_t *deviceWB{nullptr};
-    deviceWB = deviceB;
-
     uint8_t *deviceWorkspace{nullptr};
 
     // Prepare FFTS address

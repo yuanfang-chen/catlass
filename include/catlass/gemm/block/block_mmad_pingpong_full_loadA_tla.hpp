@@ -293,6 +293,18 @@ public:
         CopyGmToL1B copyGmToL1B;
         CopyL0CToGm copyL0CToGm;
 
+        // load first matrix A tile from GM to L1
+        auto L1A_LAYOUT = tla::MakeLayout<ElementA, LayoutTagL1A>(tla::Int<L1_TILE_M>{}, actualShape.k());
+        if (needLoadL1) {
+            AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[0]);
+            AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[0]);
+            auto tensorL1A = tla::MakeTensor(l1ATensorList[0], L1A_LAYOUT, Arch::PositionL1{});
+            auto tensorTileA = GetTileA(tensorA, 0, 0, actualShape.m(), actualShape.k());
+            copyGmToL1A(tensorL1A, tensorTileA);
+            AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList[0]);
+            AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList[0]);
+        }
+
         uint32_t mBlockActual = actualShape.m();
         uint32_t kBlockActual = actualShape.k();
         uint32_t nBlockActual = actualShape.n();
@@ -320,18 +332,6 @@ public:
         uint32_t lastTileIdx = (startTileIdx + kTileCount - 1) % kTileCount;
         uint32_t kL1Actual =
             (firstTileIdx < kTileCount - 1) ? L1_TILE_K : (kBlockActual - firstTileIdx * L1_TILE_K);
-
-        // load first matrix A tile from GM to L1
-        auto L1A_LAYOUT = tla::MakeLayout<ElementA, LayoutTagL1A>(tla::Int<L1_TILE_M>{}, actualShape.k());
-        if (needLoadL1) {
-            AscendC::SetFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[0]);
-            AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[0]);
-            auto tensorL1A = tla::MakeTensor(l1ATensorList[0], L1A_LAYOUT, Arch::PositionL1{});
-            auto tensorTileA = GetTileA(tensorA, 0, 0, actualShape.m(), actualShape.k());
-            copyGmToL1A(tensorL1A, tensorTileA);
-            AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList[0]);
-            AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList[0]);
-        }
 
         // load first matrix B tile from GM to L1
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[l1BListId]);
