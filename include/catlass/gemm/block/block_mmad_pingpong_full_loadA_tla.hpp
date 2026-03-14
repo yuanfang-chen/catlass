@@ -43,7 +43,7 @@ template <
     class TileMmad_
 >
 struct BlockMmadTla <
-    MmadAtlasA5FullLoadA<ArchTag_, ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_, USE_HF32_MODE_, L0C_STAGES_, ENABLE_L1_RESIDENT_, L1A_STAGES_, 
+    MmadFullLoadA<ArchTag_, ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_, USE_HF32_MODE_, L0C_STAGES_, ENABLE_L1_RESIDENT_, L1A_STAGES_, 
         L1B_STAGES_, L0A_STAGES_, L0B_STAGES_>,
     L1TileShape_,
     L0TileShape_,
@@ -56,7 +56,7 @@ struct BlockMmadTla <
 > {
 public:
     // Type Aliases
-    using DispatchPolicy = MmadAtlasA5FullLoadA<ArchTag_, ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_, USE_HF32_MODE_, L0C_STAGES_, ENABLE_L1_RESIDENT_, 
+    using DispatchPolicy = MmadFullLoadA<ArchTag_, ENABLE_UNIT_FLAG_, ENABLE_SHUFFLE_K_, USE_HF32_MODE_, L0C_STAGES_, ENABLE_L1_RESIDENT_, 
         L1A_STAGES_, L1B_STAGES_, L0A_STAGES_, L0B_STAGES_>;
     using ArchTag = typename DispatchPolicy::ArchTag;
     using TileCopy = TileCopy_;

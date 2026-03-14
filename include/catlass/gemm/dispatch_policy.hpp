@@ -186,7 +186,7 @@ struct MmadAtlasA2FullLoadA : public MmadAtlasA2  {
 template <class ArchTag_, bool ENABLE_UNIT_FLAG_ = false, bool ENABLE_SHUFFLE_K_ = false, bool USE_HF32_MODE_ = false, uint32_t L0C_STAGES_ = 1,
     bool ENABLE_L1_RESIDENT_ = false, uint32_t L1A_STAGES_ = 1, uint32_t L1B_STAGES_ = 2, uint32_t L0A_STAGES_ = 2,
     uint32_t L0B_STAGES_ = 2>
-struct MmadAtlasA5FullLoadA : public MmadBase<ArchTag_, false> {
+struct MmadFullLoadA : public MmadBase<ArchTag_, false> {
     static constexpr uint32_t L1A_STAGES = L1A_STAGES_;
     static constexpr uint32_t L1B_STAGES = L1B_STAGES_;
     static constexpr uint32_t L0A_STAGES = L0A_STAGES_;

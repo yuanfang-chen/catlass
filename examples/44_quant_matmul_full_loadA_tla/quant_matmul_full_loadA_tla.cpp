@@ -167,7 +167,7 @@ static void Run(const Options &options)
     auto layoutPerTokenScale = MakeLayoutFromTag(tagPerTokenScale);
     auto layoutD = MakeLayoutFromTag(tagD);
 	
-    using DispatchPolicy = Gemm::MmadAtlasA5FullLoadA<
+    using DispatchPolicy = Gemm::MmadFullLoadA<
         ArchTag,
         enableUnitFlag, enableShuffleK, useHF32, l0CStages, enableL1Resident,
         l1AStages, l1BStages, l0AStages, l0BStages
