@@ -60,15 +60,15 @@ static void Run(const Options &options) {
 
     size_t sizeA = lenA * sizeof(int8_t);
     size_t sizeB = lenB * sizeof(int8_t);
-    size_t sizeScale = lenScale * sizeof(float);
-    size_t sizePerTokenScale = lenPerTokenScale * sizeof(float);
-    size_t sizeD = lenD * sizeof(bfloat16_t);
+    size_t sizeScale = lenScale * sizeof(fp16_t);
+    size_t sizePerTokenScale = lenPerTokenScale * sizeof(fp16_t);
+    size_t sizeD = lenD * sizeof(fp16_t);
     size_t sizeWorkspace;
 
     std::vector<int8_t> hostA(lenA);
     std::vector<int8_t> hostB(lenB);
-    std::vector<float> hostScale(lenScale);
-    std::vector<float> hostPerTokenScale(lenPerTokenScale);
+    std::vector<fp16_t> hostScale(lenScale);
+    std::vector<fp16_t> hostPerTokenScale(lenPerTokenScale);
     golden::FillRandomData(hostA, -16, 16);              // Fill with random data, ranging from -16 to 16.
     golden::FillRandomData(hostB, -16, 16);              // Fill with random data, ranging from -16 to 16.
     golden::FillRandomData(hostScale, 0.0, 1.0);         // Fill with random data, ranging from 0.0 to 1.0
@@ -99,7 +99,7 @@ static void Run(const Options &options) {
     uint8_t *deviceWorkspace{nullptr};
 
     using LayoutA = layout::RowMajor;
-    using LayoutB = layout::RowMajor;
+    using LayoutB = layout::ColumnMajor;
     LayoutA layoutA{m, k};
     LayoutB layoutB{k, n};
     layout::VectorLayout layoutScale{n};
@@ -118,7 +118,7 @@ static void Run(const Options &options) {
     constexpr uint32_t l0BStages = 2;
     constexpr uint32_t l0CStages = 1;
     constexpr bool enableUnitFlag = false;
-    constexpr bool enableShuffleK = false;
+    constexpr bool enableShuffleK = true;
     using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
         preloadStages, l1Stages, l0AStages, l0BStages, l0CStages, enableUnitFlag, enableShuffleK>;
     using L0TileShape = GemmShape<128, 256, 128>;
@@ -131,9 +131,9 @@ static void Run(const Options &options) {
 
     constexpr uint32_t ubStages = 2;
     using EpilogueDispatchPolicy = Epilogue::EpilogueAtlasA2PerTokenDequant<ubStages>;
-    using ScaleType = Gemm::GemmType<float, layout::VectorLayout>;
-    using PerTokenScaleType = Gemm::GemmType<float, layout::VectorLayout>;
-    using DType = Gemm::GemmType<bfloat16_t, layout::RowMajor>;
+    using ScaleType = Gemm::GemmType<half, layout::VectorLayout>;
+    using PerTokenScaleType = Gemm::GemmType<half, layout::VectorLayout>;
+    using DType = Gemm::GemmType<half, layout::RowMajor>;
 
     using RowBroadcastMulType = Gemm::GemmType<float, layout::RowMajor>;
     using BroadcastOneBlkType = Gemm::GemmType<float, layout::RowMajor>;
@@ -197,7 +197,7 @@ static void Run(const Options &options) {
     }
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
-    std::vector<bfloat16> hostD(lenD);
+    std::vector<fp16_t> hostD(lenD);
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenD);

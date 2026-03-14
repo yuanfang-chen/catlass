@@ -9,4 +9,4 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set_source_files_properties(quant_matmul_full_loadA_tla.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(50_quant_matmul_full_loadA_tla mix quant_matmul_full_loadA_tla.cpp)
+catlass_example_add_executable(44_quant_matmul_full_loadA_tla mix quant_matmul_full_loadA_tla.cpp)
