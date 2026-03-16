@@ -61,7 +61,7 @@ struct MakeOriginShapeTypeImpl<Rank, tla::index_sequence<Is...>> {
 };
 
 template <class Stride>
-using make_origin_shape_type = typename MakeOriginShapeTypeImpl<rank_v<Stride>, tla::make_index_sequence<rank_v<Stride>>>::type;
+using MakeOriginShapeType = typename MakeOriginShapeTypeImpl<rank_v<Stride>, tla::make_index_sequence<rank_v<Stride>>>::type;
 
 struct UnpackedMakeOriginShapeU32 {
     template <class... T>
@@ -77,12 +77,12 @@ struct UnpackedMakeOriginShapeU32 {
 // Layout
 //
 //自动推导 OriginShape 类型为 Shape<uint32_t...>，rank=rank_v<Stride>
-template <class Shape, class Stride, class OriginShape = detail::make_origin_shape_type<Stride>>
+template <class Shape, class Stride, class OriginShape = detail::MakeOriginShapeType<Stride>>
 struct Layout : private tla::tuple<Shape, Stride, OriginShape> {
     // NOTE: This defaults static Shapes/Strides correctly, but not dynamic
     CATLASS_HOST_DEVICE constexpr
-    Layout(Shape const& shape = {}, Stride const& stride = {}, OriginShape const& origin_shape = {})
-        : tla::tuple<Shape, Stride, OriginShape>(shape, stride, origin_shape) {}
+    Layout(Shape const& shape = {}, Stride const& stride = {}, OriginShape const& originShape = {})
+        : tla::tuple<Shape, Stride, OriginShape>(shape, stride, originShape) {}
 
     //
     // Accessors
@@ -121,14 +121,14 @@ struct Layout : private tla::tuple<Shape, Stride, OriginShape> {
 
     template <int... I>
     CATLASS_HOST_DEVICE constexpr
-    decltype(auto) origin_shape()
+    decltype(auto) originShape()
     {
         return get<2, I...>(static_cast<tla::tuple<Shape, Stride, OriginShape>&>(*this));
     }
 
     template <int... I>
     CATLASS_HOST_DEVICE constexpr
-    decltype(auto) origin_shape() const
+    decltype(auto) originShape() const
     {
         return get<2, I...>(static_cast<tla::tuple<Shape, Stride, OriginShape> const&>(*this));
     }
@@ -145,12 +145,12 @@ struct Layout : private tla::tuple<Shape, Stride, OriginShape> {
 
 template <class Shape, class Stride, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-auto MakeLayout(Shape const& shape, Stride const& stride, OriginShape const& origin_shape)
+auto MakeLayout(Shape const& shape, Stride const& stride, OriginShape const& originShape)
 {
     static_assert(is_tuple<Shape>::value || is_integral<Shape>::value);
     static_assert(is_tuple<Stride>::value || is_integral<Stride>::value);
     static_assert(is_tuple<OriginShape>::value || is_integral<OriginShape>::value);
-    return Layout<Shape, Stride, OriginShape>(shape, stride, origin_shape);
+    return Layout<Shape, Stride, OriginShape>(shape, stride, originShape);
 }
 
 template <class Shape, class Stride>
@@ -159,7 +159,7 @@ auto MakeLayout(Shape const& shape, Stride const& stride)
 {
     static_assert(is_tuple<Shape>::value || is_integral<Shape>::value);
     static_assert(is_tuple<Stride>::value || is_integral<Stride>::value);
-    // 计算默认的 origin_shape：将 shape 扁平化为 depth=1，并将每个维度归一化为 uint32_t
+    // 计算默认的 originShape：将 shape 扁平化为 depth=1，并将每个维度归一化为 uint32_t
     return MakeLayout(shape, stride, tla::transform_apply(shape, Product{}, detail::UnpackedMakeOriginShapeU32{}));
 }
 
@@ -229,16 +229,16 @@ decltype(auto) stride(Layout<Shape, Stride, OriginShape> const& layout)
 
 template <int... Is, class Shape, class Stride, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-decltype(auto) origin_shape(Layout<Shape, Stride, OriginShape>& layout)
+decltype(auto) originShape(Layout<Shape, Stride, OriginShape>& layout)
 {
-    return layout.template origin_shape<Is...>();
+    return layout.template originShape<Is...>();
 }
 
 template <int... Is, class Shape, class Stride, class OriginShape>
 CATLASS_HOST_DEVICE constexpr
-decltype(auto) origin_shape(Layout<Shape, Stride, OriginShape> const& layout)
+decltype(auto) originShape(Layout<Shape, Stride, OriginShape> const& layout)
 {
-    return layout.template origin_shape<Is...>();
+    return layout.template originShape<Is...>();
 }
 
 // Return the rank of layout
@@ -472,7 +472,7 @@ namespace detail {
 
 template <class OriginBase, class TileShape, class Coord, int... Is>
 CATLASS_HOST_DEVICE constexpr
-auto crop_origin_shape(OriginBase const& originBase, TileShape const& tileShape, Coord const& coord, seq<Is...>)
+auto CropOriginShape(OriginBase const& originBase, TileShape const& tileShape, Coord const& coord, seq<Is...>)
 {
     return MakeShape(
         tla::min(
@@ -487,7 +487,7 @@ auto crop_origin_shape(OriginBase const& originBase, TileShape const& tileShape,
 } // namespace detail
 
 /// 创建 tile layout：使用指定的 tile 尺寸用于内存布局计算，同时携带实际逻辑尺寸（origin_shape）。
-/// coord 是元素坐标，用于计算实际的 origin_shape（处理边界情况）。
+/// coord 是元素坐标，用于计算实际的 originShape（处理边界情况）。
 /// Supports layouts of any rank (rank >= 1) for depth==1 layouts.
 /// For depth>1 (fractal) layouts, currently only rank-2 is supported.
 template <class Layout, class TileShape, class Coord>
@@ -499,15 +499,15 @@ auto GetTileLayout(Layout const& layout, TileShape const& tileShape, Coord const
     static_assert(is_tuple<Coord>::value && depth_v<Coord> == 1 && rank_v<Coord> == rank_v<TileShape>,
                   "GetTileLayout: Coord must have the same rank as TileShape.");
 
-    // 统一计算 tail tile 的逻辑尺寸（origin_shape 裁剪）
-    auto originActual = detail::crop_origin_shape(layout.origin_shape(), tileShape, coord, tuple_seq<TileShape>{});
+    // 统一计算 tail tile 的逻辑尺寸（originShape 裁剪）
+    auto tileOriginShape = detail::CropOriginShape(layout.originShape(), tileShape, coord, tuple_seq<TileShape>{});
 
     // depth==1 的布局（vector/matrix/tensor）：tile shape 直接作为 memory-layout shape
     // 支持任意 rank >= 1（但必须与 layout.rank 匹配）
     if constexpr (Layout::depth == 1) {
         static_assert(Layout::rank == rank_v<TileShape>,
                       "GetTileLayout: for depth==1 layouts, TileShape rank must match layout rank.");
-        return MakeLayout(tileShape, layout.stride(), originActual);
+        return MakeLayout(tileShape, layout.stride(), tileOriginShape);
     } else {
         // depth>1 的布局（fractal layout）：目前只支持 rank=2
         // 因为 fractal layout 通常用于矩阵（rank-2），需要把 (rows, cols) 转为同结构嵌套 shape
@@ -524,7 +524,7 @@ auto GetTileLayout(Layout const& layout, TileShape const& tileShape, Coord const
                 MakeShape(MakeShape(Int<dstInnerShapeRow>{}, CeilDiv<dstInnerShapeRow>(rows)),
                           MakeShape(Int<dstInnerShapeCol>{}, CeilDiv<dstInnerShapeCol>(cols))),
                 layout.stride(),
-                originActual);
+                tileOriginShape);
         } else {
             const uint32_t rows = get<0>(tileShape);
             const uint32_t cols = get<1>(tileShape);
@@ -534,7 +534,7 @@ auto GetTileLayout(Layout const& layout, TileShape const& tileShape, Coord const
                 MakeShape(MakeShape(dstInnerShapeRow, CeilDiv(rows, dstInnerShapeRow)),
                           MakeShape(dstInnerShapeCol, CeilDiv(cols, dstInnerShapeCol))),
                 layout.stride(),
-                originActual);
+                tileOriginShape);
         }
     }
 }

@@ -538,8 +538,8 @@ struct TileCopyTla<Arch::AtlasA2,
 
         const uint32_t srcOuterStrideRow = tla::get<0, 1>(srcTensor.stride());
         const uint32_t srcOuterStrideCol = tla::get<1, 1>(srcTensor.stride());
-        const uint32_t dstOuterShapeRow = CeilDiv(tla::get<0>(dstTensor.origin_shape()), tla::get<0, 0>(dstTensor.shape()));
-        const uint32_t dstOuterShapeCol = CeilDiv(tla::get<1>(dstTensor.origin_shape()), tla::get<1, 0>(dstTensor.shape()));
+        const uint32_t dstOuterShapeRow = CeilDiv(tla::get<0>(dstTensor.originShape()), tla::get<0, 0>(dstTensor.shape()));
+        const uint32_t dstOuterShapeCol = CeilDiv(tla::get<1>(dstTensor.originShape()), tla::get<1, 0>(dstTensor.shape()));
         const uint32_t dstOuterStrideRow = tla::get<0, 1>(dstTensor.stride());
 
         AscendC::LoadData2DParams loadDataParams;
@@ -590,8 +590,8 @@ struct TileCopyTla<Arch::AtlasA2,
 
         const uint32_t srcOuterStrideRow = tla::get<0, 1>(srcTensor.stride());
         const uint32_t srcOuterStrideCol = tla::get<1, 1>(srcTensor.stride());
-        const uint32_t dstOuterShapeRow = CeilDiv(tla::get<0>(dstTensor.origin_shape()), tla::get<0, 0>(dstTensor.shape()));
-        const uint32_t dstOuterShapeCol = CeilDiv(tla::get<1>(dstTensor.origin_shape()), tla::get<1, 0>(dstTensor.shape()));
+        const uint32_t dstOuterShapeRow = CeilDiv(tla::get<0>(dstTensor.originShape()), tla::get<0, 0>(dstTensor.shape()));
+        const uint32_t dstOuterShapeCol = CeilDiv(tla::get<1>(dstTensor.originShape()), tla::get<1, 0>(dstTensor.shape()));
         const uint32_t dstOuterStrideRow = tla::get<0, 1>(dstTensor.stride());
 
         auto dstOffset = dstTensor.layout()(dstTensor.coord());
@@ -654,10 +654,10 @@ struct TileCopyTla<Arch::AtlasA2,
             "The input parameters do not match. TensorSrc must be int8_t, L1 and zN, "
             "while TensorDst must be int8_t, L0B and nZ");
 
-        const uint32_t srcOuterShapeCol = CeilDiv(tla::get<1>(srcTensor.origin_shape()), tla::get<1, 0>(srcTensor.shape()));
+        const uint32_t srcOuterShapeCol = CeilDiv(tla::get<1>(srcTensor.originShape()), tla::get<1, 0>(srcTensor.shape()));
         const uint32_t srcOuterStrideRow = tla::get<0, 1>(srcTensor.stride());
         const uint32_t srcOuterStrideCol = tla::get<1, 1>(srcTensor.stride());
-        const uint32_t dstOuterShapeRow = CeilDiv(tla::get<0>(dstTensor.origin_shape()), tla::get<0, 0>(dstTensor.shape()));
+        const uint32_t dstOuterShapeRow = CeilDiv(tla::get<0>(dstTensor.originShape()), tla::get<0, 0>(dstTensor.shape()));
         const uint32_t dstOuterStrideRow = tla::get<0, 1>(dstTensor.stride());
 
         AscendC::LoadData2dTransposeParams loadDataParams;
@@ -767,11 +767,11 @@ struct CopyL1ToL0BSparseTla<Arch::AtlasA2, ElementA,
         auto coord = srcTensor.coord();
 
         // SET LOAD2D parameters , loop axis: K or M, or 1
-        uint16_t madK = tla::get<1>(dstTensor.origin_shape());
+        uint16_t madK = tla::get<1>(dstTensor.originShape());
 
         // k is c0Size_ aligned for f32
         uint16_t kC0 = CeilDiv(madK, tla::get<1, 0>(dstShape));
-        uint16_t nFraC0 = CeilDiv(tla::get<0>(dstTensor.origin_shape()), tla::get<0, 0>(dstShape));
+        uint16_t nFraC0 = CeilDiv(tla::get<0>(dstTensor.originShape()), tla::get<0, 0>(dstShape));
         uint16_t l0bLoop = 1;
         uint64_t l0bDstAddrStride = 0;
         uint64_t l0bSrcAddrStride = 0;
@@ -854,11 +854,11 @@ struct CopyL1ToL0BSparseTla<Arch::AtlasA2, ElementA,
         auto coord = srcTensor.coord();
 
         // SET LOAD2D parameters , loop axis: K or M, or 1
-        uint16_t madK = tla::get<0>(dstTensor.origin_shape());
+        uint16_t madK = tla::get<0>(dstTensor.originShape());
 
         // k is c0Size_ aligned for f32
         uint16_t kC0 = CeilDiv(madK, tla::get<0, 0>(dstShape));
-        uint16_t nFraC0 = CeilDiv(tla::get<1>(dstTensor.origin_shape()), tla::get<1, 0>(dstShape));
+        uint16_t nFraC0 = CeilDiv(tla::get<1>(dstTensor.originShape()), tla::get<1, 0>(dstShape));
         uint16_t l0bLoop = 1;
         uint64_t l0bDstAddrStride = 0;
         uint64_t l0bSrcAddrStride = 0;

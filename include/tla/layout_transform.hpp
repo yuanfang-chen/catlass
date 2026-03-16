@@ -25,7 +25,7 @@ namespace detail {
 // Prepend one leading dimension to a layout type
 // This is the general form of "make batched layout":
 // - Given a base layout type of rank R, create a new layout of rank R+1 by
-//   prefixing (batchShape, batchStride, batchOrigin) to the existing shape/stride/origin_shape.
+//   prefixing (batchShape, batchStride, batchOrigin) to the existing shape/stride/originShape.
 //   intentionally preserve the *types* of each stride element from the original layout
 template <class Layout, class NewShapeT = uint32_t, class NewStrideT = int64_t, class NewOriginT = uint32_t,
           class Seq = tla::make_seq<Layout::rank>>
@@ -35,7 +35,7 @@ template <class Layout, class NewShapeT, class NewStrideT, class NewOriginT, int
 struct PrependDimLayout<Layout, NewShapeT, NewStrideT, NewOriginT, tla::seq<Is...>> {
     using ShapeOld  = tla::remove_cvref_t<decltype(std::declval<Layout const&>().shape())>;
     using StrideOld = tla::remove_cvref_t<decltype(std::declval<Layout const&>().stride())>;
-    using OriginOld = tla::remove_cvref_t<decltype(std::declval<Layout const&>().origin_shape())>;
+    using OriginOld = tla::remove_cvref_t<decltype(std::declval<Layout const&>().originShape())>;
 
     using ShapeNew  = tla::Shape<NewShapeT, tla::remove_cvref_t<decltype(tla::get<Is>(std::declval<ShapeOld>()))>...>;
     using StrideNew = tla::Stride<NewStrideT, tla::remove_cvref_t<decltype(tla::get<Is>(std::declval<StrideOld>()))>...>;

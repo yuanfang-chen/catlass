@@ -228,7 +228,7 @@ struct TileMmadTla {
         }
     }
 
-    // automatically extracts actual sizes from tensor origin_shape
+    // automatically extracts actual sizes from tensor originShape
     template <class TensorC, class TensorA, class TensorB>
     CATLASS_DEVICE
     void operator()(TensorC const &l0CTensor,
@@ -236,10 +236,10 @@ struct TileMmadTla {
          TensorB const &l0BTensor,
          bool initC = true, uint8_t unitFlag = 0)
     {
-        // Get actual sizes from tensor origin_shape
-        uint32_t m = tla::get<0>(l0CTensor.layout().origin_shape());
-        uint32_t n = tla::get<1>(l0CTensor.layout().origin_shape());
-        uint32_t k = tla::get<1>(l0ATensor.layout().origin_shape());
+        // Get actual sizes from tensor originShape
+        uint32_t m = tla::get<0>(l0CTensor.layout().originShape());
+        uint32_t n = tla::get<1>(l0CTensor.layout().originShape());
+        uint32_t k = tla::get<1>(l0ATensor.layout().originShape());
         AscendC::MmadParams mmadParams;
 #if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 2201)
         if constexpr (std::is_same_v<ElementA, float> && std::is_same_v<LayoutTagL1A, layout::nZ>) {

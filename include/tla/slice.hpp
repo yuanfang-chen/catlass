@@ -91,7 +91,7 @@ template <class Layout, int... Is>
 CATLASS_HOST_DEVICE constexpr auto select_layout(Layout const& layout, seq<Is...>) {
     auto shape_new  = tla::MakeTuple(tla::get<Is>(layout.shape())...);
     auto stride_new = tla::MakeTuple(tla::get<Is>(layout.stride())...);
-    auto origin_new = tla::MakeTuple(tla::get<Is>(layout.origin_shape())...);
+    auto origin_new = tla::MakeTuple(tla::get<Is>(layout.originShape())...);
     return tla::MakeLayout(shape_new, stride_new, origin_new);
 }
 
@@ -106,7 +106,7 @@ CATLASS_HOST_DEVICE constexpr auto select_layout(Layout const& layout, seq<Is...
 //
 // Notes:
 // - `coord_arg` must be a one-level `tla::tuple` and contain at least one `tla::_`.
-// - This function does not perform runtime bounds checks against origin_shape(); out-of-bounds is undefined behavior.
+// - This function does not perform runtime bounds checks against originShape(); out-of-bounds is undefined behavior.
 // - Returned `offset` is an element offset intended for `BuiltinTensor::operator[](offset)` view creation.
 template <class CoordArg, class Layout, class BaseCoord>
 CATLASS_HOST_DEVICE constexpr auto slice_and_offset(CoordArg const& coord_arg,

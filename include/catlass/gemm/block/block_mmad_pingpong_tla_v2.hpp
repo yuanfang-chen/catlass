@@ -182,7 +182,7 @@ public:
         CopyL0CToGm copyL0CToGm;
 
         // Create an accumulator tensor view on L0C buffer.
-        // - Logical size comes from tensorC.layout().origin_shape() (tail-aware)
+        // - Logical size comes from tensorC.layout().originShape() (tail-aware)
         // - Layout is constructed from LayoutTagL0C
         // - coord is initialized to (0, 0) (new buffer view)
         auto tensorL0C = tla::MakeTensorLike<LayoutTagL0C, ElementAccumulator>(l0CTensor, tensorC, Arch::PositionL0C{});
@@ -190,7 +190,7 @@ public:
         // load first matrix A tile from GM to L1
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1AEventList[l1ListId]);
         // TileView: tileCoord is in tile units (not element units).
-        // It internally converts tileCoord to elementOffset = tileCoord ⊙ tileShape and handles tail tiles via origin_shape.
+        // It internally converts tileCoord to elementOffset = tileCoord ⊙ tileShape and handles tail tiles via originShape.
         auto tensorTileA = tla::TileView(tensorA,
                                            tla::MakeCoord(0u, 0u),  // (m_tile, k_tile)
                                            tla::MakeShape(Int<L1_TILE_M>{}, Int<L1_TILE_K>{}));
@@ -211,11 +211,11 @@ public:
             AscendC::WaitFlag<AscendC::HardEvent::FIX_M>(EVENT_ID0);
         }
 
-        uint32_t mPartLoop = CeilDiv<L0_TILE_M>(tla::get<0>(tensorL0C.origin_shape()));  // dim 0 = M
-        uint32_t nPartLoop = CeilDiv<L0_TILE_N>(tla::get<1>(tensorL0C.origin_shape()));  // dim 1 = N
+        uint32_t mPartLoop = CeilDiv<L0_TILE_M>(tla::get<0>(tensorL0C.originShape()));  // dim 0 = M
+        uint32_t nPartLoop = CeilDiv<L0_TILE_N>(tla::get<1>(tensorL0C.originShape()));  // dim 1 = N
 
         // main loop
-        uint32_t kTileCount = CeilDiv<L1_TILE_K>(tla::get<1>(tensorA.origin_shape()));  // dim 1 = K
+        uint32_t kTileCount = CeilDiv<L1_TILE_K>(tla::get<1>(tensorA.originShape()));  // dim 1 = K
         for (uint32_t kLoopIdx = 0; kLoopIdx < kTileCount; kLoopIdx++) {
             uint32_t l1ListIdNext = (l1ListId + 1 < STAGES) ? (l1ListId + 1) : 0;
             // preload next tile from GM to L1
@@ -259,7 +259,7 @@ public:
             auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(l1ATensor, tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
             auto tensorL1B = tla::MakeTensorLike<LayoutTagL1B>(l1BTensor, tensorTileB, Arch::PositionL1{}, L1B_LAYOUT);
             // Get the loop nums on L0 based on current L1 tile's actual K size
-            uint32_t kPartLoop = CeilDiv<L0_TILE_K>(tla::get<1>(tensorL1A.origin_shape()));  // dim 1 = K
+            uint32_t kPartLoop = CeilDiv<L0_TILE_K>(tla::get<1>(tensorL1A.originShape()));  // dim 1 = K
 
             for (int mPartIdx = 0; mPartIdx < mPartLoop; mPartIdx++) {
                 for (int kPartIdx = 0; kPartIdx < kPartLoop; kPartIdx++) {

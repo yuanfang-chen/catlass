@@ -73,7 +73,7 @@ TLA `Tensor` 提供以下常用接口：
 - `.coord()`：返回当前视图起点。
 - `.shape()`：返回 `layout.shape()`。
 - `.stride()`：返回 `layout.stride()`。
-- `.origin_shape()`：返回 `layout.origin_shape()`。
+- `.originShape()`：返回 `layout.originShape()`。
 - `(coord0, coord1, ...)`：按坐标索引或切片。
 
 ## 统一理解三类“坐标”
@@ -174,7 +174,7 @@ tensor.data()[tensor.layout()(tensor.coord() + coord_arg)]
 设输入张量 rank 为 $R$，`coord` 中出现 `tla::_` 的维度索引集合为 $\{d_0, d_1, ..., d_{k-1}\}$，则：
 
 - 输出 Tensor 的 rank 为 $k$。
-- 输出 Tensor 的 `layout.shape()`、`layout.stride()`、`layout.origin_shape()` 是输入布局在这些维度上的投影。
+- 输出 Tensor 的 `layout.shape()`、`layout.stride()`、`layout.originShape()` 是输入布局在这些维度上的投影。
 - 输出 Tensor 的 `coord()` 会重新从全 0 开始，因为它已经成为新的局部视图。
 
 例如，对 3D 张量 `A(B, M, K)`：
@@ -192,7 +192,7 @@ auto A2 = A3(b, tla::_, tla::_);  // 3D -> 2D，得到 (M, K) 视图
 - 左侧绘制一个 3D 张量 `A(B, M, K)`，可采用分层薄片方式表示 `B` 维。
 - 高亮其中第 `b` 个切片，标注 `A3(b, tla::_, tla::_)`。
 - 在右侧绘制结果 `A2(M, K)`，标明输出 rank 从 3 变为 2。
-- 用说明框标注：被固定的维度不再出现在输出视图中；保留下来的维度继承父布局的 `shape/stride/origin_shape` 投影；输出视图的 `coord()` 在局部坐标系下重新从 0 开始。
+- 用说明框标注：被固定的维度不再出现在输出视图中；保留下来的维度继承父布局的 `shape/stride/originShape` 投影；输出视图的 `coord()` 在局部坐标系下重新从 0 开始。
 
 这张图的重点是说明：slice 改变的是“观察方式”，不是“数据内容”，因此不会发生拷贝。
 
@@ -228,7 +228,7 @@ auto tile = GetTile(tensor, tla::MakeCoord(2, 4), MakeShape(4, 8));
 
 - `tile.coord()` = `tensor.coord()` + `(2, 4)`。
 - `tile.layout().shape()` 表示期望 tile 尺寸或其与父布局结构一致的表达形式。
-- `tile.layout().origin_shape()` 表示该 tile 真实有效的逻辑范围，触边时会自动裁剪。
+- `tile.layout().originShape()` 表示该 tile 真实有效的逻辑范围，触边时会自动裁剪。
 
 ### 使用约束
 
@@ -248,7 +248,7 @@ auto tail = GetTile(tensor, tla::MakeCoord(6, 10), MakeShape(4, 8));
 
 - 期望尺寸仍然是 `(4, 8)`。
 - 但逻辑上只剩下 2 行、6 列有效数据。
-- 因此 `tail.layout().origin_shape()` 会变成 `(2, 6)`。
+- 因此 `tail.layout().originShape()` 会变成 `(2, 6)`。
 
 ### TileView
 
@@ -305,7 +305,7 @@ elementCoord = tileCoord ⊙ tileShape]
       C --> D[按 GetTile 规则创建子视图]
       D --> E[输出 Tile Tensor
 自动继承 stride
-自动裁剪 origin_shape]
+自动裁剪 originShape]
 ```
 
 ### 为什么 `TileView` 更适合分块循环
@@ -350,7 +350,7 @@ for (uint32_t kTile = 0; kTile < kTiles; ++kTile) {
 
 ### MakeTensorLike
 
-`MakeTensorLike` 用于创建一个“逻辑尺寸与 `likeTensor` 一致”的新 Tensor。最常见的用途是：从一个已有 tile 视图出发，在另一层内存中构造对应 Tensor，并自动继承其 `origin_shape()`。
+`MakeTensorLike` 用于创建一个“逻辑尺寸与 `likeTensor` 一致”的新 Tensor。最常见的用途是：从一个已有 tile 视图出发，在另一层内存中构造对应 Tensor，并自动继承其 `originShape()`。
 
 这里仍然需要强调：`MakeTensorLike` 构造的是新视图，不执行数据搬运。它只是把用户传入的 `builtinTensor` 绑定成一个新的 TLA `Tensor`，并让这个新视图复用 `likeTensor` 的逻辑尺寸语义。
 
@@ -404,7 +404,7 @@ auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(
 
 // 结果：
 // 1. tensorL1A 使用 L1 目标布局
-// 2. tensorL1A 的 origin_shape 与 tensorTileA 相同
+// 2. tensorL1A 的 originShape 与 tensorTileA 相同
 // 3. 元素类型从 likeTensor 自动推断
 ```
 
@@ -449,7 +449,7 @@ auto tensorL0A = tla::MakeTensorLike<LayoutTagL0A>(
 
 // 结果：
 // 1. tensorL0A 的 shape/stride 来自 layoutBaseL0A
-// 2. tensorL0A 的 origin_shape 继承自 tensorL1A
+// 2. tensorL0A 的 originShape 继承自 tensorL1A
 // 3. 即使当前 tile 是尾块，逻辑有效范围也不会丢失
 ```
 
@@ -460,7 +460,7 @@ auto tensorL0A = tla::MakeTensorLike<LayoutTagL0A>(
 在 block 层和 kernel 层，常见写法通常是两步：
 
 1. 用 `TileView` 从父 Tensor 得到 tile 视图，自动处理边界。
-2. 用 `MakeTensorLike` 在目标内存层级构造对应 Tensor，自动继承 `origin_shape()`。
+2. 用 `MakeTensorLike` 在目标内存层级构造对应 Tensor，自动继承 `originShape()`。
 
 可以把它理解为一条稳定的数据视图链：
 
@@ -470,12 +470,12 @@ flowchart LR
       B --> C[得到 GM Tile Tensor]
       C --> D[MakeTensorLike 迁移到目标内存层级]
       D --> E[L1 或 L0 Tensor]
-      C --> F[继承 origin_shape]
+      C --> F[继承 originShape]
       F --> E
 ```
 
 这套模式的价值在于：
 
 - 主流程始终围绕 tile 编程。
-- 尾块逻辑通过 `origin_shape` 自动传递。
+- 尾块逻辑通过 `originShape` 自动传递。
 - 数据搬运和计算阶段都能复用同一套逻辑尺寸语义，减少边界分支和歧义。

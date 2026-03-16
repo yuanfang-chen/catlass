@@ -36,7 +36,7 @@
 
 当矩阵尺寸不是 tile 大小的整数倍时，边界 tile 往往只包含部分有效元素。这类边界 tile 通常称为 tail tile。
 
-TLA 使用 `origin_shape` 表达“逻辑上实际有效的范围”。因此，用户通常不需要手工推导每个边缘 tile 的真实尺寸。
+TLA 使用 `originShape` 表达“逻辑上实际有效的范围”。因此，用户通常不需要手工推导每个边缘 tile 的真实尺寸。
 
 ## 基础类型
 
@@ -90,11 +90,11 @@ TLA 以 [`tla::tuple`](../../include/tla/tuple.hpp) 为基础。它与 `std::tup
 图示建议包含以下内容：
 
 - 左侧绘制一个逻辑大小为 `100 x 100` 的矩阵，标注“逻辑空间”。
-- 中间绘制 ND 布局：`shape = (100, 100)`，`origin_shape = (100, 100)`，说明逻辑尺寸与布局尺寸一致。
-- 右侧绘制 `zN` 布局：`shape = ((16, 7), (16, 7))`，`origin_shape = (100, 100)`，说明底层按 `112 x 112` 的块化结构组织，但逻辑有效范围仍是 `100 x 100`。
+- 中间绘制 ND 布局：`shape = (100, 100)`，`originShape = (100, 100)`，说明逻辑尺寸与布局尺寸一致。
+- 右侧绘制 `zN` 布局：`shape = ((16, 7), (16, 7))`，`originShape = (100, 100)`，说明底层按 `112 x 112` 的块化结构组织，但逻辑有效范围仍是 `100 x 100`。
 - 图中再叠加两个 tile：一个位于中间区域的非尾块，一个位于右下角的尾块。
-- 对非尾块标注：`shape()` 表示 tile 的布局结构，`origin_shape()` 等于 tile 请求大小。
-- 对尾块标注：`shape()` 仍保持 tile 的布局结构，`origin_shape()` 收缩为真实有效范围。
+- 对非尾块标注：`shape()` 表示 tile 的布局结构，`originShape()` 等于 tile 请求大小。
+- 对尾块标注：`shape()` 仍保持 tile 的布局结构，`originShape()` 收缩为真实有效范围。
 
 这张图的目标是同时回答两个问题：
 
@@ -110,7 +110,7 @@ TLA 以 [`tla::tuple`](../../include/tla/tuple.hpp) 为基础。它与 `std::tup
 - `depth(Layout)`：布局的嵌套层数。
 - `shape(Layout)`：返回 `Shape`。
 - `stride(Layout)`：返回 `Stride`。
-- `origin_shape(Layout)`：返回 `OriginShape`。
+- `originShape(Layout)`：返回 `OriginShape`。
 
 另外还提供递归版本的辅助接口，例如：
 
@@ -118,7 +118,7 @@ TLA 以 [`tla::tuple`](../../include/tla/tuple.hpp) 为基础。它与 `std::tup
 - `rank<I...>(x)`：查看某个子单元的 rank。
 - `depth<I...>(x)`：查看某个子单元的 depth。
 - `shape<I...>(x)`：查看某个子单元的 shape。
-- `origin_shape<I...>(x)`：查看某个子单元的 origin shape。
+- `originShape<I...>(x)`：查看某个子单元的 origin shape。
 
 ## Layout 构造
 
@@ -129,15 +129,15 @@ TLA 以 [`tla::tuple`](../../include/tla/tuple.hpp) 为基础。它与 `std::tup
 ```c++
 using namespace tla;
 
-// 1. 直接给 shape 和 stride，origin_shape 由系统推导
+// 1. 直接给 shape 和 stride，originShape 由系统推导
 Layout w2xh4 = MakeLayout(MakeShape(Int<2>{}, 4),
                           MakeStride(Int<12>{}, Int<1>{}));
 
-// 2. 嵌套布局，origin_shape 隐式推导为 (16*2, 16*3) = (32, 48)
+// 2. 嵌套布局，originShape 隐式推导为 (16*2, 16*3) = (32, 48)
 Layout w32xh48 = MakeLayout(MakeShape(MakeShape(16, 2), MakeShape(16, 3)),
                             MakeStride(MakeStride(16, 256), MakeStride(1, 512)));
 
-// 3. 显式指定 origin_shape
+// 3. 显式指定 originShape
 Layout w2xh4_explicit = MakeLayout(MakeShape(Int<2>{}, 4),
                                    MakeStride(Int<12>{}, Int<1>{}),
                                    MakeShape(2, 4));
@@ -287,7 +287,7 @@ Layout a0 = GetTileLayout(a, MakeShape(4, 4), MakeCoord(6, 10));
 
 1. 保留原有 `stride()`，因为底层内存布局没有变化。
 2. 用 `tileShape` 构造 tile 的 `shape()`；当父布局带有嵌套结构时，返回结果会在需要时保持同样的结构层次。
-3. 根据父 layout 的 `origin_shape()` 和起始 `coord`，计算 tile 的 `origin_shape()`。
+3. 根据父 layout 的 `originShape()` 和起始 `coord`，计算 tile 的 `originShape()`。
 
 其中第 3 步最关键：
 
@@ -297,8 +297,8 @@ $$
 
 它表示“从当前位置开始，在逻辑上还剩多少有效元素”。因此：
 
-- 中间区域的 tile，`origin_shape == tileShape`。
-- 触边的 tail tile，`origin_shape` 会自动缩小。
+- 中间区域的 tile，`originShape == tileShape`。
+- 触边的 tail tile，`originShape` 会自动缩小。
 
 ### “按父 layout 的结构转换成对应的 `shape()`”是什么意思
 
@@ -308,7 +308,7 @@ $$
 
 ```text
 parent shape = ((16, 7), (16, 7))
-parent origin_shape = (100, 100)
+parent originShape = (100, 100)
 ```
 
 如果希望取一个逻辑大小为 `(32, 48)` 的 tile，那么这个 tile 的逻辑尺寸可以直接写成 `(32, 48)`，但在父布局是 `zN` 的前提下，它对应的 `shape()` 会按父布局的结构表达成：
@@ -336,7 +336,7 @@ tile shape         = ((16, 2), (16, 3))
 - 中间框选一个逻辑区域，标注“请求 tile 大小 `(32, 48)`”。
 - 右侧写出转换结果：`tile shape = ((16, 2), (16, 3))`。
 - 用箭头说明：逻辑尺寸没有改变，改变的是 `shape()` 的表达形式。
-- 在图中额外标注：`stride` 直接继承父布局，`origin_shape` 由边界裁剪决定。
+- 在图中额外标注：`stride` 直接继承父布局，`originShape` 由边界裁剪决定。
 
 这张图的重点是说明：保持结构一致，是为了让 tile 继续沿用父布局的访问规则，而不是为了引入新的布局。
 
@@ -359,7 +359,7 @@ tile shape         = ((16, 2), (16, 3))
 
 例如，一个逻辑大小为 `100 x 100` 的矩阵采用 `zN` 布局时，可能出现：
 
-- `origin_shape = (100, 100)`
+- `originShape = (100, 100)`
 - `shape = ((16, 7), (16, 7))`
 
 原因是：
@@ -367,4 +367,4 @@ tile shape         = ((16, 2), (16, 3))
 - `16 * 7 = 112`，说明底层内存按 `112 x 112` 的块化结构组织。
 - 但逻辑上只有 `100 x 100` 是有效元素。
 
-这也是 TLA 能自动处理 tail tile 的基础。用户在 block 层和 kernel 层通常只需要按 tile 编程，边界有效范围由 `origin_shape` 传递和裁剪，无需每一层都手动判断尾块。
+这也是 TLA 能自动处理 tail tile 的基础。用户在 block 层和 kernel 层通常只需要按 tile 编程，边界有效范围由 `originShape` 传递和裁剪，无需每一层都手动判断尾块。
