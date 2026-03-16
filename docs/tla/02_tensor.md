@@ -29,12 +29,12 @@
 
 ### Coord
 
-`Coord` 是当前 `Tensor` 视图在父逻辑空间中的起点坐标。
+`Coord` 是当前 `Tensor` 视图在BuiltinTensor所表达的父逻辑空间中的起点坐标。
 
 这里需要特别强调两点：
 
 - `coord` 的单位是元素，不是字节。
-- `coord` 表示“这个视图从父逻辑空间的哪里开始看”，不是 tile 编号。
+- `coord` 表示“这个视图从BuiltinTensor所表达的父逻辑空间的哪里开始看”，不是 tile 编号。
 
 例如，一个逻辑大小为 `(8, 16)` 的矩阵中，如果某个子 Tensor 的 `coord()` 是 `(2, 4)`，它表示“这个视图的左上角，对应父逻辑矩阵的第 2 行、第 4 列”。
 
@@ -62,7 +62,7 @@ auto tensorA_sub = MakeTensor(A, layout, tla::MakeCoord(1, 5), Arch::PositionGM{
 可以按下面的方式理解：
 
 - `layout` 决定“如何解释这块内存”。
-- `coord` 决定“当前视图从父逻辑空间的哪里开始”。
+- `coord` 决定“当前视图从BuiltinTensor所表达的父逻辑空间的哪里开始”。
 
 ## Tensor 的常用接口
 
@@ -93,7 +93,7 @@ tile 坐标表示“第几个 tile”，不是第几个元素。例如在 `tileS
 
 ### 视图起点 view coord
 
-`tensor.coord()` 表示当前 `Tensor` 视图在父逻辑空间中的起点。它由创建这个视图的操作决定，例如 `MakeTensor`、`GetTile`、`TileView` 或切片操作。
+`tensor.coord()` 表示当前 `Tensor` 视图在BuiltinTensor所表达的父逻辑空间中的起点。它由创建这个视图的操作决定，例如 `MakeTensor`、`GetTile`、`TileView` 或切片操作。
 
 可以用一句话概括：
 
@@ -128,13 +128,13 @@ auto rowView = tileA(1, tla::_);
 上面四步分别表示：
 
 1. `tensorA` 直接观察整块逻辑矩阵，因此起点是 `(0, 0)`。
-2. `tensorA_sub` 从父逻辑空间的 `(1, 5)` 开始观察，因此起点变为 `(1, 5)`。
+2. `tensorA_sub` 从BuiltinTensor所表达的父逻辑空间的 `(1, 5)` 开始观察，因此起点变为 `(1, 5)`。
 3. `tileA` 在 `tensorA_sub` 的基础上再取一个起点为 `(2, 4)` 的 tile，因此新视图起点是 `(1, 5) + (2, 4) = (3, 9)`。
 4. `rowView` 是从 `tileA` 切出的局部一维视图。对于新视图自身而言，它的局部坐标从 0 重新开始计数。
 
 这里要注意一个原则：
 
-- `coord()` 始终描述“当前视图相对于其父逻辑空间的起点”。
+- `coord()` 始终描述“当前视图相对于其BuiltinTensor所表达的父逻辑空间的起点”。
 - 一旦通过切片得到新的局部视图，输出视图会以自己的局部坐标系重新编号。
 
 ### 图示插入点 1：`coord()` 变化示意图
@@ -145,7 +145,7 @@ auto rowView = tileA(1, tla::_);
 
 - 第 1 幅图绘制完整的 `8 x 16` 逻辑矩阵，标注 `tensorA.coord() = (0, 0)`。
 - 第 2 幅图在同一矩阵上高亮从 `(1, 5)` 开始的子区域，标注 `tensorA_sub.coord() = (1, 5)`。
-- 第 3 幅图在子区域内再框出一个从 `(2, 4)` 开始的 `4 x 8` tile，并在父逻辑空间中标注其真实起点 `(3, 9)`。
+- 第 3 幅图在子区域内再框出一个从 `(2, 4)` 开始的 `4 x 8` tile，并在BuiltinTensor所表达的父逻辑空间中标注其真实起点 `(3, 9)`。
 - 第 4 幅图绘制 `rowView = tileA(1, tla::_)`，把第二维保留下来，并标注“新视图在自身局部坐标系下从 0 开始”。
 
 这张图需要突出两层关系：
@@ -352,6 +352,10 @@ for (uint32_t kTile = 0; kTile < kTiles; ++kTile) {
 
 `MakeTensorLike` 用于创建一个“逻辑尺寸与 `likeTensor` 一致”的新 Tensor。最常见的用途是：从一个已有 tile 视图出发，在另一层内存中构造对应 Tensor，并自动继承其 `originShape()`。
 
+在未指定layoutbase时，行为为根据 LayoutTagDst 决定布局，从 LikeTensor::Element 推断 ElementDst，从 likeTensor 的 originShape 提取尺寸。调用MakeLayout<ElementDst, LayoutTagDst>(originShape())构造目标 layout（可能会因分型布局合法要求对shape进行以分型为粒度的向上取整）
+
+指定layoutbase时，使用MakeLayout(layoutBase.shape(), layoutBase.stride(), likeTensor.originShape())构造目标layout。
+
 这里仍然需要强调：`MakeTensorLike` 构造的是新视图，不执行数据搬运。它只是把用户传入的 `builtinTensor` 绑定成一个新的 TLA `Tensor`，并让这个新视图复用 `likeTensor` 的逻辑尺寸语义。
 
 当前 `MakeTensorLike` 仅支持 `likeTensor.rank <= 2`。
@@ -434,22 +438,22 @@ auto tensorL0C = tla::MakeTensorLike<LayoutTagL0C, float>(
 有些场景下，仅指定 `LayoutTagDst` 还不够，因为目标布局的基础形状或步长需要用户显式给出。例如：
 
 - 目标 Tensor 采用特定分形布局。
-- 需要固定某个 L1 或 L0 的物理排布。
+- 需要固定某个 L1 的物理排布。注意：L0的排布由originShape唯一确定，因此定制L0上的非预期排布为非法行为。
 - 需要预先给出特殊的 `shape/stride` 结构，但逻辑有效范围仍要继承自 `likeTensor`。
 
 ```cpp
-auto layoutBaseL0A = tla::MakeLayout<half, LayoutTagL0A>(L0_TILE_M, L0_TILE_K);
+auto layoutBaseL1A = tla::MakeLayout<half, LayoutTagL1A>(L1_TILE_M, L1_TILE_K);
 
-auto tensorL0A = tla::MakeTensorLike<LayoutTagL0A>(
-      l0ATensor,
-      tensorL1A,
-      Arch::PositionL0A{},
-      layoutBaseL0A
+auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(
+      l1ATensor,
+      tensorTileA,
+      Arch::PositionL1A{},
+      layoutBaseL1A
 );
 
 // 结果：
-// 1. tensorL0A 的 shape/stride 来自 layoutBaseL0A
-// 2. tensorL0A 的 originShape 继承自 tensorL1A
+// 1. tensorL1A 的 shape/stride 来自 layoutBaseL1A
+// 2. tensorL1A 的 originShape 继承自GM上的 tensorTileA
 // 3. 即使当前 tile 是尾块，逻辑有效范围也不会丢失
 ```
 

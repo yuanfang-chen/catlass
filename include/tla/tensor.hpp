@@ -385,7 +385,7 @@ auto MakeTensorLike(BuiltinTensor const& builtinTensor,
 }
 
 // 创建一个与另一个 Tensor 类似的 Tensor：
-// 目标 layout 根据 LayoutTagDst 构造，从 LikeTensor::Element 推断 ElementDst，从 likeTensor 的 originShape 提取尺寸。(调用MakeLayout)
+// 目标 layout 根据 LayoutTagDst 构造，从 LikeTensor::Element 推断 ElementDst，从 likeTensor 的 originShape 提取尺寸。(调用MakeLayout，可能会因分型布局合法要求对shape进行以分型为粒度的向上取整)
 // 允许 BuiltinTensor 的元素类型与 LikeTensor 的元素类型不同（例如 L0C 使用 ElementAccumulator 而不是 ElementC）。
 template <class LayoutTagDst, class ElementDst, class BuiltinTensor, class LikeTensor, class PositionType>
 CATLASS_HOST_DEVICE constexpr
