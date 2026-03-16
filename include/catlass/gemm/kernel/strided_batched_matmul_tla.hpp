@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_KERNEL_BATCHED_MATMUL_TLA_HPP
-#define CATLASS_GEMM_KERNEL_BATCHED_MATMUL_TLA_HPP
+#ifndef CATLASS_GEMM_KERNEL_STRIDED_BATCHED_MATMUL_TLA_HPP
+#define CATLASS_GEMM_KERNEL_STRIDED_BATCHED_MATMUL_TLA_HPP
 
 #include "catlass/catlass.hpp"
 #include "catlass/arch/resource.hpp"
@@ -21,13 +21,13 @@
 
 namespace Catlass::Gemm::Kernel {
 
-// Template for Batched Matmul kernel. Compute batched C = A * B
+// Template for Strided Batched Matmul kernel. Compute strided batched C = A * B
 template <
     class BlockMmad_,
     class BlockEpilogue_,
     class BlockScheduler_
 >
-class BatchedMatmulTla {
+class StridedBatchedMatmulTla {
 public:
     using BlockMmad = BlockMmad_;
     using ArchTag = typename BlockMmad::ArchTag;
@@ -102,7 +102,7 @@ public:
     }
 
     CATLASS_DEVICE
-    BatchedMatmulTla() {}
+    StridedBatchedMatmulTla() {}
 
     template <int32_t CORE_TYPE = g_coreType>
     CATLASS_DEVICE
@@ -166,4 +166,4 @@ public:
 
 } // namespace Catlass::Gemm::Kernel
 
-#endif // CATLASS_GEMM_KERNEL_BATCHED_MATMUL_TLA_HPP
+#endif // CATLASS_GEMM_KERNEL_STRIDED_BATCHED_MATMUL_TLA_HPP

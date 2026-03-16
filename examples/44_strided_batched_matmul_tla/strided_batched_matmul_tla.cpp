@@ -14,7 +14,7 @@
 #define K_MAX_SHAPE_DIM 0
 #endif
 
-#include "catlass/gemm/kernel/batched_matmul_tla.hpp"
+#include "catlass/gemm/kernel/strided_batched_matmul_tla.hpp"
 
 #include "catlass/arch/arch.hpp"
 #include "catlass/catlass.hpp"
@@ -214,7 +214,7 @@ static void Run(const Options &options) {
         using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
 
         // kernel level
-        using MatmulKernel = Gemm::Kernel::BatchedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler>;
+        using MatmulKernel = Gemm::Kernel::StridedBatchedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
         MatmulKernel::Arguments arguments{
@@ -236,7 +236,7 @@ static void Run(const Options &options) {
         using BlockScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 1>;
 
         // kernel level
-        using MatmulKernel = Gemm::Kernel::BatchedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler>;
+        using MatmulKernel = Gemm::Kernel::StridedBatchedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
         MatmulKernel::Arguments arguments{

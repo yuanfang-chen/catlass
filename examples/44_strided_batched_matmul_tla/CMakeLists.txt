@@ -8,5 +8,5 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set_source_files_properties(batched_matmul_tla.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(44_batched_matmul_tla cube batched_matmul_tla.cpp)
+set_source_files_properties(strided_batched_matmul_tla.cpp PROPERTIES LANGUAGE ASCEND)
+catlass_example_add_executable(44_strided_batched_matmul_tla cube strided_batched_matmul_tla.cpp)
