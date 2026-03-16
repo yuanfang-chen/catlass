@@ -17,7 +17,6 @@
 #include "catlass/gemm_coord.hpp"
 #include "catlass/matrix_coord.hpp"
 #include "tla/layout.hpp"
-#include "tla/layout_transform.hpp"
 #include "tla/tensor.hpp"
 
 namespace Catlass::Gemm::Kernel {
