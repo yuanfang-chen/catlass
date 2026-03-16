@@ -119,39 +119,15 @@ auto tensorA_sub = MakeTensor(A, layout, MakeCoord(1, 5), Arch::PositionGM{});
 
 auto tileA = GetTile(tensorA_sub, MakeCoord(2, 4), MakeShape(4, 8));
 // tileA.coord() == (3, 9)
-
-auto rowView = tileA(1, tla::_);
-// rowView 是一维子视图
-// rowView.coord() 从局部视图重新计为 (0)
 ```
 
-上面四步分别表示：
+上面分别表示：
 
 1. `tensorA` 直接观察整块逻辑矩阵，因此起点是 `(0, 0)`。
 2. `tensorA_sub` 从BuiltinTensor所表达的父逻辑空间的 `(1, 5)` 开始观察，因此起点变为 `(1, 5)`。
 3. `tileA` 在 `tensorA_sub` 的基础上再取一个起点为 `(2, 4)` 的 tile，因此新视图起点是 `(1, 5) + (2, 4) = (3, 9)`。
-4. `rowView` 是从 `tileA` 切出的局部一维视图。对于新视图自身而言，它的局部坐标从 0 重新开始计数。
 
-这里要注意一个原则：
-
-- `coord()` 始终描述“当前视图相对于其BuiltinTensor所表达的父逻辑空间的起点”。
-- 一旦通过切片得到新的局部视图，输出视图会以自己的局部坐标系重新编号。
-
-### 图示插入点 1：`coord()` 变化示意图
-
-建议在本节后插入一张 draw.io 图，把上面的代码示例画成连续视图变换过程。
-
-图示建议包含以下内容：
-
-- 第 1 幅图绘制完整的 `8 x 16` 逻辑矩阵，标注 `tensorA.coord() = (0, 0)`。
-- 第 2 幅图在同一矩阵上高亮从 `(1, 5)` 开始的子区域，标注 `tensorA_sub.coord() = (1, 5)`。
-- 第 3 幅图在子区域内再框出一个从 `(2, 4)` 开始的 `4 x 8` tile，并在BuiltinTensor所表达的父逻辑空间中标注其真实起点 `(3, 9)`。
-- 第 4 幅图绘制 `rowView = tileA(1, tla::_)`，把第二维保留下来，并标注“新视图在自身局部坐标系下从 0 开始”。
-
-这张图需要突出两层关系：
-
-- 视图起点如何沿父链路累加。
-- 切片产生的新视图如何切换到自己的局部坐标系。
+![Origin_Shape-tensor_1.png](https://raw.gitcode.com/user-images/assets/7631999/004cd08b-cda4-4c99-a5c1-63770d71f151/Origin_Shape-tensor_1.png 'Origin_Shape-tensor_1.png')
 
 ## 使用 `operator()` 进行索引与切片
 
@@ -181,20 +157,10 @@ tensor.data()[tensor.layout()(tensor.coord() + coord_arg)]
 
 ```cpp
 auto A2 = A3(b, tla::_, tla::_);  // 3D -> 2D，得到 (M, K) 视图
+auto A1 = A2(r, tla::_) // 2D -> 1D，得到 (K)视图
 ```
 
-### 图示插入点 2：slice 语义图
-
-建议在本节后插入一张 draw.io 图，专门解释 slice 返回的仍然是逻辑视图，以及输出维度如何确定。
-
-图示建议包含以下内容：
-
-- 左侧绘制一个 3D 张量 `A(B, M, K)`，可采用分层薄片方式表示 `B` 维。
-- 高亮其中第 `b` 个切片，标注 `A3(b, tla::_, tla::_)`。
-- 在右侧绘制结果 `A2(M, K)`，标明输出 rank 从 3 变为 2。
-- 用说明框标注：被固定的维度不再出现在输出视图中；保留下来的维度继承父布局的 `shape/stride/originShape` 投影；输出视图的 `coord()` 在局部坐标系下重新从 0 开始。
-
-这张图的重点是说明：slice 改变的是“观察方式”，不是“数据内容”，因此不会发生拷贝。
+![Origin_Shape-tensor_2.png](https://raw.gitcode.com/user-images/assets/7631999/dd1a947a-2371-4e6e-9fef-51a5ceb1556a/Origin_Shape-tensor_2.png 'Origin_Shape-tensor_2.png')
 
 ## 获取 TileTensor
 
@@ -295,18 +261,7 @@ TileView(t, tileCoord, tileShape) = GetTile(t, tileCoord ⊙ tileShape, tileShap
 
 因此，两者的差别只在于调用者提供的是哪一种坐标单位，而不是返回结果的逻辑语义。
 
-### 用图看 `GetTile` 与 `TileView` 的关系
-
-```mermaid
-flowchart LR
-      A[父 Tensor] --> B[TileView 输入: tileCoord 和 tileShape]
-      B --> C[逐维相乘
-elementCoord = tileCoord ⊙ tileShape]
-      C --> D[按 GetTile 规则创建子视图]
-      D --> E[输出 Tile Tensor
-自动继承 stride
-自动裁剪 originShape]
-```
+![Origin_Shape-tensor_3.png](https://raw.gitcode.com/user-images/assets/7631999/b543ee2b-c938-4e19-87b8-40abd0c81b53/Origin_Shape-tensor_3.png 'Origin_Shape-tensor_3.png')
 
 ### 为什么 `TileView` 更适合分块循环
 
@@ -391,7 +346,7 @@ auto MakeTensorLike(BuiltinTensor const& builtinTensor,
 
 ### 场景一：源和目标元素类型相同
 
-这是最常见的场景。例如从 GM 中的一个 `float16` tile 创建对应的 L1 Tensor，元素类型不变，只是存储层级改变。
+这是最常见的场景。例如从 GM 中的一个 `half` tile 创建对应的 L1 Tensor，元素类型不变，只是存储层级改变。
 
 ```cpp
 auto tensorTileA = tla::TileView(
@@ -438,7 +393,7 @@ auto tensorL0C = tla::MakeTensorLike<LayoutTagL0C, float>(
 有些场景下，仅指定 `LayoutTagDst` 还不够，因为目标布局的基础形状或步长需要用户显式给出。例如：
 
 - 目标 Tensor 采用特定分形布局。
-- 需要固定某个 L1 的物理排布。注意：L0的排布由originShape唯一确定，因此定制L0上的非预期排布为非法行为。
+- 需要固定某个 L1 的物理排布。注意：L0的排布由originShape唯一确定，因此定制L0上的非预期排布为不合法行为。
 - 需要预先给出特殊的 `shape/stride` 结构，但逻辑有效范围仍要继承自 `likeTensor`。
 
 ```cpp
@@ -465,18 +420,6 @@ auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(
 
 1. 用 `TileView` 从父 Tensor 得到 tile 视图，自动处理边界。
 2. 用 `MakeTensorLike` 在目标内存层级构造对应 Tensor，自动继承 `originShape()`。
-
-可以把它理解为一条稳定的数据视图链：
-
-```mermaid
-flowchart LR
-      A[GM Tensor] --> B[TileView 按 tile 坐标取视图]
-      B --> C[得到 GM Tile Tensor]
-      C --> D[MakeTensorLike 迁移到目标内存层级]
-      D --> E[L1 或 L0 Tensor]
-      C --> F[继承 originShape]
-      F --> E
-```
 
 这套模式的价值在于：
 

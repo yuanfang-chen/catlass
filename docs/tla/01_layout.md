@@ -83,23 +83,24 @@ TLA 以 [`tla::tuple`](../../include/tla/tuple.hpp) 为基础。它与 `std::tup
 - `Shape` 面向布局计算，允许包含对齐、分块和填充后的结构。
 - `OriginShape` 面向逻辑语义，只描述真实有效的数据范围。
 
-### 图示插入点 1：Layout 三层语义对照图
+![Origin_Shape-layout_1.png](https://raw.gitcode.com/user-images/assets/7631999/936388d2-81b6-400d-afe2-788eaf140f81/Origin_Shape-layout_1.png 'Origin_Shape-layout_1.png')
 
-建议在本节后插入一张 draw.io 图，用同一个逻辑矩阵对比 ND 与 `zN` 布局下 `Shape`、`Stride`、`OriginShape` 的含义。
+`OriginShape` 用于把“内存怎样排”与“逻辑上哪些数据有效”区分开。
 
-图示建议包含以下内容：
+- `Shape`：服务于布局计算，可能包含对齐、分块或填充后的尺寸。
+- `OriginShape`：服务于逻辑语义，描述真实有效的数据范围。
 
-- 左侧绘制一个逻辑大小为 `100 x 100` 的矩阵，标注“逻辑空间”。
-- 中间绘制 ND 布局：`shape = (100, 100)`，`originShape = (100, 100)`，说明逻辑尺寸与布局尺寸一致。
-- 右侧绘制 `zN` 布局：`shape = ((16, 7), (16, 7))`，`originShape = (100, 100)`，说明底层按 `112 x 112` 的块化结构组织，但逻辑有效范围仍是 `100 x 100`。
-- 图中再叠加两个 tile：一个位于中间区域的非尾块，一个位于右下角的尾块。
-- 对非尾块标注：`shape()` 表示 tile 的布局结构，`originShape()` 等于 tile 请求大小。
-- 对尾块标注：`shape()` 仍保持 tile 的布局结构，`originShape()` 收缩为真实有效范围。
+例如，一个逻辑大小为 `100 x 100` 的矩阵采用 `zN` 布局时，可能出现：
 
-这张图的目标是同时回答两个问题：
+- `originShape = (100, 100)`
+- `shape = ((16, 7), (16, 7))`
 
-- 不同布局下，`Shape` 代表的是“布局结构”，不是“逻辑有效范围”。
-- 非尾块与尾块的差异体现在 `OriginShape`，而不是 `Stride`。
+原因是：
+
+- `16 * 7 = 112`，说明底层内存按 `112 x 112` 的块化结构组织。
+- 但逻辑上只有 `100 x 100` 是有效元素。
+
+这也是 TLA 能自动处理 tail tile 的基础。用户在 block 层和 kernel 层通常只需要按 tile 编程，边界有效范围由 `originShape` 传递和裁剪，无需每一层都手动判断尾块。
 
 ## Layout 的常用接口
 
@@ -326,19 +327,7 @@ tile shape         = ((16, 2), (16, 3))
 
 这样做的目的，是保证父 layout 和 tile layout 在结构层次上保持一致。
 
-### 图示插入点 2：TileLayout 结构保持图
-
-建议在本节后插入一张 draw.io 图，专门解释“tile 的 `shape()` 为什么需要按父 layout 的结构表达”。
-
-图示建议包含以下内容：
-
-- 上方绘制父布局：逻辑矩阵 `100 x 100`，底层按 `16 x 16` 子块组织，标注 `shape = ((16, 7), (16, 7))`。
-- 中间框选一个逻辑区域，标注“请求 tile 大小 `(32, 48)`”。
-- 右侧写出转换结果：`tile shape = ((16, 2), (16, 3))`。
-- 用箭头说明：逻辑尺寸没有改变，改变的是 `shape()` 的表达形式。
-- 在图中额外标注：`stride` 直接继承父布局，`originShape` 由边界裁剪决定。
-
-这张图的重点是说明：保持结构一致，是为了让 tile 继续沿用父布局的访问规则，而不是为了引入新的布局。
+![Origin_Shape-layout_2.png](https://raw.gitcode.com/user-images/assets/7631999/649c84f3-981f-49eb-be77-6cbf6fd1e5b3/Origin_Shape-layout_2.png 'Origin_Shape-layout_2.png')
 
 ### 参数约束
 
@@ -350,21 +339,4 @@ tile shape         = ((16, 2), (16, 3))
 - 如果父 layout 是普通 vector 或 matrix，返回 layout 的 `shape()` 通常就等于 `tileShape`。
 - 如果父 layout 是嵌套或分形布局，例如 `zN`、`nZ`、`zZ`、`L0C`，当前实现仅支持 `rank == 2`，并会把 `(rows, cols)` 形式的 `tileShape` 转换成与父布局同结构的嵌套 `Shape`。
 
-## OriginShape 的作用
 
-`OriginShape` 用于把“内存怎样排”与“逻辑上哪些数据有效”区分开。
-
-- `Shape`：服务于布局计算，可能包含对齐、分块或填充后的尺寸。
-- `OriginShape`：服务于逻辑语义，描述真实有效的数据范围。
-
-例如，一个逻辑大小为 `100 x 100` 的矩阵采用 `zN` 布局时，可能出现：
-
-- `originShape = (100, 100)`
-- `shape = ((16, 7), (16, 7))`
-
-原因是：
-
-- `16 * 7 = 112`，说明底层内存按 `112 x 112` 的块化结构组织。
-- 但逻辑上只有 `100 x 100` 是有效元素。
-
-这也是 TLA 能自动处理 tail tile 的基础。用户在 block 层和 kernel 层通常只需要按 tile 编程，边界有效范围由 `originShape` 传递和裁剪，无需每一层都手动判断尾块。
