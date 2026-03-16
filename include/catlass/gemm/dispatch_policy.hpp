@@ -302,7 +302,7 @@ struct MmadPreloadAsyncWithCallback : public MmadBase<ArchTag_, true> {
 };
 
 template <class ArchTag_, bool ENABLE_UNIT_FLAG_ = false>
-struct MmadPingpongTlaNew : public MmadBase<ArchTag_, ENABLE_UNIT_FLAG_> {
+struct MmadPingpongTlaV2 : public MmadBase<ArchTag_, ENABLE_UNIT_FLAG_> {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };

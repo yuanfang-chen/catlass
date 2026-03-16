@@ -182,7 +182,7 @@ static void Run(const Options &options) {
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
 
     using ArchTag = Arch::AtlasA2;
-    using DispatchPolicy = Gemm::MmadPingpongTlaNew<ArchTag, true>;
+    using DispatchPolicy = Gemm::MmadPingpongTlaV2<ArchTag, true>;
     using L1TileShape = Shape<_128, _256, _256>;
     using L0TileShape = Shape<_128, _256, _64>;
 
