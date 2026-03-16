@@ -123,6 +123,41 @@ struct TileCopyPerTokenDequant {
 
 template <
     class ArchTag,
+    class ElementScale_,
+    class ElementPerToken_,
+    class ElementDequant_,
+    class LayoutTagScale_,
+    class LayoutTagPerToken_,
+    class LayoutTagDequant_
+>
+struct TileCopyPerTokenDequantTla {
+    using ElementScale = ElementScale_;
+    using ElementPerToken = ElementPerToken_;
+    using ElementDequant = ElementDequant_;
+
+    using LayoutTagScale = LayoutTagScale_;
+    using LayoutTagPerToken = LayoutTagPerToken_;
+    using LayoutTagDequant = LayoutTagDequant_;
+
+    using LayoutScale = detail::TagToLayout_t<ElementScale, LayoutTagScale_>;
+    using LayoutPerToken = detail::TagToLayout_t<ElementPerToken, LayoutTagPerToken_>;
+    using LayoutDequant= detail::TagToLayout_t<ElementDequant, LayoutTagDequant_>;
+
+    using TensorGmScale = tla::Tensor<AscendC::GlobalTensor<ElementScale>, LayoutScale, tla::Coord<tla::_0>, AscendC::TPosition::GM>;
+    using TensorGmPerToken = tla::Tensor<AscendC::GlobalTensor<ElementPerToken>, LayoutPerToken, tla::Coord<tla::_0>, AscendC::TPosition::GM>;
+    using TensorGmDequant = tla::Tensor<AscendC::GlobalTensor<ElementDequant>, LayoutDequant, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::GM>;
+    
+    using TensorUbScale = tla::Tensor<AscendC::LocalTensor<ElementScale>, LayoutScale, tla::Coord<tla::_0>, AscendC::TPosition::VECCALC>;
+    using TensorUbPerToken = tla::Tensor<AscendC::LocalTensor<ElementPerToken>, LayoutPerToken, tla::Coord<tla::_0>, AscendC::TPosition::VECCALC>;
+    using TensorUbDequant = tla::Tensor<AscendC::LocalTensor<ElementDequant>, LayoutDequant, tla::Coord<tla::_0, tla::_0>, AscendC::TPosition::VECCALC>;
+
+    using CopyGmToUbScale = Tile::CopyGm2UbTla<ArchTag, TensorGmScale, TensorUbScale>;
+    using CopyGmToUbPerToken = Tile::CopyGm2UbTla<ArchTag, TensorGmPerToken, TensorUbPerToken>;
+    using CopyUbToGmDequant = Tile::CopyUb2GmTla<ArchTag, TensorUbDequant, TensorGmDequant>;
+};
+
+template <
+    class ArchTag,
     class CType,
     class PerTokenScaleType,
     class DType
