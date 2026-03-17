@@ -127,7 +127,10 @@ normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "33_basic_conv2d 2 33 43 112 80 3 3 2 2 2 2 1 1 1 1 0",
                 "37_streamk_matmul 256 512 1024 0",
                 "34_single_core_splitk_matmul 256 512 1024 0",
-                "102_dynamic_optimized_matmul 256 512 1024 0 0 0"
+                "42_quant_optimized_matmul_tla 256 512 1024 0",
+                "44_quant_matmul_full_loadA_tla 256 512 1024 0",
+                "56_ascend950_grouped_matmul_slice_m_fixpipe_dequant 128 512 1024 2048 0 0",
+                "102_dynamic_optimized_matmul 256 512 1024 0 0 0",
                 "103_dynamic_optimized_quant_matmul_per_token_basic 256 512 1024 0 0 0"
                 ]
 
