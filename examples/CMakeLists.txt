@@ -94,7 +94,7 @@ include_directories(
     ${CATLASS_INCLUDE_DIR}
 )
 link_directories(${ASCEND_HOME_PATH}/lib64)
-link_libraries(dl tiling_api platform c_sec nnopbase ascendcl)
+link_libraries(dl tiling_api platform c_sec nnopbase ascendcl unified_dlog)
 
 link_directories(${ASCEND_HOME_PATH}/${CMAKE_SYSTEM_PROCESSOR}-linux/devlib)
 link_libraries(ascend_hal)
@@ -148,6 +148,7 @@ set(EXAMPLE_ATLASA2
 
 set(EXAMPLE_ASCEND950
     43_ascend950_basic_matmul
+    56_ascend950_grouped_matmul_slice_m_fixpipe_dequant
 )
 
 if(CATLASS_ARCH STREQUAL "2201")
