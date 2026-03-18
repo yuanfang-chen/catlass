@@ -92,7 +92,6 @@ struct EpilogueAtlasA2PerTokenDequantTla {
     static constexpr uint32_t UB_STAGES = UB_STAGES_;
 };
 
-
 // For AtlasA2, W4A4 epilogue process
 struct EpilogueAtlasA2W4A4PerTokenPerChannelDequant {
     using ArchTag = Arch::AtlasA2;
@@ -109,6 +108,10 @@ struct EpilogueAtlasA2Gemv {
     using ArchTag = Arch::AtlasA2;
 };
 ///////////////////////////
+// For Ascend950, fixpipe-opti
+struct EpilogueAscend950Fixpipe {
+    using ArchTag = Arch::Ascend950;
+};
 }  // namespace Catlass::Epilogue
 
 #endif  // CATLASS_EPILOGUE_DISPATCH_POLICY_HPP
