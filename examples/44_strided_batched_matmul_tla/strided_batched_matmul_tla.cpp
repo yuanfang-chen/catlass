@@ -31,12 +31,15 @@
 #include "golden.hpp"
 #include "helper.hpp"
 
+
 using namespace Catlass;
 using namespace tla;
 
 struct BatchedMatmulTlaOptions {
     const std::string HELPER =
-        "problem_count m n k [device_id] [lda ldb ldc] [strideA strideB strideC]";
+        "problem_count m n k [device_id] [lda ldb ldc] [strideA strideB strideC] [layoutA layoutB]\n"
+        "  layoutA/layoutB: row | col (case-insensitive)\n"
+        "  Note: C is row in this example (ldc>=n, strideC based on row).";
 
     Catlass::GemmCoord problemShape{128, 128, 128};
     uint32_t problemCount{1};
@@ -54,7 +57,35 @@ struct BatchedMatmulTlaOptions {
     int64_t strideB{-1};
     int64_t strideC{-1};
 
+    // Layout selection
+    // - A: [M,K] (RowMajor or ColumnMajor)
+    // - B: [K,N] (RowMajor or ColumnMajor)
+    // - C: [M,N] (RowMajor only in this example)
+    enum class MatrixLayout { RowMajor, ColumnMajor };
+    MatrixLayout layoutA{MatrixLayout::RowMajor};
+    MatrixLayout layoutB{MatrixLayout::RowMajor};
+
     BatchedMatmulTlaOptions() = default;
+
+    static bool IsLayoutToken(const std::string &s) {
+        if (s.empty()) {
+            return false;
+        }
+        std::string t;
+        t.resize(s.size());
+        std::transform(s.begin(), s.end(), t.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return (t == "row" || t == "col");
+    }
+
+    static MatrixLayout ParseLayoutToken(const std::string &s) {
+        std::string t;
+        t.resize(s.size());
+        std::transform(s.begin(), s.end(), t.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (t == "row") {
+            return MatrixLayout::RowMajor;
+        }
+        return MatrixLayout::ColumnMajor;
+    }
 
     int Parse(int argc, const char **argv) {
         // Supported forms:
@@ -62,17 +93,30 @@ struct BatchedMatmulTlaOptions {
         // 2) name problem_count m n k device_id
         // 3) name problem_count m n k device_id lda ldb ldc
         // 4) name problem_count m n k device_id lda ldb ldc strideA strideB strideC
-        if (!(argc == 5 || argc == 6 || argc == 9 || argc == 12)) {
+        // Each form may optionally append: layoutA layoutB (two tokens), e.g. "row col".
+        int argcEffective = argc;
+        if (argc >= 7) {
+            std::string maybeA(argv[argc - 2]);
+            std::string maybeB(argv[argc - 1]);
+            if (IsLayoutToken(maybeA) && IsLayoutToken(maybeB)) {
+                layoutA = ParseLayoutToken(maybeA);
+                layoutB = ParseLayoutToken(maybeB);
+                argcEffective -= 2;
+            }
+        }
+
+        if (!(argcEffective == 5 || argcEffective == 6 || argcEffective == 9 || argcEffective == 12)) {
             std::cerr << TOSTRING(CATLASS_EXAMPLE_NAME) << " " << HELPER << std::endl;
             return -1;
         }
+
 
         problemCount = std::atoi(argv[1]);
         problemShape.m() = std::atoi(argv[2]);
         problemShape.n() = std::atoi(argv[3]);
         problemShape.k() = std::atoi(argv[4]);
 
-        if (argc >= 6) {
+        if (argcEffective >= 6) {
             deviceId = std::atoi(argv[5]);
         }
 
@@ -81,35 +125,48 @@ struct BatchedMatmulTlaOptions {
         uint32_t k = problemShape.k();
 
         // Default: contiguous per-matrix and contiguous between batches.
-        lda = static_cast<int64_t>(k);
-        ldb = static_cast<int64_t>(n);
-        ldc = static_cast<int64_t>(n);
-        strideA = static_cast<int64_t>(m) * lda;
-        strideB = static_cast<int64_t>(k) * ldb;
+        // Interpret lda/ldb as the leading dimension in the chosen layout.
+        lda = (layoutA == MatrixLayout::RowMajor) ? static_cast<int64_t>(k) : static_cast<int64_t>(m);
+        ldb = (layoutB == MatrixLayout::RowMajor) ? static_cast<int64_t>(n) : static_cast<int64_t>(k);
+        ldc = static_cast<int64_t>(n); // C is RowMajor in this example
+
+        strideA = (layoutA == MatrixLayout::RowMajor) ? static_cast<int64_t>(m) * lda : static_cast<int64_t>(k) * lda;
+        strideB = (layoutB == MatrixLayout::RowMajor) ? static_cast<int64_t>(k) * ldb : static_cast<int64_t>(n) * ldb;
         strideC = static_cast<int64_t>(m) * ldc;
 
-        if (argc >= 9) {
+        if (argcEffective >= 9) {
             lda = std::atoll(argv[6]);
             ldb = std::atoll(argv[7]);
             ldc = std::atoll(argv[8]);
-            strideA = static_cast<int64_t>(m) * lda;
-            strideB = static_cast<int64_t>(k) * ldb;
+
+            strideA = (layoutA == MatrixLayout::RowMajor) ? static_cast<int64_t>(m) * lda : static_cast<int64_t>(k) * lda;
+            strideB = (layoutB == MatrixLayout::RowMajor) ? static_cast<int64_t>(k) * ldb : static_cast<int64_t>(n) * ldb;
             strideC = static_cast<int64_t>(m) * ldc;
         }
-        if (argc == 12) {
+        if (argcEffective == 12) {
             strideA = std::atoll(argv[9]);
             strideB = std::atoll(argv[10]);
             strideC = std::atoll(argv[11]);
         }
 
-        // Basic validation for RowMajor ND layouts.
-        if (lda < static_cast<int64_t>(k) || ldb < static_cast<int64_t>(n) || ldc < static_cast<int64_t>(n)) {
-            std::cerr << "Invalid leading dimensions: require lda>=k, ldb>=n, ldc>=n." << std::endl;
+        // Basic validation for ND layouts.
+        int64_t minLda = (layoutA == MatrixLayout::RowMajor) ? static_cast<int64_t>(k) : static_cast<int64_t>(m);
+        int64_t minLdb = (layoutB == MatrixLayout::RowMajor) ? static_cast<int64_t>(n) : static_cast<int64_t>(k);
+        if (lda < minLda || ldb < minLdb || ldc < static_cast<int64_t>(n)) {
+            std::cerr << "Invalid leading dimensions: require lda>=" << minLda
+                      << ", ldb>=" << minLdb
+                      << ", ldc>=" << n << "." << std::endl;
             return -1;
         }
-        int64_t minMatA = static_cast<int64_t>(m - 1) * lda + static_cast<int64_t>(k);
-        int64_t minMatB = static_cast<int64_t>(k - 1) * ldb + static_cast<int64_t>(n);
+
+        int64_t minMatA = (layoutA == MatrixLayout::RowMajor)
+            ? (static_cast<int64_t>(m - 1) * lda + static_cast<int64_t>(k))
+            : (static_cast<int64_t>(k - 1) * lda + static_cast<int64_t>(m));
+        int64_t minMatB = (layoutB == MatrixLayout::RowMajor)
+            ? (static_cast<int64_t>(k - 1) * ldb + static_cast<int64_t>(n))
+            : (static_cast<int64_t>(n - 1) * ldb + static_cast<int64_t>(k));
         int64_t minMatC = static_cast<int64_t>(m - 1) * ldc + static_cast<int64_t>(n);
+
         if (strideA < minMatA || strideB < minMatB || strideC < minMatC) {
             std::cerr << "Invalid batch strides: require strideA/strideB/strideC large enough for one matrix."
                       << std::endl;
@@ -122,7 +179,38 @@ struct BatchedMatmulTlaOptions {
 
 using Options = BatchedMatmulTlaOptions;
 
-static void Run(const Options &options) {
+template <typename LayoutTagA>
+static auto MakeTlaLayoutA(uint32_t batchCount, uint32_t m, uint32_t k, int64_t strideA, int64_t lda) {
+    if constexpr (std::is_same_v<LayoutTagA, layout::RowMajor>) {
+        return tla::MakeLayout(
+            tla::MakeShape(batchCount, m, k),
+            tla::MakeStride(strideA, lda, tla::Int<1>{})
+        );
+    } else {
+        return tla::MakeLayout(
+            tla::MakeShape(batchCount, m, k),
+            tla::MakeStride(strideA, tla::Int<1>{}, lda)
+        );
+    }
+}
+
+template <typename LayoutTagB>
+static auto MakeTlaLayoutB(uint32_t batchCount, uint32_t k, uint32_t n, int64_t strideB, int64_t ldb) {
+    if constexpr (std::is_same_v<LayoutTagB, layout::RowMajor>) {
+        return tla::MakeLayout(
+            tla::MakeShape(batchCount, k, n),
+            tla::MakeStride(strideB, ldb, tla::Int<1>{})
+        );
+    } else {
+        return tla::MakeLayout(
+            tla::MakeShape(batchCount, k, n),
+            tla::MakeStride(strideB, tla::Int<1>{}, ldb)
+        );
+    }
+}
+
+template <typename LayoutTagA, typename LayoutTagB>
+static void RunWithLayouts(const Options &options) {
     aclrtStream stream{nullptr};
 
     ACL_CHECK(aclInit(nullptr));
@@ -134,49 +222,49 @@ static void Run(const Options &options) {
     uint32_t n = options.problemShape.n();
     uint32_t k = options.problemShape.k();
 
+    using ElementA = half;
+    using ElementB = half;
+    using ElementC = half;
+
+    using LayoutTagC = layout::RowMajor; // must be RowMajor
+    LayoutTagA tagA{m, k, options.lda};
+    LayoutTagB tagB{k, n, options.ldb};
+    LayoutTagC tagC{m, n, options.ldc};
+
+    // Capacity in elements (last element offset + 1)
     int64_t capA = (static_cast<int64_t>(batchCount) - 1) * options.strideA +
-                   (static_cast<int64_t>(m) - 1) * options.lda +
-                   static_cast<int64_t>(k);
+                   static_cast<int64_t>(tagA.GetOffset(MakeCoord(m - 1, k - 1))) + 1;
     int64_t capB = (static_cast<int64_t>(batchCount) - 1) * options.strideB +
-                   (static_cast<int64_t>(k) - 1) * options.ldb +
-                   static_cast<int64_t>(n);
+                   static_cast<int64_t>(tagB.GetOffset(MakeCoord(k - 1, n - 1))) + 1;
     int64_t capC = (static_cast<int64_t>(batchCount) - 1) * options.strideC +
-                   (static_cast<int64_t>(m) - 1) * options.ldc +
-                   static_cast<int64_t>(n);
+                   static_cast<int64_t>(tagC.GetOffset(MakeCoord(m - 1, n - 1))) + 1;
 
     size_t lenA = static_cast<size_t>(capA);
     size_t lenB = static_cast<size_t>(capB);
     size_t lenC = static_cast<size_t>(capC);
 
-    size_t sizeA = lenA * sizeof(fp16_t);
-    size_t sizeB = lenB * sizeof(fp16_t);
-    size_t sizeC = lenC * sizeof(fp16_t);
+    size_t sizeA = lenA * sizeof(ElementA);
+    size_t sizeB = lenB * sizeof(ElementB);
+    size_t sizeC = lenC * sizeof(ElementC);
 
     // allocate memory of A and copy to device side
-    std::vector<fp16_t> hostA(lenA, 1.0);
-    golden::FillRandomData<fp16_t>(hostA, -5, 5);
+    std::vector<ElementA> hostA(lenA, 1.0f);
+    golden::FillRandomData<ElementA>(hostA, -5, 5);
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceA, sizeA, hostA.data(), sizeA, ACL_MEMCPY_HOST_TO_DEVICE));
 
     // allocate memory of B and copy to device side
-    std::vector<fp16_t> hostB(lenB, 1.0);
-    golden::FillRandomData<fp16_t>(hostB, -5, 5);
+    std::vector<ElementB> hostB(lenB, 1.0f);
+    golden::FillRandomData<ElementB>(hostB, -5, 5);
     uint8_t *deviceB{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceB), sizeB, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceB, sizeB, hostB.data(), sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
 
     // allocate memory of C
-    std::vector<fp16_t> hostC(lenC);
+    std::vector<ElementC> hostC(lenC);
     uint8_t *deviceC{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceC), sizeC, ACL_MEM_MALLOC_HUGE_FIRST));
-
-    using LayoutTagA = layout::RowMajor; // can be RowMajor or ColumnMajor (this example uses RowMajor)
-    using LayoutTagB = layout::RowMajor; // can be RowMajor or ColumnMajor (this example uses RowMajor)
-    using LayoutTagC = layout::RowMajor; // must be RowMajor
-    LayoutTagA tagA{m, k, options.lda};
-    LayoutTagB tagB{k, n, options.ldb};
-    LayoutTagC tagC{m, n, options.ldc};
 
     // Get the number of cube cores of the current hardware
     auto aicCoreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAic();
@@ -186,24 +274,14 @@ static void Run(const Options &options) {
     using L1TileShape = Shape<_128, _256, _256>;
     using L0TileShape = Shape<_128, _256, _64>;
 
-    using ElementA = half;
-    using ElementB = half;
-    using ElementC = half;
-
     using TileCopy =
         Gemm::Tile::PackedTileCopyTla<ArchTag, ElementA, LayoutTagA, ElementB, LayoutTagB, ElementC, LayoutTagC>;
     using BlockMmad = Gemm::Block::BlockMmadTla<
         DispatchPolicy, L1TileShape, L0TileShape, ElementA, ElementB, ElementC, void, TileCopy>;
     using BlockEpilogue = void;
 
-    auto layoutA = tla::MakeLayout(
-        tla::MakeShape(batchCount, m, k),
-        tla::MakeStride(options.strideA, options.lda, tla::Int<1>{})
-    );
-    auto layoutB = tla::MakeLayout(
-        tla::MakeShape(batchCount, k, n),
-        tla::MakeStride(options.strideB, options.ldb, tla::Int<1>{})
-    );
+    auto layoutA = MakeTlaLayoutA<LayoutTagA>(batchCount, m, k, options.strideA, options.lda);
+    auto layoutB = MakeTlaLayoutB<LayoutTagB>(batchCount, k, n, options.strideB, options.ldb);
     auto layoutC = tla::MakeLayout(
         tla::MakeShape(batchCount, m, n),
         tla::MakeStride(options.strideC, options.ldc, tla::Int<1>{})
@@ -217,7 +295,7 @@ static void Run(const Options &options) {
         using MatmulKernel = Gemm::Kernel::StridedBatchedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
-        MatmulKernel::Arguments arguments{
+        typename MatmulKernel::Arguments arguments{
             batchCount, options.problemShape,
             deviceA, layoutA,
             deviceB, layoutB,
@@ -239,7 +317,7 @@ static void Run(const Options &options) {
         using MatmulKernel = Gemm::Kernel::StridedBatchedMatmulTla<BlockMmad, BlockEpilogue, BlockScheduler>;
 
         using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
-        MatmulKernel::Arguments arguments{
+        typename MatmulKernel::Arguments arguments{
             batchCount, options.problemShape,
             deviceA, layoutA,
             deviceB, layoutB,
@@ -258,7 +336,7 @@ static void Run(const Options &options) {
 
     // comparison of precision with matmul computed on cpu
     size_t packedLenC = static_cast<size_t>(batchCount) * m * n;
-    std::vector<fp16_t> packedC(packedLenC);
+    std::vector<ElementC> packedC(packedLenC);
     std::vector<float> packedGolden(packedLenC);
 
     for (uint32_t b = 0; b < batchCount; ++b) {
@@ -296,6 +374,19 @@ static void Run(const Options &options) {
     ACL_CHECK(aclrtDestroyStream(stream));
     ACL_CHECK(aclrtResetDevice(options.deviceId));
     ACL_CHECK(aclFinalize());
+}
+
+static void Run(const Options &options) {
+    using ML = Options::MatrixLayout;
+    if (options.layoutA == ML::RowMajor && options.layoutB == ML::RowMajor) {
+        RunWithLayouts<layout::RowMajor, layout::RowMajor>(options);
+    } else if (options.layoutA == ML::RowMajor && options.layoutB == ML::ColumnMajor) {
+        RunWithLayouts<layout::RowMajor, layout::ColumnMajor>(options);
+    } else if (options.layoutA == ML::ColumnMajor && options.layoutB == ML::RowMajor) {
+        RunWithLayouts<layout::ColumnMajor, layout::RowMajor>(options);
+    } else {
+        RunWithLayouts<layout::ColumnMajor, layout::ColumnMajor>(options);
+    }
 }
 
 int main(int argc, const char **argv) {

@@ -17,8 +17,18 @@ cd output/bin
 # Device ID 可选，默认为0
 ./44_strided_batched_matmul_tla 5 256 512 1024 0
 
+# layout 定制（仅支持 row/col，大小写不敏感；可选，默认 row row）
+# - layoutA: A(M,K) 的 layout
+# - layoutB: B(K,N) 的 layout
+# layout 是一个“可选的尾部分组”，可以追加在任意一种参数组合的末尾；
+./44_strided_batched_matmul_tla 5 256 512 1024 row col
+./44_strided_batched_matmul_tla 5 256 512 1024 0 row col
+
 # stride 定制（单位：elements）
-# - lda/ldb/ldc：分别为 A(M,K)/B(K,N)/C(M,N) 的 leading dimension（RowMajor 下为行跨度）
+# - lda/ldb/ldc：分别为 A(M,K)/B(K,N)/C(M,N) 的 leading dimension
+#   - A: row 时 lda>=K；col 时 lda>=M
+#   - B: row 时 ldb>=N；col 时 ldb>=K
+#   - C: 本示例固定为 row，因此 ldc>=N
 # - strideA/strideB/strideC：batch 维度上相邻两矩阵的步长
 #
 # 只指定 lda/ldb/ldc（strideBatch 默认连续）
@@ -26,6 +36,9 @@ cd output/bin
 #
 # 同时指定 batch stride（支持 batch 间 padding）
 ./44_strided_batched_matmul_tla 5 256 512 1024 0 1100 600 600 300000 400000 500000
+
+# layout + stride 混用（当传 layoutA/layoutB 时，必须放在命令行最后两个参数位置）
+./44_strided_batched_matmul_tla 5 256 512 1024 0 1100 600 600 300000 400000 500000 col row
 ```
 执行结果如下，说明精度比对成功。
 ```
