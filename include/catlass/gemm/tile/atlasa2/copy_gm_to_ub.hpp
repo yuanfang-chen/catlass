@@ -44,14 +44,14 @@ struct TileCopyTla<Arch::AtlasA2,
             "The input parameters do not match. TensorSrc must be GM and RowMajor, "
             "while TensorDst must be UB and RowMajor");
 
-        const uint32_t copyRows = tla::get<0>(srcTensor.originShape());
-        const uint32_t copyCols = tla::get<1>(srcTensor.originShape());
+        const uint16_t row = tla::get<0>(srcTensor.originShape());
+        const uint16_t col = tla::get<1>(srcTensor.originShape());
 
         AscendC::DataCopyExtParams dataCopyParams(
-            copyRows,
-            copyCols * sizeof(ElementSrc),
-            (tla::get<0>(srcTensor.stride()) - copyCols) * sizeof(ElementSrc),
-            (tla::get<0>(dstTensor.stride()) - copyCols) / ELE_NUM_PER_BLK,
+            row,
+            col * sizeof(ElementSrc),
+            (tla::get<0>(srcTensor.stride()) - col) * sizeof(ElementSrc),
+            (tla::get<0>(dstTensor.stride()) - col) / ELE_NUM_PER_BLK,
             0
         );
         AscendC::DataCopyPadExtParams<ElementSrc> padParams(false, 0, 0, 0);

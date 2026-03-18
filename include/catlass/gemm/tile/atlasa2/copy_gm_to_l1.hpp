@@ -1583,7 +1583,7 @@ struct TileCopyTla<Arch::AtlasA2,
         const uint32_t dstOuterStrideCol = tla::get<1, 1>(dstTensor.stride());
 
         uint32_t blockCount = CeilDiv<ELE_NUM_PER_C0>(tla::get<1>(srcTensor.originShape()));
-        uint32_t blockLen = RoundUp<C0_NUM_PER_FRACTAL>(tla::get<0>(srcTensor.originShape()));
+        uint32_t blockLen = tla::get<0>(srcTensor.originShape());
 
         auto dstOffset = dstTensor.layout()(dstTensor.coord());
         auto srcOffset = srcTensor.layout()(srcTensor.coord());
@@ -1637,7 +1637,7 @@ struct TileCopyTla<Arch::AtlasA2,
         const uint32_t dstOuterStrideRow = tla::get<0, 1>(dstTensor.stride());
 
         uint32_t blockCount = CeilDiv<ELE_NUM_PER_C0>(tla::get<0>(srcTensor.originShape()));
-        uint32_t blockLen = RoundUp<C0_NUM_PER_FRACTAL>(tla::get<1>(srcTensor.originShape()));
+        uint32_t blockLen = tla::get<1>(srcTensor.originShape());
 
         auto dstOffset = dstTensor.layout()(dstTensor.coord());
         auto srcOffset = srcTensor.layout()(srcTensor.coord());
@@ -1996,6 +1996,7 @@ struct TileCopySparseTla<Arch::AtlasA2,
                       TensorDst::position == AscendC::TPosition::A1,
             "The input parameters do not match. TensorSrc must be GM and RowMajor or ColumnMajor, while TensorDst must be L1 and zN");
 
+        auto srcShape = srcTensor.shape();
         auto srcStride = srcTensor.stride();
         auto dstShape = dstTensor.shape();
         auto coord = srcTensor.coord();
@@ -2003,9 +2004,9 @@ struct TileCopySparseTla<Arch::AtlasA2,
         AscendC::Nd2NzParams nd2nzParams;
         nd2nzParams.ndNum = 1;
         nd2nzParams.nValue =
-            tla::min<int, int>(tla::get<0>(dstTensor.originShape()), tla::get<0>(srcTensor.originShape()) - tla::get<0>(coord));
+            tla::min<int, int>(tla::get<0, 0>(dstShape) * tla::get<0, 1>(dstShape), tla::get<0>(srcShape) - tla::get<0>(coord));
         nd2nzParams.dValue =
-            tla::min<int, int>(tla::get<1>(dstTensor.originShape()), tla::get<1>(srcTensor.originShape()) - tla::get<1>(coord));
+            tla::min<int, int>(tla::get<1, 0>(dstShape) * tla::get<1, 1>(dstShape), tla::get<1>(srcShape) - tla::get<1>(coord));
         nd2nzParams.srcNdMatrixStride = 0;
         nd2nzParams.srcDValue = tla::get<0>(srcStride);
         nd2nzParams.dstNzC0Stride = tla::get<0, 0>(dstShape) * tla::get<0, 1>(dstShape);
@@ -2040,8 +2041,8 @@ struct TileCopySparseTla<Arch::AtlasA2,
                     TensorSrc::position == AscendC::TPosition::GM &&
                     TensorDst::position == AscendC::TPosition::A1,
             "The input parameters do not match. TensorSrc must be GM and ColumnMajor, while TensorDst must be L1 and nZ");
-        const uint32_t nValue = tla::get<1>(srcTensor.originShape());
-        const uint32_t dValue = tla::get<0>(srcTensor.originShape());
+        const uint32_t nValue = tla::get<1>(srcTensor.shape());
+        const uint32_t dValue = tla::get<0>(srcTensor.shape());
         const uint32_t srcDValue = tla::get<1>(srcTensor.stride());
         const uint32_t dstInnerStrideRow = tla::get<1, 0>(dstTensor.stride());
         const uint32_t dstOuterStrideCol = tla::get<0, 1>(dstTensor.stride());
@@ -2179,14 +2180,16 @@ struct TileCopyFAQTla<Arch::AtlasA2,
                       TensorDst::position == AscendC::TPosition::A1,
             "The input parameters do not match. TensorSrc must be GM, while TensorDst must be L1 and zN");
         
-        const uint32_t nValue = tla::get<1>(srcTensor.originShape());
-        const uint32_t dValue = tla::get<2>(srcTensor.originShape());
+        const uint32_t nValue = tla::get<1>(srcTensor.shape());
+        const uint32_t dValue = tla::get<2>(srcTensor.shape());
         const uint32_t srcDValue = tla::get<1>(srcTensor.stride());
-        const uint32_t ndNum = tla::get<0>(srcTensor.originShape());
+        const uint32_t ndNum = tla::get<0>(srcTensor.shape());
         const uint32_t srcNdMatrixStride = tla::get<0>(srcTensor.stride());
-        const uint32_t dstNzNStride = tla::get<0>(srcTensor.originShape());
+        const uint32_t dstNzNStride = tla::get<0>(srcTensor.shape());
         const uint32_t dstNzMatrixStride = ELE_NUM_PER_C0;
         const uint32_t dstNzC0Stride =  tla::get<0, 0>(dstTensor.shape()) * tla::get<0, 1>(dstTensor.shape());
+        const uint32_t dstInnerStrideRow = tla::get<0, 0>(dstTensor.stride());
+        const uint32_t dstOuterStrideCol = tla::get<1, 1>(dstTensor.stride());    
 
         AscendC::Nd2NzParams intriParams;
 

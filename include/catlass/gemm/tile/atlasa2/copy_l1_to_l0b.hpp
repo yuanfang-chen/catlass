@@ -609,18 +609,18 @@ struct TileCopyTla<Arch::AtlasA2,
 
             AscendC::LoadData(dstTensor.data()[dstOffset], srcTensor.data()[srcOffset], loadDataParams);
         } else {
-        loadDataParams.startIndex = 0;
-        loadDataParams.repeatTimes = dstOuterShapeCol;
+            loadDataParams.startIndex = 0;
+            loadDataParams.repeatTimes = dstOuterShapeCol;
             loadDataParams.srcStride = 1;
-        loadDataParams.sid = 0;
-        loadDataParams.dstGap = 0;
-        loadDataParams.ifTranspose = false;
-        loadDataParams.addrMode = 0;
+            loadDataParams.sid = 0;
+            loadDataParams.dstGap = 0;
+            loadDataParams.ifTranspose = false;
+            loadDataParams.addrMode = 0;
 
-        for (uint32_t i = 0; i < dstOuterShapeRow; i++) {
-            AscendC::LoadData(dstTensor.data()[dstOffset + i * dstOuterStrideRow],
-                srcTensor.data()[srcOffset + i * srcOuterStrideRow],
-                loadDataParams);
+            for (uint32_t i = 0; i < dstOuterShapeRow; i++) {
+                AscendC::LoadData(dstTensor.data()[dstOffset + i * dstOuterStrideRow],
+                                srcTensor.data()[srcOffset + i * srcOuterStrideRow],
+                                loadDataParams);
             }
         }
     }
@@ -709,9 +709,9 @@ struct TileCopyTla<Arch::AtlasA2,
 
         constexpr uint8_t PAD_LIST[4] = {0, 0, 0, 0};
         uint16_t l1K = tla::get<1, 1>(srcTensor.stride()) / tla::get<1, 0>(srcTensor.shape());
-        uint16_t l1N = tla::get<1, 0>(srcTensor.shape()) * tla::get<1, 1>(srcTensor.shape());
-        uint16_t l0K = tla::get<0, 0>(dstTensor.shape()) * tla::get<0, 1>(dstTensor.shape());
-        uint16_t l0N = tla::get<1, 0>(dstTensor.shape()) * tla::get<1, 1>(dstTensor.shape());
+        uint16_t l1N = tla::get<1>(srcTensor.originShape());
+        uint16_t l0K = tla::get<0>(dstTensor.originShape());
+        uint16_t l0N = tla::get<1>(dstTensor.originShape());
         // K, N need to be 16 aligned for f32
         uint16_t l1KAlign = RoundUp<C0_NUM_PER_FRACTAL>(l1K);
         uint16_t l1NAlign = RoundUp<C0_NUM_PER_FRACTAL>(l1N);
@@ -767,11 +767,11 @@ struct CopyL1ToL0BSparseTla<Arch::AtlasA2, ElementA,
         auto coord = srcTensor.coord();
 
         // SET LOAD2D parameters , loop axis: K or M, or 1
-        uint16_t madK = tla::get<1>(dstTensor.originShape());
+        uint16_t madK = tla::get<1, 0>(dstShape) * tla::get<1, 1>(dstShape);
 
         // k is c0Size_ aligned for f32
         uint16_t kC0 = CeilDiv(madK, tla::get<1, 0>(dstShape));
-        uint16_t nFraC0 = CeilDiv(tla::get<0>(dstTensor.originShape()), tla::get<0, 0>(dstShape));
+        uint16_t nFraC0 = tla::get<0, 1>(dstShape);
         uint16_t l0bLoop = 1;
         uint64_t l0bDstAddrStride = 0;
         uint64_t l0bSrcAddrStride = 0;
@@ -854,11 +854,11 @@ struct CopyL1ToL0BSparseTla<Arch::AtlasA2, ElementA,
         auto coord = srcTensor.coord();
 
         // SET LOAD2D parameters , loop axis: K or M, or 1
-        uint16_t madK = tla::get<0>(dstTensor.originShape());
+        uint16_t madK = tla::get<0, 0>(dstShape) * tla::get<0, 1>(dstShape);
 
         // k is c0Size_ aligned for f32
         uint16_t kC0 = CeilDiv(madK, tla::get<0, 0>(dstShape));
-        uint16_t nFraC0 = CeilDiv(tla::get<1>(dstTensor.originShape()), tla::get<1, 0>(dstShape));
+        uint16_t nFraC0 = tla::get<1, 1>(dstShape);
         uint16_t l0bLoop = 1;
         uint64_t l0bDstAddrStride = 0;
         uint64_t l0bSrcAddrStride = 0;
