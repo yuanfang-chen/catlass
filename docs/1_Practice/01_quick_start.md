@@ -2,11 +2,11 @@
 
 ## 环境准备
 
-> **说明**：请先行确认[基础依赖](../README.md#-软硬件配套说明)、[NPU驱动](https://www.hiascend.com/hardware/firmware-drivers/community)和固件已安装。
+> **说明**：请先行确认[基础依赖](../../README.md#软硬件配套说明)、[NPU驱动](https://www.hiascend.com/hardware/firmware-drivers/community)和固件已安装。
 
 1. **安装社区版CANN toolkit包**
 
-根据您所使用的[昇腾产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html)类别，请下载对应的CANN开发套件包`Ascend-cann-toolkit_{version}_linux-{arch}.run`，下载链接见[CANN toolkit](https://www.hiascend.com/zh/developer/download/community/result?module=cann)（有关CATLASS的版本支持情况详见[软件硬件配套说明](../README.md#软件硬件配套说明)）。
+根据您所使用的[昇腾产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html)类别，请下载对应的CANN开发套件包`Ascend-cann-toolkit_{version}_linux-{arch}.run`，下载链接见[CANN toolkit](https://www.hiascend.com/zh/developer/download/community/result?module=cann)（有关CATLASS的版本支持情况详见[软件硬件配套说明](../../README.md#软件硬件配套说明)）。
 
 随后安装CANN开发套件包（详情参考[CANN安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/softwareinst/instg/instg_0008.html?Mode=PmIns&InstallType=local&OS=openEuler&Software=cannToolKit)）。
 
@@ -43,7 +43,7 @@ git clone https://gitcode.com/cann/catlass.git
 
 ## 编译执行
 
-> 模板库提供了一套可复用的模板、基础组件，赋能矩阵乘法算子开发，算子样例可见[样例目录](../examples/)。
+> 模板库提供了一套可复用的模板、基础组件，赋能矩阵乘法算子开发，算子样例可见[样例目录](../../examples/)。
 
 1. **样例编译**
 
@@ -65,11 +65,11 @@ bash scripts/build.sh [options] <target>
 
  - `target`： 要编译的算子样例，可指定为特定的样例名，也可指定为：
    - `catlass_examples`：对当前仓样例进行全量编译。
-   - `python_extension`：编译pybind扩展，详见基于[Python调用CATLASS样例](../examples/python_extension/README.md)。
-   - `torch_library`：编译torch扩展，详见[Python调用CATLASS样例](../examples/python_extension/README.md)。
-   - `mstuner_catlass`：编译msTuner_CATLASS工具，详见[`mstuner_catlass`使用说明](../tools/tuner/README.md)。
+   - `python_extension`：编译pybind扩展，详见基于[Python调用CATLASS样例](../../examples/python_extension/README.md)。
+   - `torch_library`：编译torch扩展，详见[Python调用CATLASS样例](../../examples/python_extension/README.md)。
+   - `mstuner_catlass`：编译msTuner_CATLASS工具，详见[`mstuner_catlass`使用说明](../../tools/tuner/README.md)。
 
-以[basic_matmul](../examples/00_basic_matmul/README.md)样例编译过程为例，执行下述指令：
+以[basic_matmul](../../examples/00_basic_matmul/README.md)样例编译过程为例，执行下述指令：
 ```bash
 # 编译算子组件
 bash scripts/build.sh 00_basic_matmul
@@ -98,4 +98,4 @@ cd output/bin
 Compare success.
 ```
 
-请进一步参考[基础开发指南](./dev_guide.md#matmul算子开发)以开始第一个算子开发。
+请进一步参考[Host侧代码组装指南](./02_host_example_assembly.md)以开始第一个算子开发。

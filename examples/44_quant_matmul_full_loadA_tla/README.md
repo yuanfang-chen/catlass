@@ -22,7 +22,7 @@
 - A矩阵全载时，N轴越大，单核越能多次复用L1中的A矩阵、无需再从GM或L2Cache搬运A矩阵，性能收益就越大。
 - A矩阵全载时，N轴较小，无法复用A矩阵，性能收益较00_basic_matmul可能会出现劣化。
 - 若`problemShape.M > L1TileShape::M`，可使用`GemmIdentityBlockSwizzleL1FullLoad<SwizzleOffset, SwizzleDirection, AicCoreNum>`策略，使得每个核需要处理的基本块尽可能地连在一起，提升A矩阵分核全载时的块间复用率。
-- 若`problemShape.M <= L1TileShape::M`，即M方向不切块分核，此时使用`GemmIdentityBlockSwizzle`策略即可适用，常用的策略参数选取可参考[swizzle_explanation](./contents/advanced/swizzle_explanation.md)。
+- 若`problemShape.M <= L1TileShape::M`，即M方向不切块分核，此时使用`GemmIdentityBlockSwizzle`策略即可适用，常用的策略参数选取可参考[swizzle_explanation](../../docs/2_Design/01_kernel_design/02_swizzle.md)。
 - 以20个cube核为例，常用的`GemmIdentityBlockSwizzle`策略的基本块分核顺序为`0-1-2-...-18-19-0-1-2...-18-19-0-1-2...`，每个核需要处理的基本块跳跃分布，而`GemmIdentityBlockSwizzleL1FullLoad`策略的基本块分核顺序为`0-0..-0-1-1...-1-2-2...-19`，每个核需要处理的基本块连续分布。
 
 ## 性能收益
@@ -45,7 +45,7 @@
 - 测试环境说明：NPU型号为910B1，CANN包版本为9.0.0。
 
 ## 使用示例
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
+- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/1_Practice/01_quick_start.md#算子编译)
 - 执行算子
 
 ```

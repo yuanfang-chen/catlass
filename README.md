@@ -51,17 +51,16 @@ CATLASS(**CA**NN **T**emplates for **L**inear **A**lgebra **S**ubroutine**s**)�
 
 为快速体验CATLASS的算子开发与使用，请参考下述内容。
 
-- [快速入门](./docs/quickstart.md)：快速上手模板库使用，编译执行已有的算子样例。
-- [基础开发指南](./docs/dev_guide.md)：以基础Matmul算子为例，介绍基于CATLASS的算子开发实践；
-- [开发者实践](./docs/tutorials.md): 从算子编写至编译测试，再到Tiling调优与算子优化，从新手到进阶的实践示例。
+- [快速入门](./docs/1_Practice/01_quick_start.md)：快速上手模板库使用，编译执行已有的算子样例。
+- [基础开发指南](./docs/1_Practice/02_host_example_assembly.md)：以基础Matmul算子为例，介绍基于CATLASS的算子开发实践；
+- [开发者实践](./docs/README.md#1-practice): 从算子各层代码编写至编译测试，再到Tiling调优与算子优化，从新手到进阶的实践示例。
 
 ## 📚 进阶参考
 
 下述资料可助力您深入开展CATLASS算子的开发与调优，实现更优性能的GEMM类算子。
 
-- [CATLASS API](./docs/contents/advanced/api.md): 介绍CATLASS的分层特征与通用矩阵乘法GEMM API。
-- [CATLASS性能调测](./docs/evaluation_collections.md): 汇总CATLASS工程开发中的调测办法，有助于消除漏洞，分析性能的瓶颈点。
-- [CATLASS进阶实践](./docs/advanced_collections.md): 汇总CATLASS的进阶知识，如Tiling调参方法、Dispatch策略等，实现更高性能。
+- [CATLASS API](./docs/README.md#3-api): 介绍CATLASS的分层特征与通用矩阵乘法GEMM API。
+- [CATLASS设计总结](./docs/README.md#2-design): 汇总CATLASS工程的样例算法设计、swizzle策略、TLA设计等文档。
 
 ## 📁 目录结构说明
 
@@ -110,7 +109,7 @@ CATLASS所需的软硬件环境依赖如下：
 | [v1.2.1](https://gitcode.com/cann/catlass/releases/v1.2.1)~[v1.0.0](https://gitcode.com/cann/catlass/releases/v1.0.0) | [8.2.RC1.alpha002](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1.alpha002) | [Atlas A2训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) <br>[Atlas A3训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) |
 
 
-- 对于某些调测工具，可能需要较上述更新的CANN版本，详情参考[调测工具文档](./docs/evaluation_collections.md)。
+- 对于某些调测工具，可能需要较上述更新的CANN版本，详情参考[调测工具文档](./docs/1_Practice/08_evaluation.md)。
 - 上述9.0.0版本为正式版本，尚未发布，敬请期待。当前最新社区版本9.0.0.beta1**并不支持Ascend 950PR/Ascend 950DT**。
 
 下述环境经测试支持[当前CATLASS](https://gitcode.com/cann/catlass)构建：

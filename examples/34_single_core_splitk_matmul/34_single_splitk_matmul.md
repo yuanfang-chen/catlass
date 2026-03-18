@@ -1,8 +1,8 @@
 # CATLASS Single_core_splitK_Matmul 样例介绍
 
 ## 样例实现
-CATLASS [`34_single_core_splitk_matmul`样例](../../examples/34_single_core_splitk_matmul/README.md)算子是基于CATLASS Gemm API实现的昇腾亲和Matmul算子,针对大尺寸矩阵计算场景优化设计，关键算子件包括以下几部分:
- - **Example组装**：[single_core_splitk.cpp](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp)
+CATLASS [`34_single_core_splitk_matmul`样例](../34_single_core_splitk_matmul/README.md)算子是基于CATLASS Gemm API实现的昇腾亲和Matmul算子,针对大尺寸矩阵计算场景优化设计，关键算子件包括以下几部分:
+ - **Example组装**：[single_core_splitk.cpp](../34_single_core_splitk_matmul/single_core_splitk.cpp)
  - **Kernel实现**：
    - 主Kernel文件：[single_core_slicek_matmul.hpp](../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp)
    - 复用Padding组件：[padding_matmul.hpp](../../include/catlass/gemm/kernel/padding_matmul.hpp)
@@ -34,9 +34,9 @@ graph LR
 
 *生成要计算的左/右矩阵*
 
- - 计算各[输入矩阵的尺寸](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L71)
- - 在Host侧生成各[输入矩阵值](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L101)
- - 构造[Device侧输入](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L107)
+ - 计算各[输入矩阵的尺寸](../34_single_core_splitk_matmul/single_core_splitk.cpp#L71)
+ - 在Host侧生成各[输入矩阵值](../34_single_core_splitk_matmul/single_core_splitk.cpp#L101)
+ - 构造[Device侧输入](../34_single_core_splitk_matmul/single_core_splitk.cpp#L107)
 
 </details>
 
@@ -45,10 +45,10 @@ graph LR
 
 *为便于数据搬运的对齐，组装Padding对象*
 
- - 定义不同的[`PaddingTag`](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L90)
- - 通过PaddingBuilder组装出对于矩阵A/B的[Padding对象](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L95)
- - 预定义的[PaddingC对象](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L97)
- - 决定是否[启用PaddingC对象](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L98)
+ - 定义不同的[`PaddingTag`](../34_single_core_splitk_matmul/single_core_splitk.cpp#L90)
+ - 通过PaddingBuilder组装出对于矩阵A/B的[Padding对象](../34_single_core_splitk_matmul/single_core_splitk.cpp#L95)
+ - 预定义的[PaddingC对象](../34_single_core_splitk_matmul/single_core_splitk.cpp#L97)
+ - 决定是否[启用PaddingC对象](../34_single_core_splitk_matmul/single_core_splitk.cpp#L98)
 </details>
 
 <details>
@@ -56,12 +56,12 @@ graph LR
 
 *为便于数据搬运的对齐，先组装相关的Padding对象*
 
- - 定义各输入的[Layout特征](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L78)
- - 声明不同矩阵所对应的[类型情况](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L124)
- - 设置[Dispatch策略](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L139)（用于选取BlockMmad组件）
- - 设置L1和L0的[Tile尺寸](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L136)，用于优化从GM到L1的搬运过程
+ - 定义各输入的[Layout特征](../34_single_core_splitk_matmul/single_core_splitk.cpp#L78)
+ - 声明不同矩阵所对应的[类型情况](../34_single_core_splitk_matmul/single_core_splitk.cpp#L124)
+ - 设置[Dispatch策略](../34_single_core_splitk_matmul/single_core_splitk.cpp#L139)（用于选取BlockMmad组件）
+ - 设置L1和L0的[Tile尺寸](../34_single_core_splitk_matmul/single_core_splitk.cpp#L136)，用于优化从GM到L1的搬运过程
  - 使用优化后的TileCopy组件，用于...
- - 使用上述模板入参[组装BlockMmad](../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L162)
+ - 使用上述模板入参[组装BlockMmad](../10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L162)
 </details>
 
 <details>
@@ -69,15 +69,15 @@ graph LR
 
 *组装Kernel并实例化该对象，完成算子计算*
 
- - 使用新的S型[Swizzle策略](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L140)
- - 使用前述模板[组装Kernel](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L143)
- - 将[Kernel传入适配器](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L160)并[实例化](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L148)
- - 构造[入参参数](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L163)
+ - 使用新的S型[Swizzle策略](../34_single_core_splitk_matmul/single_core_splitk.cpp#L140)
+ - 使用前述模板[组装Kernel](../34_single_core_splitk_matmul/single_core_splitk.cpp#L143)
+ - 将[Kernel传入适配器](../34_single_core_splitk_matmul/single_core_splitk.cpp#L160)并[实例化](../34_single_core_splitk_matmul/single_core_splitk.cpp#L148)
+ - 构造[入参参数](../34_single_core_splitk_matmul/single_core_splitk.cpp#L163)
  - 向Kernel侧[传入参数](../../include/catlass/gemm/kernel/single_core_slicek_matmul.hpp#L150)
- - 调用Kernel层[Workspace计算](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L166)
- - 在Device侧[申请Workspace](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L166)(如有必要)
- - [适配器初始化算子](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L166)
- - [执行算子](../../examples/34_single_core_splitk_matmul/single_core_splitk.cpp#L166)
+ - 调用Kernel层[Workspace计算](../34_single_core_splitk_matmul/single_core_splitk.cpp#L166)
+ - 在Device侧[申请Workspace](../34_single_core_splitk_matmul/single_core_splitk.cpp#L166)(如有必要)
+ - [适配器初始化算子](../34_single_core_splitk_matmul/single_core_splitk.cpp#L166)
+ - [执行算子](../34_single_core_splitk_matmul/single_core_splitk.cpp#L166)
 </details>
 
 <details>
@@ -85,10 +85,10 @@ graph LR
 
 *完成最后结果的验证与回收处理*
 
-- 将算子输出结果[搬回host侧](../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L213)
-- [计算golden标杆](../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L216)
-- [精度比对](../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L221)
-- [释放输入输出和workspace](../../examples/10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L228)
+- 将算子输出结果[搬回host侧](../10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L213)
+- [计算golden标杆](../10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L216)
+- [精度比对](../10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L221)
+- [释放输入输出和workspace](../10_grouped_matmul_slice_m_per_token_dequant/grouped_matmul_slice_m_per_token_dequant.cpp#L228)
 
 </details>
 
@@ -181,7 +181,7 @@ if (atomicAdd) {
 
 <summary><strong>数据搬运理论建模</strong></summary>
 
-我们首先分析下基础Matmul（详见本仓[00_basic_matmul](../../examples/00_basic_matmul/README.md)样例）的内存访问量。设矩阵乘的尺寸为$(M, N, K)$，L1上的Tile尺寸相应为$m$, $n$, $k$。假设二者对齐。则单个分形（结果）矩阵从GM（Global Memory）至L1所需的搬运量是$K(mk+kn)/k$，加之分形矩阵个数为$MN/mn$，因此总的访问量为$MNK(1/m+1/n)$。另一方面，由于在L0C上进行累加，因此搬出的单位数据量即为$MN$。
+我们首先分析下基础Matmul（详见本仓[00_basic_matmul](../00_basic_matmul/README.md)样例）的内存访问量。设矩阵乘的尺寸为$(M, N, K)$，L1上的Tile尺寸相应为$m$, $n$, $k$。假设二者对齐。则单个分形（结果）矩阵从GM（Global Memory）至L1所需的搬运量是$K(mk+kn)/k$，加之分形矩阵个数为$MN/mn$，因此总的访问量为$MNK(1/m+1/n)$。另一方面，由于在L0C上进行累加，因此搬出的单位数据量即为$MN$。
 再考虑使用本优化策略后的内存访问，设复用左矩阵，则单核总的数据搬运量为$mK + KN$，总的访问量是$(mK + KN)M/m$，也即$MNK(1/m+1/N)$，小于基础Matmul的情形。另外由于计算结果并不能在L0C上进行累加，需“随算随搬”，因此搬出的数据量为$MNK/k$， 较基础有一定升高。
 | 类别 | 内存访问操作总量 | 
 | --- | ------- | 
@@ -250,7 +250,7 @@ for (uint32_t loopIdx = 0; loopIdx < coreLoops; ++loopIdx) {
 
 
 说明：
- - 标杆为[`BasicMatmul`](../../examples/00_basic_matmul/README.md)算子；
+ - 标杆为[`BasicMatmul`](../00_basic_matmul/README.md)算子；
  - 统计耗时均为核函数总耗时，使用[`msprof`](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850alpha001/devaids/optool/atlasopdev_16_0082.html)工具得到；
  - 上述测试例中A，B及C矩阵均为`layout::RowMajor`排布方式；
  - 测试环境说明：NPU型号为910B2，CANN包版本为8.2.RC1

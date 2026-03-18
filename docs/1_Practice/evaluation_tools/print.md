@@ -45,7 +45,7 @@
 
 ### 编译运行
 
-1. 基于[快速上手](../../README.md#快速上手)，打开工具的编译开关`--enable_print`， 使能设备侧打印特性编译算子样例。
+1. 基于[快速上手](../01_quick_start.md)，打开工具的编译开关`--enable_print`， 使能设备侧打印特性编译算子样例。
 
 ```bash
 bash scripts/build.sh --enable_print 09_splitk_matmul
