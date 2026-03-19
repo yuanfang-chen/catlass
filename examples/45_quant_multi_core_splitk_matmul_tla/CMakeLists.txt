@@ -7,4 +7,4 @@
 # ----------------------------------------------------------------------------
 
 set_source_files_properties(quant_multi_core_splitk_matmul_tla.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(46_quant_multi_core_splitk_matmul_tla mix quant_multi_core_splitk_matmul_tla.cpp)
+catlass_example_add_executable(45_quant_multi_core_splitk_matmul_tla mix quant_multi_core_splitk_matmul_tla.cpp)
