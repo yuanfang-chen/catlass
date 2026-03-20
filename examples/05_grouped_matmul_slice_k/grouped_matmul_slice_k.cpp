@@ -58,13 +58,13 @@ static void Run(const Options &options) {
 
     const fp16_t fp16_tLower = -5.0;
     const fp16_t fp16_tUpper = 5.0;
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
-    std::vector<fp16_t> hostC(lenC);
-    golden::FillRandomData<fp16_t>(hostA, fp16_tLower, fp16_tUpper);
-    golden::FillRandomData<fp16_t>(hostB, fp16_tLower, fp16_tUpper);
+    std::vector<host::half> hostA(lenA);
+    std::vector<host::half> hostB(lenB);
+    std::vector<host::half> hostC(lenC);
+    golden::FillRandomData<host::half>(hostA, fp16_tLower, fp16_tUpper);
+    golden::FillRandomData<host::half>(hostB, fp16_tLower, fp16_tUpper);
     // Pre-fill the hostC to verify the result when Ki=0
-    golden::FillRandomData<fp16_t>(hostC, fp16_tLower, fp16_tUpper);
+    golden::FillRandomData<host::half>(hostC, fp16_tLower, fp16_tUpper);
     auto groupList = golden::GenerateGroupList<int64_t>(k, problemCount);
 
     size_t sizeGroupList = problemCount * sizeof(int64_t);

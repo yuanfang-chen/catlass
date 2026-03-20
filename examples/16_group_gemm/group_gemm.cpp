@@ -175,9 +175,9 @@ static void Run(Options &options) {
     size_t sizeB = allKNCnt * sizeof(fp16_t);
     size_t sizeX = allMNCnt * sizeof(fp16_t);
     size_t sizeC = allMNCnt * sizeof(fp16_t);
-    std::vector<fp16_t> hostA(allMKCnt);
-    std::vector<fp16_t> hostB(allKNCnt);
-    std::vector<fp16_t> hostX(allMNCnt);
+    std::vector<host::half> hostA(allMKCnt);
+    std::vector<host::half> hostB(allKNCnt);
+    std::vector<host::half> hostX(allMNCnt);
     golden::FillRandomData(hostA, -1.0f, 1.0f);
     golden::FillRandomData(hostB, -1.0f, 1.0f);
     golden::FillRandomData(hostX, -1.0f, 1.0f);
@@ -296,7 +296,7 @@ static void Run(Options &options) {
     groupgemm_op.CanImplement(arguments);
     RunAdapter(groupgemm_op, arguments, stream, aicCoreNum, fftsAddr);
 
-    std::vector<fp16_t> hostRes(allMNCnt);
+    std::vector<host::half> hostRes(allMNCnt);
     ACL_CHECK(aclrtMemcpy(hostRes.data(), sizeX, deviceX, sizeX, ACL_MEMCPY_DEVICE_TO_HOST));
     std::vector<float> hostGolden(allMNCnt);
     golden::ComputeGroupGemm(

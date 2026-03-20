@@ -63,10 +63,10 @@ static void Run(const Options &options) {
     LayoutB layoutB = LayoutB::template MakeLayout<ElementB>(k, n);
     LayoutC layoutC{m, n};
 
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
-    golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-    golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+    std::vector<host::half> hostA(lenA);
+    std::vector<host::half> hostB(lenB);
+    golden::FillRandomData<host::half>(hostA, -5.0f, 5.0f);
+    golden::FillRandomData<host::half>(hostB, -5.0f, 5.0f);
 
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -117,7 +117,7 @@ static void Run(const Options &options) {
         ACL_CHECK(aclrtFree(deviceWorkspace));
     }
 
-    std::vector<fp16_t> hostC(lenC);
+    std::vector<host::half> hostC(lenC);
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);

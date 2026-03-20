@@ -67,8 +67,8 @@ static void Run(const Options &options) {
 
     std::vector<int8_t> hostA(lenA);
     std::vector<int8_t> hostB(lenB);
-    std::vector<fp16_t> hostScale(lenScale);
-    std::vector<fp16_t> hostPerTokenScale(lenPerTokenScale);
+    std::vector<host::half> hostScale(lenScale);
+    std::vector<host::half> hostPerTokenScale(lenPerTokenScale);
     golden::FillRandomData(hostA, -16, 16);              // Fill with random data, ranging from -16 to 16.
     golden::FillRandomData(hostB, -16, 16);              // Fill with random data, ranging from -16 to 16.
     golden::FillRandomData(hostScale, 0.0, 1.0);         // Fill with random data, ranging from 0.0 to 1.0
@@ -197,7 +197,7 @@ static void Run(const Options &options) {
     }
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
-    std::vector<fp16_t> hostD(lenD);
+    std::vector<host::half> hostD(lenD);
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenD);

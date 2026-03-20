@@ -291,8 +291,8 @@ static void Run(const Options &options)
     }
     ACL_CHECK(aclrtSynchronizeStream(stream));
     // Copy the result from device to host
-    vector<fp16_t> oHostHalf(qoSize / sizeof(fp16_t));
-    vector<bfloat16> oHostBf16(qoSize / sizeof(bfloat16), (bfloat16)2.1);
+    vector<host::half> oHostHalf(qoSize / sizeof(fp16_t));
+    vector<host::bfloat16_t> oHostBf16(qoSize / sizeof(bfloat16), (bfloat16)2.1);
     if (dataType == "half") {
         ACL_CHECK(aclrtMemcpy(oHostHalf.data(), qoSize, oDevice, qoSize, ACL_MEMCPY_DEVICE_TO_HOST));
     } else if (dataType == "bf16") {

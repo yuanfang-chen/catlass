@@ -65,10 +65,10 @@ static void Run(const Options &options) {
     LayoutC layoutD{m, n};
 
     // Prepare input data A, B, and X
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
-    golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-    golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+    std::vector<host::half> hostA(lenA);
+    std::vector<host::half> hostB(lenB);
+    golden::FillRandomData<host::half>(hostA, -5.0f, 5.0f);
+    golden::FillRandomData<host::half>(hostB, -5.0f, 5.0f);
 
     // Allocate device memory and copy data from host to device
     uint8_t *deviceA{nullptr};
@@ -142,7 +142,7 @@ static void Run(const Options &options) {
     }
 
     // Copy the result from device to host
-    std::vector<fp16_t> hostD(lenD);
+    std::vector<host::half> hostD(lenD);
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     // Compute the golden result

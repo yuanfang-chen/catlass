@@ -93,8 +93,8 @@ static void Run(const Options &options) {
 
     std::vector<int8_t> hostA(lenA);
     std::vector<int8_t> hostB(lenB);
-    std::vector<bfloat16> hostScale(lenScale);
-    std::vector<bfloat16> hostPerTokenScale(lenPerTokenScale);
+    std::vector<host::bfloat16_t> hostScale(lenScale);
+    std::vector<host::bfloat16_t> hostPerTokenScale(lenPerTokenScale);
     golden::FillRandomData(hostA, -16, 16);
     golden::FillRandomData(hostB, -16, 16);
     golden::FillRandomData(hostScale, 0.0, 1.0);
@@ -209,7 +209,7 @@ static void Run(const Options &options) {
     matmulOp(stream, aicCoreNum, fftsAddr);
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
-    std::vector<bfloat16> hostD(lenD);
+    std::vector<host::bfloat16_t> hostD(lenD);
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenD);

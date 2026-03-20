@@ -54,8 +54,8 @@ static void Run(const Options &options) {
     using LayoutB = layout::ColumnMajor;
     using LayoutC = layout::RowMajor;
 
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
+    std::vector<host::half> hostA(lenA);
+    std::vector<host::half> hostB(lenB);
     golden::FillRandomData(hostA, -5.0, 5.0);
     golden::FillRandomData(hostB, -5.0, 5.0);
     auto groupList = golden::GenerateGroupList<int64_t>(m, problemCount);
@@ -175,7 +175,7 @@ static void Run(const Options &options) {
 
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
-    std::vector<fp16_t> hostC(lenC);
+    std::vector<host::half> hostC(lenC);
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<GemmCoord> problemShapeList(problemCount);

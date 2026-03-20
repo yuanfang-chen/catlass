@@ -63,10 +63,10 @@ static void Run(const Options &options) {
     bool aNeedPadding = IsNeedPadding(layoutA, align);
     bool bNeedPadding = IsNeedPadding(layoutB, align);
 
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
-    golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-    golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+    std::vector<host::half> hostA(lenA);
+    std::vector<host::half> hostB(lenB);
+    golden::FillRandomData<host::half>(hostA, -5.0f, 5.0f);
+    golden::FillRandomData<host::half>(hostB, -5.0f, 5.0f);
 
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -99,7 +99,7 @@ static void Run(const Options &options) {
 
     using BlockMmad = Gemm::Block::BlockMmad<DispatchPolicy, L1TileShape, L0TileShape, AType, BType, CType>;
     using BlockEpilogue = void;
-    std::vector<fp16_t> hostC(lenC);
+    std::vector<host::half> hostC(lenC);
 
     // After the Matmul computation is completed, launch the ReduceAdd kernel to accumulate the partial sums.
     constexpr uint32_t computeLength = 192 * 1024 / sizeof(float);

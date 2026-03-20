@@ -25,8 +25,10 @@
 
 #include "options.hpp"
 
-using op::bfloat16;
-using op::fp16_t;
+namespace Catlass::host {
+using half = op::fp16_t;
+using bfloat16_t = op::bfloat16;
+} // namespace Catlass::host
 
 extern "C" int rtGetC2cCtrlAddr(uint64_t *, uint32_t *);
 
@@ -42,8 +44,8 @@ extern "C" int rtGetC2cCtrlAddr(uint64_t *, uint32_t *);
 // Macro function for unwinding rt errors.
 #define RT_CHECK(status)                                                                                               \
     do {                                                                                                               \
-        int32_t error = status;                                                                                      \
-        if (error != 0) {                                                                                  \
+        int32_t error = status;                                                                                        \
+        if (error != 0) {                                                                                              \
             std::cerr << __FILE__ << ":" << __LINE__ << " rtError:" << error << std::endl;                             \
         }                                                                                                              \
     } while (0)
@@ -51,7 +53,8 @@ extern "C" int rtGetC2cCtrlAddr(uint64_t *, uint32_t *);
 /**
  * Function for read file.
  */
-inline bool ReadFile(const std::string &filePath, void *buffer, size_t bufferSize) {
+inline bool ReadFile(const std::string &filePath, void *buffer, size_t bufferSize)
+{
     if (buffer == nullptr) {
         printf("Read file %s failed. Buffer is nullptr.\n", filePath.c_str());
         return false;
@@ -87,7 +90,8 @@ inline void RunAdapter(
     aclrtStream stream,
     uint32_t coreNum,
     uint64_t fftsAddr = 0
-) {
+)
+{
     size_t sizeWorkspace = opAdapter.GetWorkspaceSize(args);
     uint8_t *deviceWorkspace = nullptr;
     if (sizeWorkspace > 0) {
@@ -102,7 +106,8 @@ inline void RunAdapter(
 }
 
 namespace Catlass {
-inline bool IsNeedPadding(layout::RowMajor layout, uint32_t align) {
+inline bool IsNeedPadding(layout::RowMajor layout, uint32_t align)
+{
     // If the stride is greater than 65536, padding is required to reduce the stride.
     if (layout.stride(0) < 65536) {
         return layout.stride(0) % align != 0;
@@ -111,7 +116,8 @@ inline bool IsNeedPadding(layout::RowMajor layout, uint32_t align) {
     }
 }
 
-inline bool IsNeedPadding(layout::ColumnMajor layout, uint32_t align) {
+inline bool IsNeedPadding(layout::ColumnMajor layout, uint32_t align)
+{
     // If the stride is greater than 65536, padding is required to reduce the stride.
     if (layout.stride(1) < 65536) {
         return layout.stride(1) % align != 0;
@@ -120,11 +126,13 @@ inline bool IsNeedPadding(layout::ColumnMajor layout, uint32_t align) {
     }
 }
 
-inline bool IsNeedPadding(layout::zN layout, uint32_t align) {
+inline bool IsNeedPadding(layout::zN layout, uint32_t align)
+{
     return false;
 }
 
-inline bool IsNeedPadding(layout::nZ layout, uint32_t align) {
+inline bool IsNeedPadding(layout::nZ layout, uint32_t align)
+{
     return false;
 }
 } // namespace Catlass

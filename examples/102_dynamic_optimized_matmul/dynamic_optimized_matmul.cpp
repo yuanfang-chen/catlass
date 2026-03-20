@@ -18,8 +18,8 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
 {
     LayoutTag layoutTagC = LayoutTag::TagRowMajor;
     TilingParams tilingParams{m, n, k, layoutTagA, layoutTagB, layoutTagC};
-    DoTilingAndSelectKernel<fp16_t>(tilingParams, platformInfo);
-    PrintTilingParams<fp16_t>(tilingParams, platformInfo);
+    DoTilingAndSelectKernel<host::half>(tilingParams, platformInfo);
+    PrintTilingParams<host::half>(tilingParams, platformInfo);
 
     size_t lenA = static_cast<size_t>(m) * k;
     size_t lenB = static_cast<size_t>(k) * n;
@@ -29,12 +29,12 @@ void Run(aclrtStream &stream, uint32_t m, uint32_t n, uint32_t k, LayoutTag layo
     size_t sizeB = lenB * sizeof(fp16_t);
     size_t sizeC = lenC * sizeof(fp16_t);
 
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
-    std::vector<fp16_t> hostC(lenC);
+    std::vector<host::half> hostA(lenA);
+    std::vector<host::half> hostB(lenB);
+    std::vector<host::half> hostC(lenC);
 
-    Catlass::golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-    Catlass::golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+    Catlass::golden::FillRandomData<host::half>(hostA, -5.0f, 5.0f);
+    Catlass::golden::FillRandomData<host::half>(hostB, -5.0f, 5.0f);
 
     uint8_t *dA, *dB, *dC, *dW, *dTilingParams;
 

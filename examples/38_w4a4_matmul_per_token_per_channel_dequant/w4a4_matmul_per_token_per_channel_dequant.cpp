@@ -209,7 +209,7 @@ void Run(Options const &options)
     ACL_CHECK(aclrtFree(deviceScale));
     ACL_CHECK(aclrtFree(devicePerTokenScale));
 
-    std::vector<bfloat16> hostD(sizeD);
+    std::vector<host::bfloat16_t> hostD(sizeD);
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
     ACL_CHECK(aclrtFree(deviceD));
 

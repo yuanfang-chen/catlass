@@ -54,21 +54,21 @@ static void Run(const Options &options) {
     size_t sizeC = lenC * sizeof(fp16_t);
 
     // allocate memory of A and copy to device side
-    std::vector<fp16_t> hostA(lenA, 1.0);
-    golden::FillRandomData<fp16_t>(hostA, -5, 5);
+    std::vector<host::half> hostA(lenA, 1.0);
+    golden::FillRandomData<host::half>(hostA, -5, 5);
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceA, sizeA, hostA.data(), sizeA, ACL_MEMCPY_HOST_TO_DEVICE));
 
     // allocate memory of B and copy to device side
-    std::vector<fp16_t> hostB(lenB, 1.0);
-    golden::FillRandomData<fp16_t>(hostB, -5, 5);
+    std::vector<host::half> hostB(lenB, 1.0);
+    golden::FillRandomData<host::half>(hostB, -5, 5);
     uint8_t *deviceB{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceB), sizeB, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceB, sizeB, hostB.data(), sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
 
     // allocate memory of C
-    std::vector<fp16_t> hostC(lenC);
+    std::vector<host::half> hostC(lenC);
     uint8_t *deviceC{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceC), sizeC, ACL_MEM_MALLOC_HUGE_FIRST));
 

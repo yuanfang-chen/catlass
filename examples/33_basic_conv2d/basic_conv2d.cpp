@@ -146,10 +146,10 @@ void Run(Options const &options)
     LayoutFilter layoutFilter{cin1, kh, kw, cout, c0};
     LayoutOutput layoutOutput{batch, cout1, ho, wo, c0};
 
-    std::vector<fp16_t> hostFmap(lenFmap);
-    std::vector<fp16_t> hostFilter(lenFilter);
-    golden::FillRandomData<fp16_t>(hostFmap, -5.0f, 5.0f);
-    golden::FillRandomData<fp16_t>(hostFilter, -5.0f, 5.0f);
+    std::vector<host::half> hostFmap(lenFmap);
+    std::vector<host::half> hostFilter(lenFilter);
+    golden::FillRandomData<host::half>(hostFmap, -5.0f, 5.0f);
+    golden::FillRandomData<host::half>(hostFilter, -5.0f, 5.0f);
 
     uint8_t *deviceFmap{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceFmap), sizeFmap, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -208,7 +208,7 @@ void Run(Options const &options)
         ACL_CHECK(aclrtFree(deviceWorkspace));
     }
 
-    std::vector<fp16_t> hostOutput(lenOutput);
+    std::vector<host::half> hostOutput(lenOutput);
     ACL_CHECK(aclrtMemcpy(hostOutput.data(), sizeOutput, deviceOutput, sizeOutput, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenOutput);

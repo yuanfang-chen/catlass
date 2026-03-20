@@ -41,7 +41,7 @@ void DoTilingB16Layout00(TilingParams &tilingParams, PlatformInfo& platformInfo)
         n1 = RoundUp(n, 16);
         uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
         uint32_t m1t = m1;
-        while (JudgeSpace<fp16_t>(m1t + 16, n1, k1, platformInfo)) {
+        while (JudgeSpace<host::half>(m1t + 16, n1, k1, platformInfo)) {
             m1t += 16;
             uint32_t blocks = CeilDiv(m, m1t) * CeilDiv(n, n1);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
@@ -54,7 +54,7 @@ void DoTilingB16Layout00(TilingParams &tilingParams, PlatformInfo& platformInfo)
         m1 = 128;
         n1 = 256;
     }
-    k1 = GetMaxK1<fp16_t>(m1, n1, platformInfo);
+    k1 = GetMaxK1<host::half>(m1, n1, platformInfo);
     SetTile(tilingParams, m1, n1, k1);
 }
 
@@ -79,7 +79,7 @@ void DoTilingB16Layout01(TilingParams &tilingParams, PlatformInfo& platformInfo)
     uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
     if (m < n) {
         uint32_t n1t = n1;
-        while (JudgeSpace<fp16_t>(m1, n1t + 16, k1, platformInfo)) {
+        while (JudgeSpace<host::half>(m1, n1t + 16, k1, platformInfo)) {
             n1t += 16;
             uint32_t blocks = CeilDiv(m, m1) * CeilDiv(n, n1t);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
@@ -90,7 +90,7 @@ void DoTilingB16Layout01(TilingParams &tilingParams, PlatformInfo& platformInfo)
         BalanceWorkload(n, m, n1, m1, 64, platformInfo); 
     } else {
         uint32_t m1t = m1;
-        while (JudgeSpace<fp16_t>(m1t + 16, n1, k1, platformInfo)) {
+        while (JudgeSpace<host::half>(m1t + 16, n1, k1, platformInfo)) {
             m1t += 16;
             uint32_t blocks = CeilDiv(m, m1t) * CeilDiv(n, n1);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
@@ -109,7 +109,7 @@ void DoTilingB16Layout01(TilingParams &tilingParams, PlatformInfo& platformInfo)
             n1 = 128;
         }
     }
-    k1 = GetMaxK1<fp16_t>(m1, n1, platformInfo);
+    k1 = GetMaxK1<host::half>(m1, n1, platformInfo);
     SetTile(tilingParams, m1, n1, k1);
 }
 
@@ -158,7 +158,7 @@ void DoTilingB16Layout10(TilingParams &tilingParams, PlatformInfo& platformInfo)
     }
     m1 = m1 / 16 * 16;
     n1 = n1 / 16 * 16;
-    k1 = GetMaxK1<fp16_t>(m1, n1, platformInfo);
+    k1 = GetMaxK1<host::half>(m1, n1, platformInfo);
     SetTile(tilingParams, m1, n1, k1); 
 }
 
@@ -183,7 +183,7 @@ void DoTilingB16Layout11(TilingParams &tilingParams, PlatformInfo& platformInfo)
         m1 = RoundUp(m, 16);
         uint32_t maxBlocks = RoundUp(CeilDiv(m, m1) * CeilDiv(n, n1), platformInfo.coreNum);
         uint32_t n1t = n1;
-        while (JudgeSpace<fp16_t>(n1t + 16, m1, k1, platformInfo)) {
+        while (JudgeSpace<host::half>(n1t + 16, m1, k1, platformInfo)) {
             n1t += 16;
             uint32_t blocks = CeilDiv(n, n1t) * CeilDiv(m, m1);
             if (blocks <= maxBlocks - platformInfo.coreNum) {
@@ -202,7 +202,7 @@ void DoTilingB16Layout11(TilingParams &tilingParams, PlatformInfo& platformInfo)
         m1 = 128;
         n1 = 256;
     }
-    k1 = GetMaxK1<fp16_t>(m1, n1, platformInfo);
+    k1 = GetMaxK1<host::half>(m1, n1, platformInfo);
     SetTile(tilingParams, m1, n1, k1);
 }
 

@@ -404,7 +404,7 @@ static void Run(const Options &options) {
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
     // test precision
-    std::vector<bfloat16> hostD(lenD);
+    std::vector<host::bfloat16_t> hostD(lenD);
     ACL_CHECK(aclrtMemcpy(hostD.data(), sizeD, deviceD, sizeD, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenD);

@@ -58,10 +58,10 @@ static void Run(const Options &options) {
 
     const fp16_t fp16_tLower = -5.0;
     const fp16_t fp16_tUpper = 5.0;
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
-    golden::FillRandomData<fp16_t>(hostA, fp16_tLower, fp16_tUpper);
-    golden::FillRandomData<fp16_t>(hostB, fp16_tLower, fp16_tUpper);
+    std::vector<host::half> hostA(lenA);
+    std::vector<host::half> hostB(lenB);
+    golden::FillRandomData<host::half>(hostA, fp16_tLower, fp16_tUpper);
+    golden::FillRandomData<host::half>(hostB, fp16_tLower, fp16_tUpper);
     auto groupList = golden::GenerateGroupList(k, problemCount);
 
     // crate grouped matmul problem shapes and layouts
@@ -163,7 +163,7 @@ static void Run(const Options &options) {
 
     ACL_CHECK(aclrtSynchronizeStream(stream));
 
-    std::vector<fp16_t> hostC(lenC);
+    std::vector<host::half> hostC(lenC);
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenC);

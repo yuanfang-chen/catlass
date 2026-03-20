@@ -136,6 +136,34 @@ if [[ -z "$TARGET" ]]; then
     exit 1
 fi
 
+# Check if googletest is needed and pull it if not present
+NEED_GOOGLETEST=false
+
+# Check if --tests option is used
+for option in "${CMAKE_OPTIONS[@]}"; do
+    if [[ "$option" == "-DBUILD_TESTS=True" ]]; then
+        NEED_GOOGLETEST=true
+        break
+    fi
+done
+
+# Check if building test targets
+if [[ "$TARGET" == test_* ]]; then
+    NEED_GOOGLETEST=true
+fi
+
+if [[ "$NEED_GOOGLETEST" == true ]]; then
+    GTEST_DIR="$CMAKE_SOURCE_DIR/3rdparty/googletest"
+    if [[ ! -d "$GTEST_DIR" ]] || [[ ! -f "$GTEST_DIR/CMakeLists.txt" ]]; then
+        echo -e "${INFO}googletest not found, pulling it as submodule...${NC}"
+        git submodule update --init --recursive 3rdparty/googletest
+        if [[ $? -ne 0 ]]; then
+            echo -e "${ERROR}Failed to pull googletest submodule${NC}"
+            exit 1
+        fi
+    fi
+fi
+
 mkdir -p "$BUILD_DIR" "$OUTPUT_DIR"
 
 function build_python_extension() {

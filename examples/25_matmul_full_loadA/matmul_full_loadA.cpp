@@ -59,10 +59,10 @@ static void Run(const Options &options) {
     LayoutB layoutB{k, n};
     LayoutC layoutC{m, n};
 
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
-    golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-    golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+    std::vector<host::half> hostA(lenA);
+    std::vector<host::half> hostB(lenB);
+    golden::FillRandomData<host::half>(hostA, -5.0f, 5.0f);
+    golden::FillRandomData<host::half>(hostB, -5.0f, 5.0f);
 
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -86,7 +86,7 @@ static void Run(const Options &options) {
     using L1TileShape = GemmShape<128, 256, 256>;
     using L0TileShape = GemmShape<128, 256, 64>;
 
-    std::vector<fp16_t> hostC(lenC);
+    std::vector<host::half> hostC(lenC);
 
     uint32_t L1UsedSpace = L1TileShape::M * k * sizeof(fp16_t) + L1TileShape::K * L1TileShape::N * 2 * sizeof(fp16_t);
 

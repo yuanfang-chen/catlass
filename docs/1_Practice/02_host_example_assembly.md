@@ -106,10 +106,10 @@ static void Run(const Options &options) {
     LayoutC layoutC{m, n};
 
     // 初始化输入数据
-    std::vector<fp16_t> hostA(lenA);
-    std::vector<fp16_t> hostB(lenB);
-    golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-    golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+    std::vector<host::half> hostA(lenA);
+    std::vector<host::half> hostB(lenB);
+    golden::FillRandomData<host::half>(hostA, -5.0f, 5.0f);
+    golden::FillRandomData<host::half>(hostB, -5.0f, 5.0f);
 
     // 申请A矩阵在device上的内存，并将A矩阵拷贝至device
     uint8_t *deviceA{nullptr};
@@ -176,7 +176,7 @@ static void Run(const Options &options) {
     }
     
     // 将输出数据搬出
-    std::vector<fp16_t> hostC(lenC);
+    std::vector<host::half> hostC(lenC);
     ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
     
     // 计算精度标杆并与输出数据比对
@@ -254,10 +254,10 @@ LayoutC layoutC{m, n};
 - 填充随机数据
 
 ```cpp
-std::vector<fp16_t> hostA(lenA);
-std::vector<fp16_t> hostB(lenB);
-golden::FillRandomData<fp16_t>(hostA, -5.0f, 5.0f);
-golden::FillRandomData<fp16_t>(hostB, -5.0f, 5.0f);
+std::vector<host::half> hostA(lenA);
+std::vector<host::half> hostB(lenB);
+golden::FillRandomData<host::half>(hostA, -5.0f, 5.0f);
+golden::FillRandomData<host::half>(hostB, -5.0f, 5.0f);
 ```
 
 ### 3. 设备内存申请与数据拷贝
@@ -340,7 +340,7 @@ ACL_CHECK(aclrtSynchronizeStream(stream));
 
 ```cpp
 // 将输出数据搬出
-std::vector<fp16_t> hostC(lenC);
+std::vector<host::half> hostC(lenC);
 ACL_CHECK(aclrtMemcpy(hostC.data(), sizeC, deviceC, sizeC, ACL_MEMCPY_DEVICE_TO_HOST));
 
 // 计算精度标杆并与输出数据比对

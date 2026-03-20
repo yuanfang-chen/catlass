@@ -149,9 +149,9 @@ static void Run(const Options &options) {
     LayoutFilter layoutFilter{kdc1khkw, n1, n0, cin0};
     LayoutOut layoutOut{n, dout, cout1, ho * wo, cout0};
 
-    std::vector<fp16_t> hostFmap(lenFmap);
-    std::vector<fp16_t> hostFilter(lenFilter);
-    std::vector<fp16_t> hostBias(lenBias);
+    std::vector<host::half> hostFmap(lenFmap);
+    std::vector<host::half> hostFilter(lenFilter);
+    std::vector<host::half> hostBias(lenBias);
     ReadFile("./data/fmap.bin", hostFmap.data(), sizeFmap);
     ReadFile("./data/weight.bin", hostFilter.data(), sizeFilter);
     ReadFile("./data/bias.bin", hostBias.data(), sizeBias);
@@ -221,7 +221,7 @@ static void Run(const Options &options) {
         ACL_CHECK(aclrtFree(deviceWorkspace));
     }
 
-    std::vector<fp16_t> hostOut(lenOut);
+    std::vector<host::half> hostOut(lenOut);
     ACL_CHECK(aclrtMemcpy(hostOut.data(), sizeOut, deviceOut, sizeOut, ACL_MEMCPY_DEVICE_TO_HOST));
 
     std::vector<float> hostGolden(lenOut);
