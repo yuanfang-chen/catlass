@@ -118,6 +118,7 @@ struct BlockMmadTla {
 #include "catlass/gemm/block/block_mmad_fai_pv_head_tail.hpp"
 #include "catlass/gemm/block/block_mmad_fai_pv_normal.hpp"
 #include "catlass/gemm/block/block_mmad_pingpong_full_loadA.hpp"
+#include "catlass/gemm/block/block_mmad_pingpong_full_loadA_tla.hpp"
 #include "catlass/gemm/block/block_mmad_pingpong_with_prologue.hpp"
 #include "catlass/gemm/block/block_mmad_pingpong_slice_k_with_prologue.hpp"
 #include "catlass/gemm/block/block_mmad_dynamic_common.hpp"
@@ -138,6 +139,7 @@ struct BlockMmadTla {
 #endif
 
 #include "catlass/gemm/block/block_mmad_pingpong_tla.hpp"
+#include "catlass/gemm/block/block_mmad_pingpong_dequant_tla.hpp"
 #include "catlass/gemm/block/block_mmad_pingpong_tla_v2.hpp"
 #include "catlass/gemm/block/block_mmad_preload_tla.hpp"
 #include "catlass/gemm/block/block_mmad_preload_async_with_callback_tla.hpp"
