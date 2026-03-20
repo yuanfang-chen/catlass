@@ -142,7 +142,6 @@ set(EXAMPLE_ATLASA2
     40_flash_attention_infer_tla
     41_sparse_matmul_tla
     42_quant_optimized_matmul_tla
-    44_quant_matmul_full_loadA_tla
     102_dynamic_optimized_matmul
     103_dynamic_optimized_quant_matmul_per_token_basic
 )
@@ -150,7 +149,6 @@ set(EXAMPLE_ATLASA2
 set(EXAMPLE_ASCEND950
     43_ascend950_basic_matmul
     47_ascend950_grouped_matmul_slice_m_per_token_dequant
-    48_ascend950_grouped_matmul_slice_m_per_tensor_per_channel_dequant
 )
 
 if(CATLASS_ARCH STREQUAL "2201")
