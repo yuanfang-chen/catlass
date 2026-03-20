@@ -103,7 +103,7 @@ tile 坐标表示“第几个 tile”，不是第几个元素。例如在 `tileS
 
 ## 用一个完整示例理解 `coord()`
 
-下面用同一个矩阵，串联 `MakeTensor`、`GetTile` 和切片三种情形。
+下面用同一个矩阵，串联 `MakeTensor`、`GetTile` 几种情形。
 
 ```cpp
 using namespace tla;
