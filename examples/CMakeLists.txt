@@ -53,12 +53,6 @@ if(DEFINED ENABLE_ASCENDC_DUMP AND ENABLE_ASCENDC_DUMP)
     link_libraries(ascend_dump)
 endif()
 
-# compile options for msSanitizer
-if(DEFINED ENABLE_MSSANITIZER AND ENABLE_MSSANITIZER)
-    add_compile_options("SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-g --cce-enable-sanitizer>")
-    add_link_options("SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-sanitizer --cce-aicore-arch=${CCE_AICORE_ARCH}>")
-endif()
-
 if(NOT DEFINED NPU_MODEL OR NPU_MODEL STREQUAL "")
     determine_npu_model(NPU_MODEL CATLASS_ARCH)
     if(NPU_MODEL STREQUAL "")
@@ -88,6 +82,13 @@ macro(catlass_example_add_executable NAME OPTYPE)
     target_compile_options(${NAME} PRIVATE $<$<COMPILE_LANGUAGE:ASCEND>:--cce-aicore-arch=${CCE_AICORE_ARCH}>)
     target_compile_definitions(${NAME} PRIVATE CATLASS_EXAMPLE_NAME=${NAME})
     target_include_directories(${NAME} PRIVATE ${ASCEND_HOME_PATH}/include/aclnn)
+    
+    # compile options for msSanitizer
+    if(DEFINED ENABLE_MSSANITIZER AND ENABLE_MSSANITIZER)
+        target_compile_options(${NAME} PRIVATE "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:-g --cce-enable-sanitizer>")
+        target_link_options(${NAME} PRIVATE "SHELL:$<$<COMPILE_LANGUAGE:ASCEND>:--cce-enable-sanitizer --cce-aicore-arch=${CCE_AICORE_ARCH}>")
+    endif()
+
     add_dependencies(catlass_examples ${NAME})
     install(TARGETS ${NAME} DESTINATION ${EXAMPLE_DESTINATION} COMPONENT ${NAME})
     install(TARGETS ${NAME} DESTINATION ${EXAMPLE_DESTINATION} COMPONENT catlass_examples)
