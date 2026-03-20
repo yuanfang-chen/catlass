@@ -123,8 +123,8 @@ public:
     static_assert(L1_TILE_N * SizeOfBits<ElementB>::value % _32B == 0, "L1TileShape::N must be 32B aligned.");
     static_assert(L0_TILE_K * SizeOfBits<ElementB>::value % _32B == 0, "L0TileShape::K must be 32B aligned.");
 
-    static constexpr auto L1A_LAYOUT = tla::MakeLayout<ElementA, LayoutTagL1A>(Int<L1_TILE_M>{}, Int<L1_TILE_K>{});
-    static constexpr auto L1B_LAYOUT = tla::MakeLayout<ElementB, LayoutTagL1B>(Int<L1_TILE_K>{}, Int<L1_TILE_N>{});
+    static constexpr auto L1A_LAYOUT = tla::MakeLayout<ElementA, LayoutTagL1A>(tla::Int<L1_TILE_M>{}, tla::Int<L1_TILE_K>{});
+    static constexpr auto L1B_LAYOUT = tla::MakeLayout<ElementB, LayoutTagL1B>(tla::Int<L1_TILE_K>{}, tla::Int<L1_TILE_N>{});
 
     /// Construct
     CATLASS_DEVICE
@@ -193,7 +193,7 @@ public:
         // It internally converts tileCoord to elementOffset = tileCoord ⊙ tileShape and handles tail tiles via originShape.
         auto tensorTileA = tla::TileView(tensorA,
                                            tla::MakeCoord(0u, 0u),  // (m_tile, k_tile)
-                                           tla::MakeShape(Int<L1_TILE_M>{}, Int<L1_TILE_K>{}));
+                                           tla::MakeShape(tla::Int<L1_TILE_M>{}, tla::Int<L1_TILE_K>{}));
         auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(l1ATensorList[l1ListId], tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
         copyGmToL1A(tensorL1A, tensorTileA);
         AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1AEventList[l1ListId]);
@@ -202,7 +202,7 @@ public:
         AscendC::WaitFlag<AscendC::HardEvent::MTE1_MTE2>(l1BEventList[l1ListId]);
         auto tensorTileB = tla::TileView(tensorB,
                                            tla::MakeCoord(0u, 0u),  // (k_tile, n_tile)
-                                           tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{}));
+                                           tla::MakeShape(tla::Int<L1_TILE_K>{}, tla::Int<L1_TILE_N>{}));
         auto tensorL1B = tla::MakeTensorLike<LayoutTagL1B>(l1BTensorList[l1ListId], tensorTileB, Arch::PositionL1{}, L1B_LAYOUT);
         copyGmToL1B(tensorL1B, tensorTileB);
         AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE1>(l1BEventList[l1ListId]);
@@ -228,10 +228,10 @@ public:
                 // Get GM tile for next stage
                 auto tensorTileA = tla::TileView(tensorA,
                                                    tla::MakeCoord(0u, kLoopIdxNext),  // (m_tile, k_tile)
-                                                   tla::MakeShape(Int<L1_TILE_M>{}, Int<L1_TILE_K>{}));
+                                                   tla::MakeShape(tla::Int<L1_TILE_M>{}, tla::Int<L1_TILE_K>{}));
                 auto tensorTileB = tla::TileView(tensorB,
                                                    tla::MakeCoord(kLoopIdxNext, 0u),  // (k_tile, n_tile)
-                                                   tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{}));
+                                                   tla::MakeShape(tla::Int<L1_TILE_K>{}, tla::Int<L1_TILE_N>{}));
                 auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(l1ATensor, tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
                 auto tensorL1B = tla::MakeTensorLike<LayoutTagL1B>(l1BTensor, tensorTileB, Arch::PositionL1{}, L1B_LAYOUT);
 
@@ -252,10 +252,10 @@ public:
             // Create tile view for current K iteration
             auto tensorTileA = tla::TileView(tensorA,
                                                tla::MakeCoord(0u, kLoopIdx),  // (m_tile, k_tile)
-                                               tla::MakeShape(Int<L1_TILE_M>{}, Int<L1_TILE_K>{}));
+                                               tla::MakeShape(tla::Int<L1_TILE_M>{}, tla::Int<L1_TILE_K>{}));
             auto tensorTileB = tla::TileView(tensorB,
                                                tla::MakeCoord(kLoopIdx, 0u),  // (k_tile, n_tile)
-                                               tla::MakeShape(Int<L1_TILE_K>{}, Int<L1_TILE_N>{}));
+                                               tla::MakeShape(tla::Int<L1_TILE_K>{}, tla::Int<L1_TILE_N>{}));
             auto tensorL1A = tla::MakeTensorLike<LayoutTagL1A>(l1ATensor, tensorTileA, Arch::PositionL1{}, L1A_LAYOUT);
             auto tensorL1B = tla::MakeTensorLike<LayoutTagL1B>(l1BTensor, tensorTileB, Arch::PositionL1{}, L1B_LAYOUT);
             // Get the loop nums on L0 based on current L1 tile's actual K size
@@ -271,7 +271,7 @@ public:
                     auto tensorTileL1A = tla::TileView(
                         tensorL1A,
                         tla::MakeCoord(mPartIdx, kPartIdx),
-                        tla::MakeShape(Int<L0_TILE_M>{}, Int<L0_TILE_K>{})
+                        tla::MakeShape(tla::Int<L0_TILE_M>{}, tla::Int<L0_TILE_K>{})
                     );
                     auto tensorL0A = tla::MakeTensorLike<LayoutTagL0A>(l0ATile, tensorTileL1A, Arch::PositionL0A{});
 
@@ -295,7 +295,7 @@ public:
                         auto tensorTileL1B = tla::TileView(
                             tensorL1B,
                             tla::MakeCoord(kPartIdx, nPartIdx),
-                            tla::MakeShape(Int<L0_TILE_K>{}, Int<L0_TILE_N>{})
+                            tla::MakeShape(tla::Int<L0_TILE_K>{}, tla::Int<L0_TILE_N>{})
                         );
                         auto tensorL0B = tla::MakeTensorLike<LayoutTagL0B>(l0BTile, tensorTileL1B, Arch::PositionL0B{});
 
@@ -321,7 +321,7 @@ public:
                         auto tensorTileL0C = tla::TileView(
                             tensorL0C,
                             tla::MakeCoord(mPartIdx, nPartIdx),
-                            tla::MakeShape(Int<L0_TILE_M>{}, Int<L0_TILE_N>{})
+                            tla::MakeShape(tla::Int<L0_TILE_M>{}, tla::Int<L0_TILE_N>{})
                         );
 
                         // Compute the matrix multiplication on L0A and L0B and write the result to the accumulator
