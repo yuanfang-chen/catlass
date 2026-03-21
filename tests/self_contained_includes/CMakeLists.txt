@@ -12,12 +12,27 @@ set_source_files_properties(test_self_contained_includes.cpp PROPERTIES LANGUAGE
 add_custom_target(test_self_contained_includes)
 
 include_directories(${CATLASS_INCLUDE_DIR})
-add_compile_options("--cce-aicore-arch=dav-c220")
-add_compile_definitions(CATLASS_ARCH=2201)
-
 file(GLOB_RECURSE CATLASS_HEADERS ${CATLASS_INCLUDE_DIR}/**/*.hpp)
 list(FILTER CATLASS_HEADERS EXCLUDE REGEX "block")
-list(FILTER CATLASS_HEADERS EXCLUDE REGEX "950")  # 950 compilation not support on CANN 8.5
+set(ARCH_CONFIGS
+    "2201;dav-c220;ascend950"
+    "3510;dav-c310;atlasa2"
+)
+
+foreach(ARCH_CONFIG ${ARCH_CONFIGS})
+    # 解析配置项：架构ID、编译架构参数、排除头文件正则
+    string(REPLACE ";" " " ARCH_CONFIG_STR ${ARCH_CONFIG})
+    list(GET ARCH_CONFIG 0 NPU_ARCH)
+    list(GET ARCH_CONFIG 1 BISHENG_CCE_AICORE_ARCH)
+    list(GET ARCH_CONFIG 2 CATLASS_ARCH_TAG)
+
+    if(CATLASS_ARCH STREQUAL ${NPU_ARCH})
+        add_compile_options("--cce-aicore-arch=${BISHENG_CCE_AICORE_ARCH}")
+        add_compile_definitions(CATLASS_ARCH=${NPU_ARCH})
+        list(FILTER CATLASS_HEADERS EXCLUDE REGEX ${CATLASS_ARCH_TAG})
+        break()  # 找到匹配架构后退出循环
+    endif()
+endforeach()
 
 foreach(CATLASS_HEADER ${CATLASS_HEADERS})
     file(RELATIVE_PATH REL_CATLASS_HEADER ${CATLASS_INCLUDE_DIR} ${CATLASS_HEADER})

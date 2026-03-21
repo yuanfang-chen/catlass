@@ -22,6 +22,20 @@ else()
     set(ASCEND_HOME_PATH $ENV{ASCEND_HOME_PATH})
 endif()
 
+if(NOT DEFINED NPU_MODEL OR NPU_MODEL STREQUAL "")
+    execute_process(
+        COMMAND python -c "import acl;print(acl.get_soc_name())"
+        OUTPUT_VARIABLE NPU_MODEL
+        ERROR_QUIET
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    if(NPU_MODEL STREQUAL "")
+        message(WARNING "Failed to get NPU_MODEL. Simulator or aclnn example may not work.\nYou can set NPU_MODEL manually by -DNPU_MODEL=Ascendxxxyy.")
+    else()
+        message("Detected NPU_MODEL: ${NPU_MODEL}")
+    endif()
+endif()
+
 set(CATLASS_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include)
 
 if(NOT DEFINED CMAKE_BUILD_TYPE OR NOT CMAKE_BUILD_TYPE)

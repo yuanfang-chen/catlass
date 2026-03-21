@@ -230,10 +230,11 @@ def set_case(case: str, npu_arch: int):
         only_on_npu_arch(npu_arch)(__),
     )
 
-    for normal_case in normal_cases_2201:
-        set_case(normal_case, 2201)
-    for normal_case in normal_cases_3510:
-        set_case(normal_case, 3510)
+
+for normal_case in normal_cases_2201:
+    set_case(normal_case, 2201)
+for normal_case in normal_cases_3510:
+    set_case(normal_case, 3510)
 
 
 if __name__ == "__main__":
