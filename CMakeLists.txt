@@ -23,6 +23,7 @@ else()
 endif()
 
 set(CATLASS_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include)
+set(CATLASS_3RDPARTY_DIR ${PROJECT_SOURCE_DIR}/3rdparty)
 
 if(NOT DEFINED CMAKE_BUILD_TYPE OR NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Release")
@@ -47,6 +48,7 @@ add_compile_definitions(CATLASS_BUILD_LEGACY)
 
 add_subdirectory(examples)
 add_subdirectory(tools)
+add_subdirectory(3rdparty)
 
 if(DEFINED BUILD_TESTS AND BUILD_TESTS)
     add_subdirectory(tests)
