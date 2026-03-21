@@ -15,13 +15,14 @@ include_directories(${CATLASS_INCLUDE_DIR})
 file(GLOB_RECURSE CATLASS_HEADERS ${CATLASS_INCLUDE_DIR}/**/*.hpp)
 list(FILTER CATLASS_HEADERS EXCLUDE REGEX "block")
 set(ARCH_CONFIGS
-    "2201;dav-c220;ascend950"
-    "3510;dav-c310;atlasa2"
+    "2201\;dav-c220\;atlasa2"
+    "3510\;dav-c310\;ascend950"
 )
 
 foreach(ARCH_CONFIG ${ARCH_CONFIGS})
-    # 解析配置项：架构ID、编译架构参数、排除头文件正则
     string(REPLACE ";" " " ARCH_CONFIG_STR ${ARCH_CONFIG})
+    message("ARCH_CONFIG: ${ARCH_CONFIG_STR}")
+
     list(GET ARCH_CONFIG 0 NPU_ARCH)
     list(GET ARCH_CONFIG 1 BISHENG_CCE_AICORE_ARCH)
     list(GET ARCH_CONFIG 2 CATLASS_ARCH_TAG)
@@ -29,8 +30,8 @@ foreach(ARCH_CONFIG ${ARCH_CONFIGS})
     if(CATLASS_ARCH STREQUAL ${NPU_ARCH})
         add_compile_options("--cce-aicore-arch=${BISHENG_CCE_AICORE_ARCH}")
         add_compile_definitions(CATLASS_ARCH=${NPU_ARCH})
+    else()
         list(FILTER CATLASS_HEADERS EXCLUDE REGEX ${CATLASS_ARCH_TAG})
-        break()  # 找到匹配架构后退出循环
     endif()
 endforeach()
 
