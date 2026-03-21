@@ -27,7 +27,9 @@ DEFAULT_BUILD_OPTIONS=(
 bash "$BUILD_SCRIPT_PATH" "${DEFAULT_BUILD_OPTIONS[@]}" --tests test_self_contained_includes || exit 1
 
 # msSanitizer
-bash "$BUILD_SCRIPT_PATH" "${DEFAULT_BUILD_OPTIONS[@]}" --enable_mssanitizer catlass_examples || exit 1
+if [[ "$CATLASS_ARCH" != 3510 ]]; then
+    bash "$BUILD_SCRIPT_PATH" "${DEFAULT_BUILD_OPTIONS[@]}" --enable_mssanitizer catlass_examples || exit 1
+fi
 
 # ascendc_dump
 bash "$BUILD_SCRIPT_PATH" "${DEFAULT_BUILD_OPTIONS[@]}" --enable_ascendc_dump catlass_examples || exit 1

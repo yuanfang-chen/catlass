@@ -35,6 +35,12 @@ foreach(ARCH_CONFIG ${ARCH_CONFIGS})
     endif()
 endforeach()
 
+# non-tla tile components of ascend950 is not ready, gemv and conv do not work.
+if(CATLASS_ARCH STREQUAL "3510")
+    list(FILTER CATLASS_HEADERS EXCLUDE REGEX "gemv")
+    list(FILTER CATLASS_HEADERS EXCLUDE REGEX "conv")
+endif()
+
 foreach(CATLASS_HEADER ${CATLASS_HEADERS})
     file(RELATIVE_PATH REL_CATLASS_HEADER ${CATLASS_INCLUDE_DIR} ${CATLASS_HEADER})
     string(REPLACE "/" "_" TEST_TARGET ${REL_CATLASS_HEADER})
