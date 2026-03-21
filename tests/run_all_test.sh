@@ -41,5 +41,5 @@ python3 "$SCRIPT_PATH/test_torch_lib.py"
 python3 "$SCRIPT_PATH/test_mstuner.py"
 
 # unittest
-bash "$BUILD_SCRIPT_PATH" --clean --tests unittest || exit 1
+bash "$BUILD_SCRIPT_PATH" --clean --tests catlass_unittest || exit 1
 ./build/test/unittest/catlass_unittest
