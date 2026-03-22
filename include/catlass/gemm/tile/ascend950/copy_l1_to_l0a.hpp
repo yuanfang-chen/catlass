@@ -131,6 +131,9 @@ struct TileCopyTla<
         loadDataParams.kStartPosition = CeilDiv<ELE_NUM_PER_C0>(tla::get<0>(srcCoord));
         loadDataParams.mStep = CeilDiv<C0_NUM_PER_FRACTAL>(L0K);
         loadDataParams.kStep = CeilDiv<ELE_NUM_PER_C0>(L0M);
+        if constexpr (AscendC::Std::is_one_of_v<typename TensorSrc::Element, float, uint32_t, int32_t>) {
+            loadDataParams.kStep = RoundUp<2>(loadDataParams.kStep); // for b32 data types, ensure kStep is even
+        }
         loadDataParams.srcStride = CeilDiv<ELE_NUM_PER_FRACTAL>(srcOuterStrideRow);
         loadDataParams.dstStride = CeilDiv<ELE_NUM_PER_FRACTAL>(dstOuterStrideCol);
         loadDataParams.ifTranspose = true;
@@ -165,6 +168,9 @@ struct TileCopyTla<
         loadDataParams.kStartPosition = 0;
         loadDataParams.mStep = CeilDiv<C0_NUM_PER_FRACTAL>(L0KOrigin);
         loadDataParams.kStep = CeilDiv<ELE_NUM_PER_C0>(L0MOrigin);
+        if constexpr (AscendC::Std::is_one_of_v<typename TensorSrc::Element, float, uint32_t, int32_t>) {
+            loadDataParams.kStep = RoundUp<2>(loadDataParams.kStep); // for b32 data types, ensure kStep is even
+        }
         loadDataParams.srcStride = CeilDiv<ELE_NUM_PER_FRACTAL>(srcOuterStrideRow);
         loadDataParams.dstStride = CeilDiv<ELE_NUM_PER_FRACTAL>(dstOuterStrideCol);
         loadDataParams.ifTranspose = true;
@@ -215,10 +221,10 @@ struct TileCopyTla<
         auto srcCoord = srcTensor.coord();
 
         AscendC::LoadData2DParamsV2 loadDataParams;
-        if (L0MOrigin % ELE_NUM_PER_C0 == 0) {
+        if (RoundUp<C0_NUM_PER_FRACTAL>(L0MOrigin) % ELE_NUM_PER_C0 == 0) {
             loadDataParams.mStartPosition = CeilDiv<C0_NUM_PER_FRACTAL>(tla::get<1>(srcCoord));
             loadDataParams.kStartPosition = CeilDiv<ELE_NUM_PER_C0>(tla::get<0>(srcCoord));
-            loadDataParams.mStep = CeilDiv<C0_NUM_PER_FRACTAL>(L0KOrigin);
+            loadDataParams.mStep = RoundUp<2>(CeilDiv<C0_NUM_PER_FRACTAL>(L0KOrigin));
             loadDataParams.kStep = CeilDiv<ELE_NUM_PER_C0>(L0MOrigin);
             loadDataParams.srcStride = CeilDiv<ELE_NUM_PER_FRACTAL>(srcOuterStrideRow);
             loadDataParams.dstStride = CeilDiv<ELE_NUM_PER_FRACTAL>(dstOuterStrideCol);
@@ -268,10 +274,10 @@ struct TileCopyTla<
         const uint32_t dstOuterStrideCol = tla::get<1, 1>(dstTensor.stride());
 
         AscendC::LoadData2DParamsV2 loadDataParams;
-        if (L0MOrigin % ELE_NUM_PER_C0 == 0) {
+        if (RoundUp<C0_NUM_PER_FRACTAL>(L0MOrigin) % ELE_NUM_PER_C0 == 0) {
             loadDataParams.mStartPosition = 0;
             loadDataParams.kStartPosition = 0;
-            loadDataParams.mStep = CeilDiv<C0_NUM_PER_FRACTAL>(L0KOrigin);
+            loadDataParams.mStep = RoundUp<2>(CeilDiv<C0_NUM_PER_FRACTAL>(L0KOrigin));
             loadDataParams.kStep = CeilDiv<ELE_NUM_PER_C0>(L0MOrigin);
             loadDataParams.srcStride = CeilDiv<ELE_NUM_PER_FRACTAL>(srcOuterStrideRow);
             loadDataParams.dstStride = CeilDiv<ELE_NUM_PER_FRACTAL>(dstOuterStrideCol);
@@ -319,7 +325,7 @@ struct TileCopyTla<
     {
         uint16_t aL1M = tla::get<0, 0>(srcTensor.stride());
         uint16_t madM = tla::get<1, 1>(dstTensor.stride());
-        uint16_t madK = tla::get<1, 1>(dstTensor.shape());
+        uint16_t madK = CeilDiv(tla::get<1>(dstTensor.originShape()), tla::get<1, 0>(dstTensor.shape()));
 
         AscendC::LoadData2DParamsV2 loadDataParams;
         loadDataParams.mStartPosition = 0;
