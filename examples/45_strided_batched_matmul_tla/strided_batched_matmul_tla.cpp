@@ -249,14 +249,14 @@ static void RunWithLayouts(const Options &options) {
 
     // allocate memory of A and copy to device side
     std::vector<ElementA> hostA(lenA, 1.0f);
-    golden::FillRandomData<ElementA>(hostA, -5, 5);
+    golden::FillRandomData<ElementA>(hostA, -5.0f, 5.0f);
     uint8_t *deviceA{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceA), sizeA, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceA, sizeA, hostA.data(), sizeA, ACL_MEMCPY_HOST_TO_DEVICE));
 
     // allocate memory of B and copy to device side
     std::vector<ElementB> hostB(lenB, 1.0f);
-    golden::FillRandomData<ElementB>(hostB, -5, 5);
+    golden::FillRandomData<ElementB>(hostB, -5.0f, 5.0f);
     uint8_t *deviceB{nullptr};
     ACL_CHECK(aclrtMalloc(reinterpret_cast<void **>(&deviceB), sizeB, ACL_MEM_MALLOC_HUGE_FIRST));
     ACL_CHECK(aclrtMemcpy(deviceB, sizeB, hostB.data(), sizeB, ACL_MEMCPY_HOST_TO_DEVICE));
