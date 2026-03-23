@@ -49,5 +49,5 @@ if [[ "$CATLASS_ARCH" == 2201 ]]; then
 fi
 
 # unittest
-bash "$BUILD_SCRIPT_PATH" --clean --tests unittest || exit 1
+bash "$BUILD_SCRIPT_PATH" --clean --tests catlass_unittest || exit 1
 ./build/test/unittest/catlass_unittest
