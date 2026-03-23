@@ -20,7 +20,8 @@ CMAKE_BINARY_PATH = os.path.join(os.path.dirname(
     os.path.abspath(__file__)), "..", "output", "bin")
 CMAKE_EXAMPLES_PATH = os.path.join(os.path.dirname(
     os.path.abspath(__file__)), "..", "examples")
-
+os.environ['LD_LIBRARY_PATH'] = os.path.join(CMAKE_BINARY_PATH,
+    "..", "shared_lib:") + os.environ.get('LD_LIBRARY_PATH', '')
 
 class CatlassExampleTest(unittest.TestCase):
     def run_case(self, executable_name: str, args: List):
@@ -126,6 +127,8 @@ normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "33_basic_conv2d 2 33 43 112 80 3 3 2 2 2 2 1 1 1 1 0",
                 "37_streamk_matmul 256 512 1024 0",
                 "34_single_core_splitk_matmul 256 512 1024 0",
+                "42_quant_optimized_matmul_tla 256 512 1024 0",
+                "44_quant_matmul_full_loadA_tla 256 512 1024 0",
                 "102_dynamic_optimized_matmul 256 512 1024 0 0 0"
                 "103_dynamic_optimized_quant_matmul_per_token_basic 256 512 1024 0 0 0"
                 ]

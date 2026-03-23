@@ -32,11 +32,13 @@ DynamicOptimizedMatmul根据shape动态确定Tiling参数，并尝试选择最�
 2. A、B、C矩阵的数据格式支持ND（RowMajor和ColumnMajor）。
 
 ## 3 使用示例
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/quickstart.md#算子编译)
+- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/1_Practice/01_quick_start.md#算子编译)
 - 执行算子
 ```
 # 编译指定用例
 bash scripts/build.sh 102_dynamic_optimized_matmul
+# 动态库编译，需要手动添加动态库路径到LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=$PWD/output/shared_lib:$LD_LIBRARY_PATH
 cd output/bin
 # 可执行文件名 |矩阵m轴|n轴|k轴|LayoutA|LayoutB|Device ID
 # 0 is RowMajor, 1 is ColumnMajor
