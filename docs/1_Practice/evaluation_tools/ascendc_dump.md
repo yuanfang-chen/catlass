@@ -68,7 +68,7 @@ cd output/bin
 ```
 
 - ⚠ 注意事项
-  - 目前[`AscendC::DumpTensor`](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/API/ascendcopapi/atlasascendc_api_07_0192.html)**不**支持打印`FixPipe`上的数值。
+  - 目前[`AscendC::DumpTensor`](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/API/ascendcopapi/atlasascendc_api_07_0192.html)**不**支持打印`L0A`、`L0B`、`FixPipe`上的数值。特别的，在Ascend 950PR/Ascend 950DT上，额外**不**支持打印`L1`上的数值。
 
 ### 输出示例
 
