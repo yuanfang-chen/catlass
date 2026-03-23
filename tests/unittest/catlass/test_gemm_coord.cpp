@@ -34,19 +34,19 @@ TEST(gemm_coord, normal_case)
 TEST(gemm_coord, u32_max_case)
 {
     // Edge case: all uint32_t max
-    GemmCoord maxCoord(
+    GemmCoord gemmCoord_u32_max(
         std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max()
     );
-    EXPECT_EQ(maxCoord.m(), std::numeric_limits<uint32_t>::max());
-    EXPECT_EQ(maxCoord.n(), std::numeric_limits<uint32_t>::max());
-    EXPECT_EQ(maxCoord.k(), std::numeric_limits<uint32_t>::max());
-    auto maxMN = maxCoord.GetCoordMN();
-    auto maxMK = maxCoord.GetCoordMK();
-    auto maxKN = maxCoord.GetCoordKN();
-    EXPECT_EQ(maxMN[0], std::numeric_limits<uint32_t>::max());
-    EXPECT_EQ(maxMN[1], std::numeric_limits<uint32_t>::max());
-    EXPECT_EQ(maxMK[0], std::numeric_limits<uint32_t>::max());
-    EXPECT_EQ(maxMK[1], std::numeric_limits<uint32_t>::max());
-    EXPECT_EQ(maxKN[0], std::numeric_limits<uint32_t>::max());
-    EXPECT_EQ(maxKN[1], std::numeric_limits<uint32_t>::max());
+    EXPECT_EQ(gemmCoord_u32_max.m(), std::numeric_limits<uint32_t>::max());
+    EXPECT_EQ(gemmCoord_u32_max.n(), std::numeric_limits<uint32_t>::max());
+    EXPECT_EQ(gemmCoord_u32_max.k(), std::numeric_limits<uint32_t>::max());
+    auto gemmCoord_u32_max_MN = gemmCoord_u32_max.GetCoordMN();
+    auto gemmCoord_u32_max_MK = gemmCoord_u32_max.GetCoordMK();
+    auto gemmCoord_u32_max_KN = gemmCoord_u32_max.GetCoordKN();
+    EXPECT_EQ(gemmCoord_u32_max_MN[0], std::numeric_limits<uint32_t>::max());
+    EXPECT_EQ(gemmCoord_u32_max_MN[1], std::numeric_limits<uint32_t>::max());
+    EXPECT_EQ(gemmCoord_u32_max_MK[0], std::numeric_limits<uint32_t>::max());
+    EXPECT_EQ(gemmCoord_u32_max_MK[1], std::numeric_limits<uint32_t>::max());
+    EXPECT_EQ(gemmCoord_u32_max_KN[0], std::numeric_limits<uint32_t>::max());
+    EXPECT_EQ(gemmCoord_u32_max_KN[1], std::numeric_limits<uint32_t>::max());
 }
