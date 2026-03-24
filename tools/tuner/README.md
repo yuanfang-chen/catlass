@@ -189,7 +189,6 @@ msTuner_CATLASS支持在 `tools/library/scripts/search_space.py`文件中对算�
 - layouts配置
 
   ```python
-
   layouts = [
     [library.LayoutType.RowMajor, library.LayoutType.RowMajor, library.LayoutType.RowMajor],
   ]
@@ -199,15 +198,15 @@ msTuner_CATLASS支持在 `tools/library/scripts/search_space.py`文件中对算�
 - data types配置
 
   ```python
-      data_types = [
-          [library.DataType.fp16, library.DataType.fp16, library.DataType.fp16]
-      ]
+  data_types = [
+      [library.DataType.fp16, library.DataType.fp16, library.DataType.fp16]
+  ]
   ```
 
 - L1/L0 Tile Shapes配置与自定义剪枝函数`tile_shape_constraint_for_pingpong`
 
   ```python
-      tile_shapes = list(generate_tile_shapes(
+          tile_shapes = list(generate_tile_shapes(
           tile_shape_constraint_for_pingpong, # set constraint function based on dispatch policy
           # below are arguments for constraint function
           element_sizes=(2, 2, 4), # size of ElementA, ElementB, ElementAccumulator

@@ -7,6 +7,7 @@
 我们于2026年3月第一次社区会议正式确定CATLASS社区主线将开始新增对下一代昇腾硬件Ascend 950PR/Ascend 950DT的支持。
 该新增支持将引入新的编译宏，用户需要注意在对应编译命令中进行相应适配
 
+- 新增宏：`CATLASS_ARCH`，用于指定目标架构。其取值可在[SIMD BuiltIn关键字和API](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850/opdevg/Ascendcopdevg/atlas_ascendc_10_10053.html#ZH-CN_TOPIC_0000002534415727__table65291052154114)中查询（`__NPU_ARCH__`列）。
     - `Atlas A2/A3`平台：`2201`
     - `Ascend 950PR/Ascend 950DT`平台：`3510`（此数值尚未于CANN文档中公开，从相关开源仓获得）
 
@@ -110,8 +111,10 @@ CATLASS所需的软硬件环境依赖如下：
 | --- | --- | --- |
 | 当前 | [8.2.RC1](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1)<br>9.0.0 (Ascend 950PR/Ascend 950DT) | [Atlas A2训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) <br>[Atlas A3训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html)<br>Ascend 950PR/Ascend 950DT |
 | [v1.4.0-v.1.2.2](https://gitcode.com/cann/releases/v1.2.2) | [8.2.RC1](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1) | [Atlas A2训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) <br>[Atlas A3训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) |
+| [v1.2.1](https://gitcode.com/cann/catlass/releases/v1.2.1)~[v1.0.0](https://gitcode.com/cann/catlass/releases/v1.0.0) | [8.2.RC1.alpha002](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1.alpha002) | [Atlas A2训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) <br>[Atlas A3训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) |
 
 - 对于某些调测工具，可能需要较上述更新的CANN版本，详情参考[调测工具文档](./docs/1_Practice/08_evaluation.md)。
+- 上述9.0.0版本为正式版本，尚未发布，敬请期待。当前最新社区版本9.0.0.beta1**并不支持Ascend 950PR/Ascend 950DT**。
 
 下述环境经测试支持[当前CATLASS](https://gitcode.com/cann/catlass)构建：
 
