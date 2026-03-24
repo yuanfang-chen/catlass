@@ -228,8 +228,6 @@ private:
     constexpr static uint16_t AIC_SYNC_AIV_MODE_4 = 4;
     constexpr static uint16_t AIV_SYNC_AIC_FLAG = 6;
     constexpr static uint16_t AIC_SYNC_AIV_FLAG = 8;
-    constexpr static uint32_t MATRIX_INNER_DIM_LIMIT_SIZE = 65536;
-    constexpr static int32_t MATMUL_MNK_ALIGN = 16;
     constexpr static int16_t FLAG_ID_MAX = 16;
     int64_t m_{1};
     int64_t n_{1};
