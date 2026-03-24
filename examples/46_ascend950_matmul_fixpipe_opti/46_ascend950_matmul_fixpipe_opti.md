@@ -40,5 +40,5 @@ CATLASS [`46_ascend950_matmul_fixpipe_opti`样例](./README.md)算子是基于CA
 ### 说明
 - L1TileShape: [256, 256, 128]
 - L0TileShape: [256, 256, 64]
-- scheduler策略：[ASWT](../../docs/contents/advanced/aswt_explanation.md)
+- scheduler策略：[ASWT](../../docs/2_Design/01_kernel_design/05_aswt.md)
 - 测试环境说明：NPU型号为Ascend 950，CANN包版本为9.0.0。
