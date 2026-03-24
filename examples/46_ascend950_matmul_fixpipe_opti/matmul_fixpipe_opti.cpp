@@ -105,9 +105,10 @@ static void Run(const Options &options)
     auto layoutB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
     auto layoutC = tla::MakeLayout<ElementC, LayoutTagC>(m, n);
 
-    // dualDstCtrl is not supported in qunant/dequant scenarios
+    // dualDstCtrl is not supported in quant/dequant scenarios
     using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
-    constexpr auto copyMode = std::is_same_v<ElementC, ElementAccumulator> ?
+    constexpr bool splitM = std::is_same_v<ElementC, ElementAccumulator>;
+    constexpr auto copyMode = splitM ?
         Gemm::Tile::CopyL0CToUBMode::SPLIT_M :
         Gemm::Tile::CopyL0CToUBMode::NO_SPLIT;
 
@@ -116,7 +117,7 @@ static void Run(const Options &options)
     using TileMmad = Gemm::Tile::TileMmadTla<DispatchPolicy::ArchTag, ElementA, TileCopy::LayoutTagL1A>;
     using BlockMmad = Gemm::Block::BlockMmadTla<
         DispatchPolicy, L1TileShape, L0TileShape, ElementA, ElementB, ElementC, ElementBias, TileCopy, TileMmad>;
-    using EpilogueDispatchPolicy = Epilogue::EpilogueAscend950Fixpipe;
+    using EpilogueDispatchPolicy = Epilogue::EpilogueAscend950Fixpipe<splitM>;
     using BlockEpilogue = Epilogue::Block::BlockEpilogue<EpilogueDispatchPolicy, L0TileShape, ElementC, ElementC>;
 
     using BlockScheduler = typename Gemm::Block::BlockSchedulerAswt<L1TileShape, L0TileShape>;
