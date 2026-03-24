@@ -51,16 +51,12 @@ if(DEFINED ENABLE_ASCENDC_DUMP AND ENABLE_ASCENDC_DUMP)
     link_libraries(ascend_dump)
 endif()
 
-if(NOT DEFINED NPU_MODEL OR NPU_MODEL STREQUAL "")
-    determine_npu_model(NPU_MODEL CATLASS_ARCH)
-    if(NPU_MODEL STREQUAL "")
-        message(FATAL_ERROR "Failed to determine NPU_MODEL. Please set NPU_MODEL manually by -DNPU_MODEL=Ascendxxxyy.")
+if(DEFINED ENABLE_SIMULATOR AND ENABLE_SIMULATOR)
+    if(NOT DEFINED NPU_MODEL OR NPU_MODEL STREQUAL "")
+        message(FATAL_ERROR "NPU_MODEL is not defined.")
         return()
     endif()
-endif()
-message("NPU MODEL: ${NPU_MODEL}")
 
-if(DEFINED ENABLE_SIMULATOR AND ENABLE_SIMULATOR)
     message("To run examples in simulator mode, execute the following commands in your terminal:")
     message("export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib:\$LD_LIBRARY_PATH")
     message("export LD_PRELOAD=${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libruntime_camodel.so:${ASCEND_HOME_PATH}/tools/simulator/${NPU_MODEL}/lib/libnpu_drv_camodel.so")
@@ -150,6 +146,9 @@ set(EXAMPLE_ATLASA2
 set(EXAMPLE_ASCEND950
     43_ascend950_basic_matmul
     46_ascend950_matmul_fixpipe_opti
+    47_ascend950_grouped_matmul_slice_m_per_token_dequant
+    48_ascend950_grouped_matmul_slice_m_per_tensor_per_channel_dequant
+    50_ascend950_basic_matmul_gemv
 )
 
 if(CATLASS_ARCH STREQUAL "2201")
