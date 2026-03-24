@@ -667,7 +667,7 @@ private:
     Arch::CrossCoreFlag pvReady{PV_READY_ID};
 };
 
-extern "C"CATLASS_GLOBAL void MLATp1SpecFp16(
+extern "C" CATLASS_GLOBAL void MLATp1SpecFp16(
     uint64_t fftsAddr,
     GM_ADDR q,
     GM_ADDR qRope,
