@@ -268,6 +268,9 @@ public:
                 gmGroupOffsetA += inGroupProblemShape.m() * inGroupProblemShape.k();
                 gmGroupOffsetB += inGroupProblemShape.k() * inGroupProblemShape.n();
                 gmGroupOffsetC += inGroupProblemShape.m() * inGroupProblemShape.n();
+                blockScheduler.Update(inGroupProblemShape, MakeCoord(L1TileShape::M, L1TileShape::N));
+                uint32_t coreLoops = blockScheduler.GetCoreLoops();
+                startCoreIdx = (startCoreIdx + coreLoops) % coreNum;
                 continue;
             }
 
@@ -363,6 +366,9 @@ public:
                 gmGroupOffsetScale += inGroupProblemShape.n();
                 gmGroupOffsetPerTokenScale += inGroupProblemShape.m();
                 gmGroupOffsetD += inGroupProblemShape.m() * inGroupProblemShape.n();
+                blockScheduler.Update(inGroupProblemShape, L1TileShape::ToCoordMN());
+                uint32_t coreLoops = blockScheduler.GetCoreLoops();
+                startCoreIdx = (startCoreIdx + coreLoops) % coreNum;
                 continue;
             }
 
