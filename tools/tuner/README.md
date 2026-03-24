@@ -1,8 +1,8 @@
-## msTuner_CATLASS (MindStudio Tuner for CATLASS) - Tiling自动寻优工具
+# msTuner_CATLASS (MindStudio Tuner for CATLASS) - Tiling自动寻优工具
 
 msTuner_CATLASS 是一款用于 CATLASS 模板库算子 Tiling 参数寻优的工具，支持用户自定义搜索空间，能够实例化搜索空间内的所有算子，并批量完成在板性能测试，为算子 Tiling 参数的寻优提供参考依据。
 
-### 快速上手
+## 快速上手
 
 以m=256，n=512，k=1024 的**00_basic_matmul**的tiling参数寻优为例，使用默认的搜索空间配置，执行以下命令完成工具的编译。
 
@@ -56,7 +56,7 @@ case_id,task_duration(us),device_id,operation,description,m,n,k,A,B,C
 [INFO ] Save profile data to /path_to_my_repo/catlass/output/results.csv success
 ```
 
-### 编译
+## 编译
 
 支持通过`-DCATLASS_LIBRARY_KERNELS=<kernel_name>`命令过滤算子，当算子的`description`信息包含`kernel_name`时，该算子用例代码会被生成并编译，比如通过如下命令指定编译`00_basic_matmul`类算子。
 
@@ -80,6 +80,7 @@ bash scripts/build.sh -DCATLASS_LIBRARY_KERNELS=catlass_gemm_00_basic_matmul_fp1
 - 27_matmul_gelu
 
 注意：
+
 - 06_optimized_matmul 算子在不同的m/n/k输入时，会启用不同的kernel，包括：06_optimized_matmul_padding_ab, 06_optimized_matmul_padding_a_only, 06_optimized_matmul_padding_b_only, 06_optimized_matmul_without_padding，可直接指定预期运行的kernel以加速寻优过程，kernel匹配逻辑请参考 [optimized_matmul.cpp](../../examples/06_optimized_matmul/optimized_matmul.cpp)。
 
 除直接使用上述命令外，编译也可通过cmake命令完成。
@@ -93,7 +94,7 @@ cmake --install . --component catlass_kernels
 cmake --install . --component mstuner_catlass
 ```
 
-### 工具运行命令
+## 工具运行命令
 
 `mstuner_catlass`工具支持以下命令。
 
@@ -112,12 +113,13 @@ cmake --install . --component mstuner_catlass
 | --group_count | --group_count=128             | 128 | 指定grouped_matmul类算子的group数量。                          |
 
 当搜索空间配置并生成了多种A、B、C的数据类型与内存排布时，支持通过`--A/--B/--C=<数据类型>:<内存排布>`命令对算子进行过滤。
+
 - 数据类型支持`u8, int8, int32, fp16, bf16, fp32`。
 - 内存排布支持`row, column, nZ, zN, zZ, padding_row_major, padding_column_major, nN`。
 - 要求输入`<data:layout>`的格式，如`fp16:row`，`fp32:zZ`。
 注意：不指定`--output`时，不会落盘算子性能数据。
 
-### 搜索空间配置
+## 搜索空间配置
 
 msTuner_CATLASS支持对算子tiling参数的搜索空间进行自定义配置，支持自定义配置排布方式（layouts）、数据类型（data types）、L1/L0的TileShape、Swizzle策略等参数，自动正交生成全量搜索空间，并可自定义剪枝函数过滤搜索空间，最终每种正交配置组合会实例化为一个独立算子，生成的算子实例化代码位于`build/tools/library/generated`目录中。
 
@@ -134,7 +136,7 @@ INFO:manifest:operations that will be generated in total: 1701
 
 搜索空间配置支持入门级配置与高级配置。
 
-#### 入门级配置
+### 入门级配置
 
 msTuner_CATLASS支持对算子tiling参数搜索空间进行入门级的简化配置（见`tools/library/scripts/search_space_config.py`文件），开发者可自由调整以下参数来设置搜索范围。
 
@@ -178,7 +180,7 @@ def register(manifest):
 # @OperationRegistry.register_high_priority('00_basic_matmul')
 ```
 
-#### 高级配置
+### 高级配置
 
 msTuner_CATLASS支持在 `tools/library/scripts/search_space.py`文件中对算子tiling参数的搜索空间进行更为灵活的自定义配置，支持自定义配置layouts、data types、L1/L0 Tile Shapes、Swizzle策略等参数的正交组合方式，自定义剪枝函数过滤筛选搜索空间遍历。
 
@@ -187,9 +189,11 @@ msTuner_CATLASS支持在 `tools/library/scripts/search_space.py`文件中对算�
 - layouts配置
 
   ```python
-layouts = [
-  [library.LayoutType.RowMajor, library.LayoutType.RowMajor, library.LayoutType.RowMajor],
-]
+
+  layouts = [
+    [library.LayoutType.RowMajor, library.LayoutType.RowMajor, library.LayoutType.RowMajor],
+  ]
+
   ```
 
 - data types配置
