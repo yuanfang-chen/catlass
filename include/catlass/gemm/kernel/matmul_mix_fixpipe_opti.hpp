@@ -120,10 +120,10 @@ public:
         auto layoutC = tla::MakeLayout<ElementC, LayoutTagC>(m_, n_);
         auto cTlaTensor = tla::MakeTensor(cGlobal_, layoutC, Arch::PositionGM{});
 
-        // dualDstCtrl is not supported in qunant/dequant scenarios
-        bool enableDualDst = (AscendC::IsSameType<ElementC, ElementAccumulator>::value);
+        // dualDstCtrl is not supported in quant/dequant scenarios
+        constexpr bool enableDualDst = (AscendC::IsSameType<ElementC, ElementAccumulator>::value);
         if ASCEND_IS_AIV {
-            if (!enableDualDst && AscendC::GetSubBlockIdx() > 0) {
+            if constexpr (!enableDualDst && AscendC::GetSubBlockIdx() > 0) {
                 return;
             }
             curBlockIdx /= AscendC::GetTaskRation();
@@ -177,7 +177,7 @@ public:
             if ASCEND_IS_AIC {
                 // Synchronize with aiv
                 AscendC::CrossCoreWaitFlag<AIC_SYNC_AIV_MODE_4, PIPE_FIX>(AIV_SYNC_AIC_FLAG + (ubListId_));
-                if (enableDualDst) {
+                if constexpr (enableDualDst) {
                     AscendC::CrossCoreWaitFlag<AIC_SYNC_AIV_MODE_4, PIPE_FIX>(
                         AIV_SYNC_AIC_FLAG + (ubListId_) + FLAG_ID_MAX);
                 }
@@ -185,7 +185,7 @@ public:
                 blockMmadOp(aTileTensor, bTileTensor, cLocalTensor, blockShape);
                 // Notify aiv
                 AscendC::CrossCoreSetFlag<AIC_SYNC_AIV_MODE_4, PIPE_FIX>(AIC_SYNC_AIV_FLAG + (ubListId_));
-                if (enableDualDst) {
+                if constexpr (enableDualDst) {
                     AscendC::CrossCoreSetFlag<AIC_SYNC_AIV_MODE_4, PIPE_FIX>(
                         AIC_SYNC_AIV_FLAG + (ubListId_) + FLAG_ID_MAX);
                 }
@@ -194,7 +194,7 @@ public:
                 // Synchronize with aic
                 AscendC::CrossCoreWaitFlag<AIC_SYNC_AIV_MODE_4, PIPE_MTE3>(AIC_SYNC_AIV_FLAG + (ubListId_));
                 // Calulate epilogue
-                epilogueOp(cTileTensor, cLocalTensor, enableDualDst);
+                epilogueOp(cTileTensor, cLocalTensor);
                 // Notify aic
                 AscendC::CrossCoreSetFlag<AIC_SYNC_AIV_MODE_4, PIPE_MTE3>(AIV_SYNC_AIC_FLAG + (ubListId_));
             }
