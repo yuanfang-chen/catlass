@@ -105,7 +105,7 @@ static void Run(const Options &options)
     auto layoutB = tla::MakeLayout<ElementB, LayoutTagB>(k, n);
     auto layoutC = tla::MakeLayout<ElementC, LayoutTagC>(m, n);
 
-    // dualDstCtrl is not supported in qunant/dequant scenarios
+    // dualDstCtrl is not supported in quant/dequant scenarios
     using ElementAccumulator = typename Gemm::helper::ElementAccumulatorSelector<ElementA, ElementB>::ElementAccumulator;
     constexpr auto copyMode = std::is_same_v<ElementC, ElementAccumulator> ?
         Gemm::Tile::CopyL0CToUBMode::SPLIT_M :

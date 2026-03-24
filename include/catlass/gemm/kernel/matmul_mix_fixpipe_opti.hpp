@@ -120,7 +120,7 @@ public:
         auto layoutC = tla::MakeLayout<ElementC, LayoutTagC>(m_, n_);
         auto cTlaTensor = tla::MakeTensor(cGlobal_, layoutC, Arch::PositionGM{});
 
-        // dualDstCtrl is not supported in qunant/dequant scenarios
+        // dualDstCtrl is not supported in quant/dequant scenarios
         bool enableDualDst = (AscendC::IsSameType<ElementC, ElementAccumulator>::value);
         if ASCEND_IS_AIV {
             if (!enableDualDst && AscendC::GetSubBlockIdx() > 0) {
