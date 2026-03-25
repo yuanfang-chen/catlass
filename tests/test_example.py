@@ -206,12 +206,14 @@ normal_cases_2201 = [
     "34_single_core_splitk_matmul 256 512 1024 0",
     "42_quant_optimized_matmul_tla 256 512 1024 0",
     "44_quant_matmul_full_loadA_tla 256 512 1024 0",
+    "45_strided_batched_matmul_tla 5 256 512 1024 0",
     "102_dynamic_optimized_matmul 256 512 1024 0 0 0"
     "103_dynamic_optimized_quant_matmul_per_token_basic 256 512 1024 0 0 0",
 ]
 
 normal_cases_3510 = [
     "43_ascend950_basic_matmul 256 512 1024 0",
+    "46_ascend950_matmul_fixpipe_opti 256 512 1024 0",
     "48_ascend950_grouped_matmul_slice_m_per_tensor_per_channel_dequant 128 512 1024 2048 0 0",
 ]
 

@@ -1,9 +1,11 @@
 # DynamicOptimizedMatmul Example Readme
+
 ## 1 背景
 
 在当今高性能计算核深度学习领域，矩阵乘法（Matmul）作为核心算子，其计算效率和泛化性的重要性无需赘述。对计算效率来说，常见的评价指标是算力利用率，也就是实际Flops/理论Flops。而泛化性很难以单一指标评价，在一些业务场景中，Matmul的输入范围变化很大，如推荐场景，MNK变化范围在100000量级，要求在这个范围下，整体有一个不错的性能，也就是泛化性的要求。相比于特定场景（某一类shape）、特定shape的性能要求来说，泛化性提出了更高的要求。
 
 ## 2 文档索引和约束说明
+
 ### 2.1 工程说明
 
 泛化Matmul工程结构说明请参考：[工程结构说明](./doc/工程结构介绍.md)
@@ -21,9 +23,7 @@ DynamicOptimizedMatmul根据shape动态确定Tiling参数，并尝试选择最�
 | SmallMatmul | 文档待补充... |
 | [MultiCoreSplitkMatmul](./doc/MultiCoreSplitkMatmul.md) | 多核切K模板(适用于C矩阵较小场景) |
 | [StreamkMatmul](./doc/StreamkMatmul.md) | 负载更均衡的多核切K模板          |
-| SingleCoreSplitkMatmul | 文档待补充... |
-
-
+| [SingleCoreSplitkMatmul](./doc/SingleCoreSplitkMatmul.md) | 单核切K模板 |
 
 ### 2.3 相关约束
 
@@ -32,8 +32,10 @@ DynamicOptimizedMatmul根据shape动态确定Tiling参数，并尝试选择最�
 2. A、B、C矩阵的数据格式支持ND（RowMajor和ColumnMajor）。
 
 ## 3 使用示例
-- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/1_Practice/01_quick_start.md#算子编译)
+
+- 获取代码之后编译相应的算子可执行文件，可参考[quickstart](../../docs/1_Practice/01_quick_start.md#编译执行)
 - 执行算子
+
 ```
 # 编译指定用例
 bash scripts/build.sh 102_dynamic_optimized_matmul
@@ -44,7 +46,9 @@ cd output/bin
 # 0 is RowMajor, 1 is ColumnMajor
 ./102_dynamic_optimized_matmul 256 512 1024 0 1 0
 ```
+
 执行结果如下，说明精度比对成功。
+
 ```
 Compare success.
 ```
