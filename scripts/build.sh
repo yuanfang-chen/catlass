@@ -31,7 +31,7 @@ EXAMPLES_DIR="$CMAKE_SOURCE_DIR/examples"
 
 TARGET=""
 CMAKE_BUILD_TYPE="Release"
-declare -a CMAKE_OPTIONS=("--verbose")
+declare -a CMAKE_OPTIONS=()
 CLEAN=false
 POST_BUILD_INFO=""
 
@@ -214,7 +214,7 @@ case "$TARGET" in
                     "${CMAKE_OPTIONS[@]}"
             fi
         fi
-        cmake --build "$BUILD_DIR" --target "$TARGET" -j
+        cmake --build "$BUILD_DIR" --target "$TARGET" -j  --verbose
         cmake --install "$BUILD_DIR" --component "$TARGET"
         echo -e "${INFO}Target '$TARGET' built successfully${NC}"
         ;;
