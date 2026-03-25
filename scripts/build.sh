@@ -31,7 +31,7 @@ EXAMPLES_DIR="$CMAKE_SOURCE_DIR/examples"
 
 TARGET=""
 CMAKE_BUILD_TYPE="Release"
-declare -a CMAKE_OPTIONS=()
+declare -a CMAKE_OPTIONS=("--verbose")
 CLEAN=false
 POST_BUILD_INFO=""
 

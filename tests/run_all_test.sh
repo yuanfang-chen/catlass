@@ -22,6 +22,10 @@ else
     CATLASS_ARCH=2201
 fi
 
+# unittest
+bash "$BUILD_SCRIPT_PATH" --clean --tests catlass_unittest || exit 1
+"$SCRIPT_PATH"/../build/test/unittest/catlass_unittest
+
 bash "$SCRIPT_PATH/test_compile.sh" "$CATLASS_ARCH"
 
 # example test
@@ -47,7 +51,3 @@ if [[ "$CATLASS_ARCH" == 2201 ]]; then
     # mstuner_catlass
     python3 "$SCRIPT_PATH/test_mstuner.py"
 fi
-
-# unittest
-bash "$BUILD_SCRIPT_PATH" --clean --tests catlass_unittest || exit 1
-./build/test/unittest/catlass_unittest
