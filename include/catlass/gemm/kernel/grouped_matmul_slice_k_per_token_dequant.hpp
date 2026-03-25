@@ -21,60 +21,6 @@
 
 namespace Catlass::Gemm::Kernel {
 
-    template<
-    class ArchTag_,
-    class Element_
->
-struct MemFill {
-public:
-    using ArchTag = ArchTag_;
-    using Element = Element_;
-
-    CATLASS_DEVICE
-    MemFill(Arch::Resource<ArchTag> &resource)
-    {
-        ubBuffer = resource.ubBuf.template GetBufferByByte<Element>(0);
-    }
-
-    CATLASS_DEVICE
-    void operator()(AscendC::GlobalTensor<Element> const &dst,
-                    uint32_t elementCount, Element fillValue)
-    {
-        const uint32_t maxBurstSize = MAX_BURST_BYTES / sizeof(Element);
-        const uint32_t ubBufferSize = ubBuffer.GetSize() > maxBurstSize ? maxBurstSize : ubBuffer.GetSize();
-        const uint32_t batchCount = elementCount / ubBufferSize;
-        const uint32_t tailElements = elementCount % ubBufferSize;
-
-        // duplicate fillValue to ubBuffer for datacopy later
-        AscendC::Duplicate<Element>(ubBuffer, fillValue, ubBufferSize);
-        AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
-        AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
-        uint32_t currentOffset = 0;
-
-        // fill the main block by datacopy
-        if (batchCount > 0) {
-            for (int index = 0; index < batchCount; ++index) {
-                AscendC::DataCopyPad(dst[currentOffset], ubBuffer,
-                    AscendC::DataCopyExtParams(1, static_cast<uint32_t>(ubBufferSize * sizeof(Element)), 0, 0, 0));
-                currentOffset += ubBufferSize;
-            }
-        }
-        
-        // fill the tail block by datacopy
-        if (tailElements != 0) {
-            AscendC::DataCopyPad(dst[currentOffset], ubBuffer,
-                AscendC::DataCopyExtParams(1, static_cast<uint32_t>(tailElements * sizeof(Element)), 0, 0, 0));
-        }
-    }
-
-    CATLASS_DEVICE
-    ~MemFill() {}
-
-private:
-    static const size_t MAX_BURST_BYTES = 255 * 32;
-    AscendC::LocalTensor<Element> ubBuffer;
-};
-
 template <
     class BlockMmad_,
     class BlockEpilogue_,
@@ -104,8 +50,6 @@ public:
     using EpilogueParams = typename BlockEpilogue::Params;
 
     using ElementGroupList = ElementGroupList_;
-
-    using MemFill0 = MemFill<ArchTag, ElementD>;
 
     using BlockScheduler = BlockScheduler_;
 
@@ -264,16 +208,6 @@ public:
                 (groupList.GetValue(groupIdx) - groupList.GetValue(groupIdx - 1));
             GemmCoord inGroupProblemShape{params.problemShape.m(), params.problemShape.n(), currentK};
 
-            if (currentK == 0) {
-                gmGroupOffsetA += inGroupProblemShape.m() * inGroupProblemShape.k();
-                gmGroupOffsetB += inGroupProblemShape.k() * inGroupProblemShape.n();
-                gmGroupOffsetC += inGroupProblemShape.m() * inGroupProblemShape.n();
-                blockScheduler.Update(inGroupProblemShape, MakeCoord(L1TileShape::M, L1TileShape::N));
-                uint32_t coreLoops = blockScheduler.GetCoreLoops();
-                startCoreIdx = (startCoreIdx + coreLoops) % coreNum;
-                continue;
-            }
-
             LayoutA layoutA = params.layoutA.GetTileLayout(inGroupProblemShape.GetCoordMK());
             LayoutB layoutB = params.layoutB.GetTileLayout(inGroupProblemShape.GetCoordKN());
             LayoutC layoutC = LayoutC(inGroupProblemShape.m(), inGroupProblemShape.n());
@@ -334,7 +268,6 @@ public:
     CATLASS_DEVICE
     void operator()<AscendC::AIV>(Params const &params)
     {
-        MemFill0 memFill0(resource);
         BlockScheduler blockScheduler;
         BlockEpilogue blockEpilogue(resource);
 
@@ -347,8 +280,6 @@ public:
 
         AscendC::GlobalTensor<ElementC> gmC;
         gmC.SetGlobalBuffer(reinterpret_cast<__gm__ ElementC *>(params.ptrWorkspace));
-        AscendC::GlobalTensor<ElementD> gmD;
-        gmD.SetGlobalBuffer((__gm__ ElementD *)params.ptrD);
         AscendC::GlobalTensor<ElementGroupList> groupList;
         groupList.SetGlobalBuffer(params.ptrGroupList);
 
@@ -359,18 +290,6 @@ public:
             uint32_t currentK = (groupIdx == 0) ? groupList.GetValue(groupIdx) :
                 (groupList.GetValue(groupIdx) - groupList.GetValue(groupIdx - 1));
             GemmCoord inGroupProblemShape{params.problemShape.m(), params.problemShape.n(), currentK};
-
-            if (currentK == 0) {
-                memFill0(gmD[gmGroupOffsetD], inGroupProblemShape.m() * inGroupProblemShape.n(), 0);
-                gmGroupOffsetC += inGroupProblemShape.m() * inGroupProblemShape.n();
-                gmGroupOffsetScale += inGroupProblemShape.n();
-                gmGroupOffsetPerTokenScale += inGroupProblemShape.m();
-                gmGroupOffsetD += inGroupProblemShape.m() * inGroupProblemShape.n();
-                blockScheduler.Update(inGroupProblemShape, L1TileShape::ToCoordMN());
-                uint32_t coreLoops = blockScheduler.GetCoreLoops();
-                startCoreIdx = (startCoreIdx + coreLoops) % coreNum;
-                continue;
-            }
 
             LayoutC layoutC = LayoutC(inGroupProblemShape.m(), inGroupProblemShape.n());
             LayoutScale layoutScale = params.layoutScale;
