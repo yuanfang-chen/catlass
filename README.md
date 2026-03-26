@@ -1,12 +1,16 @@
 # CATLASS
 
 ---
-### ⚠ 重要变更
+
+## ⚠ 重要变更
+
 我们于2026年3月第一次社区会议正式确定CATLASS社区主线将开始新增对下一代昇腾硬件Ascend 950PR/Ascend 950DT的支持。
 该新增支持将引入新的编译宏，用户需要注意在对应编译命令中进行相应适配
+
 - 新增宏：`CATLASS_ARCH`，用于指定目标架构。其取值可在[SIMD BuiltIn关键字和API](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850/opdevg/Ascendcopdevg/atlas_ascendc_10_10053.html#ZH-CN_TOPIC_0000002534415727__table65291052154114)中查询（`__NPU_ARCH__`列）。
     - `Atlas A2/A3`平台：`2201`
     - `Ascend 950PR/Ascend 950DT`平台：`3510`（此数值尚未于CANN文档中公开，从相关开源仓获得）
+
 - 相关场景说明：
     - `bisheng`命令行场景：`bisheng ... -DCATLASS_ARCH=2201 ...`
     - `cmake`场景：`add_compile_definitions(CATLASS_ARCH=2201)`
@@ -14,7 +18,8 @@
     - CATLASS源码仓：`bash scripts/build.sh -DCATLASS_ARCH=2201 ...`
     - 库上代码参考：[examples/CMakeLists.txt](https://gitcode.com/cann/catlass/blob/master/examples/CMakeLists.txt#L18)
 
-### Latest News
+## Latest News
+
 - [2026/03] 社区主线正式开始新增对下一代昇腾硬件Ascend 950PR/Ascend 950DT的支持
 - [2026/02] 社区版[v1.4.0](https://gitcode.com/cann/catlass/releases/v1.4.0)发布，新增 [StreamK Matmul](https://gitcode.com/cann/catlass/blob/v1.4.0/examples/37_streamk_matmul/README.md)、[W4A4 Matmul](https://gitcode.com/cann/catlass/blob/v1.4.0/examples/38_w4a4_matmul_per_token_per_channel_dequant/README.md)、[Sparse Matmul](https://gitcode.com/cann/catlass/blob/v1.4.0/examples/41_sparse_matmul_tla/README.md)等示例
 - [2025/12] 社区版[v1.3.0](https://gitcode.com/cann/catlass/releases/v1.3.0)发布，支持[`FixPipe`随路量化](https://gitcode.com/cann/catlass/tree/v1.3.0/include/catlass/gemm/tile/tile_copy.hpp#L373)，[Matmul泛化工程](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/102_dynamic_optimized_matmul/README.md)新增多个模板，并新增[INT4反量化](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/32_w4a8_matmul/README.md)、[2D卷积](https://gitcode.com/cann/catlass/tree/v1.3.0/examples/33_basic_conv2d/README.md)等示例
@@ -35,37 +40,36 @@ CATLASS(**CA**NN **T**emplates for **L**inear **A**lgebra **S**ubroutine**s**)�
 
 <div align="center">
 
-<img src="./docs/images/homepage_perf_mm.png" alt="Matmul性能对比" style="width: 70%; max-width: 700px;">
+<img src="./docs/figures/homepage_perf_mm.png" alt="Matmul性能对比" style="width: 70%; max-width: 700px;">
 
 </div>
 
 <div align="center">
 
-<img src="./docs/images/homepage_perf_gmm.png" alt="GroupedMatmul性能对比" style="width: 90%; max-width: 900px;">
+<img src="./docs/figures/homepage_perf_gmm.png" alt="GroupedMatmul性能对比" style="width: 90%; max-width: 900px;">
 
 </div>
 
-本代码库为CATLASS联创代码仓。结合昇腾生态力量，共同设计研发算子模板，并提供典型算子的高性能实现代码样例，概述详情参考[这里](./docs/summary.md)。
+本代码库为CATLASS联创代码仓。结合昇腾生态力量，共同设计研发算子模板，并提供典型算子的高性能实现代码样例，概述详情参考[这里](./docs/2_Design/00_project_overview.md#catlass-项目介绍)。
 
 ## ⚡️ 快速上手
 
 为快速体验CATLASS的算子开发与使用，请参考下述内容。
 
-- [快速入门](./docs/quickstart.md)：快速上手模板库使用，编译执行已有的算子样例。
-- [基础开发指南](./docs/dev_guide.md)：以基础Matmul算子为例，介绍基于CATLASS的算子开发实践；
-- [开发者实践](./docs/tutorials.md): 从算子编写至编译测试，再到Tiling调优与算子优化，从新手到进阶的实践示例。
+- [快速入门](./docs/1_Practice/01_quick_start.md)：快速上手模板库使用，编译执行已有的算子样例。
+- [基础开发指南](./docs/1_Practice/02_host_example_assembly.md)：以基础Matmul算子为例，介绍基于CATLASS的算子开发实践；
+- [开发者实践](./docs/README.md#1-practice): 从算子各层代码编写至编译测试，再到Tiling调优与算子优化，从新手到进阶的实践示例。
 
 ## 📚 进阶参考
 
 下述资料可助力您深入开展CATLASS算子的开发与调优，实现更优性能的GEMM类算子。
 
-- [CATLASS API](./docs/contents/advanced/api.md): 介绍CATLASS的分层特征与通用矩阵乘法GEMM API。
-- [CATLASS性能调测](./docs/evaluation_collections.md): 汇总CATLASS工程开发中的调测办法，有助于消除漏洞，分析性能的瓶颈点。
-- [CATLASS进阶实践](./docs/advanced_collections.md): 汇总CATLASS的进阶知识，如Tiling调参方法、Dispatch策略等，实现更高性能。
+- [CATLASS API](./docs/README.md#3-api): 介绍CATLASS的分层特征与通用矩阵乘法GEMM API。
+- [CATLASS设计总结](./docs/README.md#2-design): 汇总CATLASS工程的样例算法设计、swizzle策略、TLA设计等文档。
 
 ## 📁 目录结构说明
 
-关键目录如下，详细目录参见[项目目录](./docs/dir_structure.md)。
+关键目录如下，详细目录参见[项目目录](./docs/2_Design/00_project_overview.md#项目目录)。
 
 ```bash
 catlass
@@ -109,8 +113,7 @@ CATLASS所需的软硬件环境依赖如下：
 | [v1.4.0-v.1.2.2](https://gitcode.com/cann/releases/v1.2.2) | [8.2.RC1](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1) | [Atlas A2训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) <br>[Atlas A3训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) |
 | [v1.2.1](https://gitcode.com/cann/catlass/releases/v1.2.1)~[v1.0.0](https://gitcode.com/cann/catlass/releases/v1.0.0) | [8.2.RC1.alpha002](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.2.RC1.alpha002) | [Atlas A2训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) <br>[Atlas A3训练/推理产品](https://www.hiascend.com/document/detail/zh/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html) |
 
-
-- 对于某些调测工具，可能需要较上述更新的CANN版本，详情参考[调测工具文档](./docs/evaluation_collections.md)。
+- 对于某些调测工具，可能需要较上述更新的CANN版本，详情参考[调测工具文档](./docs/1_Practice/08_evaluation.md)。
 - 上述9.0.0版本为正式版本，尚未发布，敬请期待。当前最新社区版本9.0.0.beta1**并不支持Ascend 950PR/Ascend 950DT**。
 
 下述环境经测试支持[当前CATLASS](https://gitcode.com/cann/catlass)构建：
@@ -123,9 +126,9 @@ CATLASS所需的软硬件环境依赖如下：
 
 ## 👥 合作贡献者
 
-#### [华南理工大学 陆璐教授团队](https://www2.scut.edu.cn/cs/2017/0629/c22284a328108/page.htm)
+### [华南理工大学 陆璐教授团队](https://www2.scut.edu.cn/cs/2017/0629/c22284a328108/page.htm)
 
-#### 科大讯飞 研究院工程组
+### 科大讯飞 研究院工程组
 
 ## 📝相关信息
 
