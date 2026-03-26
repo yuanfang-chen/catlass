@@ -1,7 +1,7 @@
 # QuantMultiCoreSplitkMatmulTla Example Readme
 ## 代码组织
 ```
-├── 46_quant_multi_core_splitk_matmul_tla
+├── 51_quant_multi_core_splitk_matmul_tla
 │   ├── CMakeLists.txt     # CMake编译文件
 │   ├── README.md
 │   └── quant_multi_core_splitk_matmul_tla.cpp # 主文件
