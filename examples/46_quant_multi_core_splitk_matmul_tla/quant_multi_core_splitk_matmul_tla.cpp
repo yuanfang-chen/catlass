@@ -89,24 +89,6 @@ static void Run(const Options &options)
     auto layoutPerTokenScale = MakeLayoutFromTag(tagPerTokenScale);
     auto layoutD = MakeLayoutFromTag(tagD);
 
-    using TensorA = Tensor<
-        AscendC::GlobalTensor<ElementA>,
-        decltype(layoutA),
-        tla::Coord<tla::_0, tla::_0>,
-        AscendC::TPosition::GM>;
-
-    using TensorB = Tensor<
-        AscendC::GlobalTensor<ElementB>,
-        decltype(layoutB),
-        tla::Coord<tla::_0, tla::_0>,
-        AscendC::TPosition::GM>;
-
-    using TensorC = Tensor<
-        AscendC::GlobalTensor<ElementC>,
-        decltype(layoutC),
-        tla::Coord<tla::_0, tla::_0>,
-        AscendC::TPosition::GM>;
-
     std::vector<int8_t> hostA(lenA);
     std::vector<int8_t> hostB(lenB);
     std::vector<float> hostScale(lenScale);
@@ -195,9 +177,15 @@ static void Run(const Options &options)
         EpilogueTileCopy,
         EpilogueTileScheduler>;
 
+    using ElementAccumulator = typename BlockMmad::ElementAccumulator;
+    static constexpr uint32_t computeLength = 192 * 1024 / sizeof(ElementAccumulator);
+    using ReduceAdd = Catlass::Gemm::Kernel::SplitkReduceAdd<
+        ArchTag, ElementAccumulator, ElementC, 1, computeLength >;
+
     using BlockScheduler = typename Gemm::Block::SplitkGemmIdentityBlockSwizzle<3, 0>;
+
     using MatmulKernel = Gemm::Kernel::QuantMultiCoreSplitkMatmulTla<
-        BlockMmad, BlockEpilogue, BlockScheduler>;
+        BlockMmad, BlockEpilogue, BlockScheduler, ReduceAdd>;
     using MatmulAdapter = Gemm::Device::DeviceGemm<MatmulKernel>;
 
     typename MatmulKernel::Arguments arguments{

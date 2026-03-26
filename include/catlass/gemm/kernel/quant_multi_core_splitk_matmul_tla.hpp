@@ -11,6 +11,8 @@
 #ifndef CATLASS_GEMM_KERNEL_QUANT_MULTI_CORE_SPLITK_MATMUL_TLA_HPP
 #define CATLASS_GEMM_KERNEL_QUANT_MULTI_CORE_SPLITK_MATMUL_TLA_HPP
 
+#include <algorithm>
+#include <cstddef>
 #include "catlass/catlass.hpp"
 #include "catlass/coord.hpp"
 #include "catlass/gemm_coord.hpp"
@@ -27,14 +29,16 @@ namespace Catlass::Gemm::Kernel {
 template <
     class BlockMmad_,
     class BlockEpilogue_,
-    class BlockScheduler_>
-    
+    class BlockScheduler_,
+    class ReduceAdd_
+>
 class QuantMultiCoreSplitkMatmulTla {
 public:
     using BlockMmad = BlockMmad_;
     using BlockEpilogue = BlockEpilogue_;
     using SplitkScheduler = BlockScheduler_;
-
+    using ReduceAdd = ReduceAdd_;
+    
     using EpilogueScheduler = typename Gemm::Block::GemmIdentityBlockSwizzle<3, 0>;
     using L1TileShape = typename BlockMmad::L1TileShape;
 
@@ -57,15 +61,13 @@ public:
 
     using EpilogueParams = typename BlockEpilogue::Params;
 
+
     static constexpr uint32_t L1_TILE_M = tla::get<0>(L1TileShape{});
     static constexpr uint32_t L1_TILE_N = tla::get<1>(L1TileShape{});
     static constexpr uint32_t L1_TILE_K = tla::get<2>(L1TileShape{});
 
     static constexpr uint32_t computeLength = 192 * 1024 / sizeof(ElementAccumulator);
-
-    using ReduceAdd = Catlass::Gemm::Kernel::SplitkReduceAdd<
-        ArchTag, ElementAccumulator, ElementC, 1, computeLength>;
-
+    
     struct Params {
         GemmCoord problemShape;
 
@@ -153,7 +155,6 @@ public:
 
     static bool CanImplement(const Arguments &args)
     {
-        (void)args;
         return true;
     }
 
