@@ -129,8 +129,8 @@ normal_cases = ["00_basic_matmul 256 512 1024 0",
                 "34_single_core_splitk_matmul 256 512 1024 0",
                 "42_quant_optimized_matmul_tla 256 512 1024 0",
                 "44_quant_matmul_full_loadA_tla 256 512 1024 0",
-                "46_quant_multi_core_splitk_matmul_tla 256 512 1024 0",
-                "102_dynamic_optimized_matmul 256 512 1024 0 0 0",
+                "46_quant_strided_batched_matmul_tla 256 512 1024 0",
+                "102_dynamic_optimized_matmul 256 512 1024 0 0 0"
                 "103_dynamic_optimized_quant_matmul_per_token_basic 256 512 1024 0 0 0"
                 ]
 
