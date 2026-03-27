@@ -53,11 +53,20 @@ struct TileMmad {
         mmadParams.k = k;
         mmadParams.unitFlag = unitFlag;
         mmadParams.cmatrixInitVal = initC;
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
         if constexpr (std::is_same_v<ElementA, float> &&
                       (std::is_same_v<typename AType_::Layout, layout::ColumnMajor> ||
                           std::is_same_v<typename AType_::Layout, layout::nZ>)) {
             mmadParams.kDirectionAlign = true;
         }
+#endif
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 3510)
+        if constexpr(std::is_same_v<typename AType_::Layout, layout::VectorLayout>) {
+            mmadParams.disableGemv = false;
+        } else {
+            mmadParams.disableGemv = true;
+        }
+#endif
 
         AscendC::Mmad(l0CTensor,
                       l0ATensor,
@@ -86,11 +95,20 @@ struct TileMmad {
         mmadParams.k = k;
         mmadParams.unitFlag = unitFlag;
         mmadParams.cmatrixInitVal = false;
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
         if constexpr (std::is_same_v<ElementA, float> &&
                       (std::is_same_v<typename AType_::Layout, layout::ColumnMajor> ||
                           std::is_same_v<typename AType_::Layout, layout::nZ>)) {
             mmadParams.kDirectionAlign = true;
         }
+#endif
+#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 3510)
+        if constexpr(std::is_same_v<typename AType_::Layout, layout::VectorLayout>) {
+            mmadParams.disableGemv = false;
+        } else {
+            mmadParams.disableGemv = true;
+        }
+#endif
 
         AscendC::Mmad(l0CTensor,
                       l0ATensor,
