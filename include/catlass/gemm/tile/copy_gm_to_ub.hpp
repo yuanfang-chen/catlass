@@ -8,11 +8,12 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CATLASS_GEMM_TILE_COPY_GM_TO_UB_HPP
-#define CATLASS_GEMM_TILE_COPY_GM_TO_UB_HPP
-
-#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
-#include "catlass/gemm/tile/atlasa2/copy_gm_to_ub.hpp"
-#endif
-
-#endif // CATLASS_GEMM_TILE_COPY_GM_TO_UB_HPP
+ #ifndef CATLASS_GEMM_TILE_COPY_GM_TO_UB_HPP
+ #define CATLASS_GEMM_TILE_COPY_GM_TO_UB_HPP
+ 
+ #if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
+ #include "catlass/gemm/tile/atlasa2/copy_gm_to_ub.hpp"
+ #endif
+ 
+ #endif
+ 
