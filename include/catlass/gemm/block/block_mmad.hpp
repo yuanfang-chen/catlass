@@ -17,7 +17,6 @@
 
 namespace Catlass::Gemm::Block {
 
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)    
 template <
     class DispatchPolicy,
     class L1TileShape,
@@ -32,6 +31,8 @@ template <
 struct BlockMmad {
     static_assert(DEPENDENT_FALSE<DispatchPolicy>, "BlockMmad is not implemented for this DispatchPolicy");
 };
+
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)    
 
 /// new add for the reason that i am using the dispatchpolicy which is same as the policy of the optimized_matmul
 // so i add a new one class to avoid the conflict
@@ -100,8 +101,8 @@ struct BlockMmadTla {
 
 } // namespace Catlass::Gemm::Block
 
-#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
 #include "catlass/gemm/block/block_mmad_pingpong.hpp"
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
 #include "catlass/gemm/block/block_mmad_fa_qk.hpp"
 #include "catlass/gemm/block/block_mmad_fa_pv.hpp"
 #include "catlass/gemm/block/block_mmad_mla_qk.hpp"
