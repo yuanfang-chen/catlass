@@ -151,6 +151,7 @@ set(EXAMPLE_ASCEND950
     48_ascend950_grouped_matmul_slice_m_per_tensor_per_channel_dequant
     49_ascend950_flash_attention_infer
     50_ascend950_basic_matmul_gemv
+    51_ascend950_basic_matmul
 )
 
 if(CATLASS_ARCH STREQUAL "2201")
