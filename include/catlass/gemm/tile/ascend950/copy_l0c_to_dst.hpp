@@ -273,18 +273,6 @@ struct CopyL0CToGmTla {
     static_assert(DEPENDENT_FALSE<ArchTag>, "Unsupported copy l0c to gm, can not find the specialization.");
 };
 
-///////////////////////////////////////////CopyL0CToGm/////////////////////////////////////////////////
-template <
-    class ArchTag,
-    class ElementAccumulator,
-    class GmType,
-    ScaleGranularity DEQUANT_GRANULARITY = ScaleGranularity::NO_QUANT,
-    bool ReluEnable = false
->
-struct CopyL0CToGm {
-    static_assert(DEPENDENT_FALSE<ArchTag>, "Unsupported copy l0c to gm, can not find the specialization.");
-};
-
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 enum class CopyL0CToUBMode {

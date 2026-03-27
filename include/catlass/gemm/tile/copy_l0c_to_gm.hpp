@@ -18,4 +18,4 @@
 #include "catlass/gemm/tile/ascend950/copy_l0c_to_gm.hpp"
 #endif
 
-#endif // CATLASS_GEMM_TILE_COPY_L0C_TO_GM_HPP
+#endif
