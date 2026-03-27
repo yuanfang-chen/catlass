@@ -46,7 +46,6 @@ struct TileMmad {
          uint32_t m, uint32_t n, uint32_t k,
          bool initC = true, uint8_t unitFlag = 0)
     {
-#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 2201)        
         AscendC::MmadParams mmadParams;
         mmadParams.m = m;
         mmadParams.n = n;
@@ -77,7 +76,6 @@ struct TileMmad {
         if ((m / C0_NUM_PER_FRACTAL) * (n / C0_NUM_PER_FRACTAL) < PIPE_M_BARRIER_THRESHOLD) {
             AscendC::PipeBarrier<PIPE_M>();
         }
-#endif
     }
 
     CATLASS_DEVICE
@@ -88,26 +86,19 @@ struct TileMmad {
          uint32_t m, uint32_t n, uint32_t k,
          bool initC = true, uint8_t unitFlag = 0)
     {
-#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 2201)
         AscendC::MmadParams mmadParams;
         mmadParams.m = m;
         mmadParams.n = n;
         mmadParams.k = k;
         mmadParams.unitFlag = unitFlag;
         mmadParams.cmatrixInitVal = false;
-#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 2201)
-        if constexpr (std::is_same_v<ElementA, float> &&
-                      (std::is_same_v<typename AType_::Layout, layout::ColumnMajor> ||
-                          std::is_same_v<typename AType_::Layout, layout::nZ>)) {
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 2201)
+        if constexpr (std::is_same_v<ElementA, float> && std::is_same_v<LayoutTagL1A, layout::nZ>) {
             mmadParams.kDirectionAlign = true;
         }
 #endif
-#if (defined(CATLASS_ARCH) && CATLASS_ARCH == 3510)
-        if constexpr(std::is_same_v<typename AType_::Layout, layout::VectorLayout>) {
-            mmadParams.disableGemv = false;
-        } else {
-            mmadParams.disableGemv = true;
-        }
+#if (defined (__NPU_ARCH__) && __NPU_ARCH__ == 3510)
+        mmadParams.disableGemv = true;
 #endif
 
         AscendC::Mmad(l0CTensor,
@@ -120,7 +111,6 @@ struct TileMmad {
         if ((m / C0_NUM_PER_FRACTAL) * (n / C0_NUM_PER_FRACTAL) < PIPE_M_BARRIER_THRESHOLD) {
             AscendC::PipeBarrier<PIPE_M>();
         }
-#endif
     }
 };
 
