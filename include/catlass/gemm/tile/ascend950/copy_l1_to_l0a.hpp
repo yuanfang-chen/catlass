@@ -344,7 +344,7 @@ struct TileCopyTla<
     }
 };
 
-//////////////////////////////////CopyL1ToL0A(Ascend950, No TLA)////////////////////////////////////////////
+////////////////////////////////////CopyL1ToL0A(No-TLA, Ascend950)////////////////////////////////////////////////
 template <
     class ArchTag,
     class L1Type,
@@ -363,7 +363,10 @@ struct CopyL1ToL0A<Arch::Ascend950, Gemm::GemmType<Element, layout::zN, AscendC:
 
     static constexpr uint32_t ELE_NUM_PER_C0 = BytesToBits(BYTE_PER_C0) / SizeOfBits<Element>::value;
     static constexpr uint32_t ELE_NUM_PER_FRACTAL = BytesToBits(BYTE_PER_FRACTAL) / SizeOfBits<Element>::value;
-    
+
+    // Methods
+
+    CATLASS_DEVICE
     CopyL1ToL0A() {};
 
     CATLASS_DEVICE
@@ -410,7 +413,7 @@ struct CopyL1ToL0A<Arch::Ascend950, Gemm::GemmType<Element, layout::nZ, AscendC:
         const uint32_t L0M = layoutDst.shape(0) * layoutDst.shape(1);
         const uint32_t L0K = layoutDst.shape(2) * layoutDst.shape(3);
         const uint32_t srcOuterStrideRow = layoutSrc.stride(1);
-        const uint32_t dstOuterStrideCol = layoutSrc.stride(3);
+        const uint32_t dstOuterStrideCol = layoutDst.stride(3);
 
         AscendC::LoadData2DParamsV2 loadDataParams;
         loadDataParams.mStartPosition = 0;
@@ -450,7 +453,7 @@ struct CopyL1ToL0A<Arch::Ascend950, Gemm::GemmType<Element, layout::nZ, AscendC:
         const uint32_t L0M = layoutDst.shape(0) * layoutDst.shape(1);
         const uint32_t L0K = layoutDst.shape(2) * layoutDst.shape(3);
         const uint32_t srcOuterStrideRow = layoutSrc.stride(1);
-        const uint32_t dstOuterStrideCol = layoutSrc.stride(3);
+        const uint32_t dstOuterStrideCol = layoutDst.stride(3);
 
         AscendC::LoadData2DParamsV2 loadDataParams;
         if (L0M % ELE_NUM_PER_C0 == 0) {
