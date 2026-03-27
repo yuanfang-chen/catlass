@@ -145,6 +145,7 @@ set(EXAMPLE_ATLASA2
 )
 
 set(EXAMPLE_ASCEND950
+    00_basic_matmul_950
     43_ascend950_basic_matmul
     46_ascend950_matmul_fixpipe_opti
     47_ascend950_grouped_matmul_slice_m_per_token_dequant

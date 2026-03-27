@@ -34,7 +34,11 @@ template <
     class TileMmad_
 >
 struct BlockMmad <
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
     MmadAtlasA2Pingpong<ENABLE_UNIT_FLAG_>,
+#elif (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
+    MmadAscend950Pingpong<ENABLE_UNIT_FLAG_>,
+#endif
     L1TileShape_,
     L0TileShape_,
     AType_,
@@ -46,7 +50,11 @@ struct BlockMmad <
 > {
 public:
     // Type Aliases
+#if (defined (CATLASS_ARCH) && CATLASS_ARCH == 2201)
     using DispatchPolicy = MmadAtlasA2Pingpong<ENABLE_UNIT_FLAG_>;
+#elif (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
+    using DispatchPolicy = MmadAscend950Pingpong<ENABLE_UNIT_FLAG_>;
+#endif
     using ArchTag = typename DispatchPolicy::ArchTag;
     using L1TileShape = L1TileShape_;
     using L0TileShape = L0TileShape_;
