@@ -8,9 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set(GOOGLETEST_INCLUDE_DIR ${CATLASS_3RDPARTY_DIR}/googletest/googletest/include
-)
-include_directories(${GOOGLETEST_INCLUDE_DIR})
+set(GOOGLETEST_INCLUDE_DIR ${CATLASS_3RDPARTY_DIR}/googletest/googletest/include)
 
 add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:--cce-aicore-arch=dav-c220>)
 add_executable(catlass_unittest catlass_unittest.cpp)
@@ -19,12 +17,13 @@ add_executable(catlass_unittest catlass_unittest.cpp)
 file(GLOB_RECURSE CATLASS_UNITTEST_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
 foreach(CATLASS_UNITTEST_SRC ${CATLASS_UNITTEST_SRCS})
 set_source_files_properties(${CATLASS_UNITTEST_SRC} PROPERTIES LANGUAGE ASCEND)
-    
 endforeach()
 
 target_sources(catlass_unittest PRIVATE ${CATLASS_UNITTEST_SRCS})
 
-target_include_directories(catlass_unittest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+target_include_directories(catlass_unittest PRIVATE 
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${GOOGLETEST_INCLUDE_DIR}
     ${CATLASS_INCLUDE_DIR}
 )
 
