@@ -23,11 +23,12 @@ else
 fi
 
 # unittest
-bash "$BUILD_SCRIPT_PATH" --clean --tests catlass_unittest || exit 1
+bash "$BUILD_SCRIPT_PATH" --clean --tests catlass_unittest
+nm -C "$SCRIPT_PATH"/../build/lib/libgtest.a | grep EqFail
 "$SCRIPT_PATH"/../build/test/unittest/catlass_unittest
 
 bash "$SCRIPT_PATH/test_compile.sh" "$CATLASS_ARCH"
-
+f
 # example test
 python3 "$SCRIPT_PATH/test_example.py"
 
