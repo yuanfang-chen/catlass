@@ -38,7 +38,7 @@ struct MmadAtlasA2Pingpong : public MmadAtlasA2  {
 };
 
 template <bool ENABLE_UNIT_FLAG_ = false>
-struct MmadAscend950Pingpong : public MmadAscend950 {
+struct MmadAscend950Pingpong : public MmadBase<Arch::Ascend950, false> {
     static constexpr uint32_t STAGES = 2;
     static constexpr bool ENABLE_UNIT_FLAG = ENABLE_UNIT_FLAG_;
 };
