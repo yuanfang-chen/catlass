@@ -47,6 +47,8 @@ if(NOT DEFINED CATLASS_ARCH OR NOT CATLASS_ARCH)
     set(CATLASS_ARCH 2201)
 endif()
 
+add_compile_definitions(_GLIBCXX_USE_CXX11_ABI=1)
+
 # Compile options for secure compile
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     set(CMAKE_SKIP_RPATH TRUE)
