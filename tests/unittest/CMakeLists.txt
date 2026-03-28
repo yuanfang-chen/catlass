@@ -8,6 +8,10 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
+set(GOOGLETEST_INCLUDE_DIR ${CATLASS_3RDPARTY_DIR}/googletest/googletest/include
+)
+include_directories(${GOOGLETEST_INCLUDE_DIR})
+
 add_compile_options($<$<COMPILE_LANGUAGE:ASCEND>:--cce-aicore-arch=dav-c220>)
 add_executable(catlass_unittest catlass_unittest.cpp)
 
