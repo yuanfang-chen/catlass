@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #ifndef CATLASS_EPILOGUE_TILE_TILE_COPY_HPP
 #define CATLASS_EPILOGUE_TILE_TILE_COPY_HPP
@@ -131,7 +131,7 @@ template <
     class CType,
     class PerTokenScaleType,
     class DType
->
+> 
 struct TileCopyW4A4Gemm {
     using ElementC = typename CType::Element;
     using ElementPerTokenScale = typename PerTokenScaleType::Element;
@@ -193,6 +193,18 @@ struct TileCopyDequantTla {
 
     template <class TensorD>
     using CopyUbToGmD = CopyUb2GmTla<ArchTag, TensorUbD, TensorD>;
+};
+template <class ArchTag, class CType, class ScaleType, class PerTokenScaleType, class DType>
+struct TileCopyPerTokenPerChannelDequant {
+    using ElementC = typename CType::Element;
+    using ElementScale = typename ScaleType::Element;
+    using ElementPerTokenScale = typename PerTokenScaleType::Element;
+    using ElementD = typename DType::Element;
+
+    using CopyGmToUbC = CopyGm2Ub<ArchTag, CType>;
+    using CopyGmToUbPerChannelScale = CopyGm2UbQuant<ArchTag, ScaleType>;
+    using CopyGmToUbPerTokenScale = CopyGm2UbQuant<ArchTag, PerTokenScaleType>;
+    using CopyUbToGmD = CopyUb2Gm<ArchTag, DType>;
 };
 
 } // namespace Catlass::Epilogue::Tile

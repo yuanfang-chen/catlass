@@ -2,11 +2,11 @@
  * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #ifndef CATLASS_EPILOGUE_BLOCK_BLOCK_EPILOGUE_HPP
 #define CATLASS_EPILOGUE_BLOCK_BLOCK_EPILOGUE_HPP
@@ -45,6 +45,8 @@ class BlockEpilogue {
 #if (defined (CATLASS_ARCH) && CATLASS_ARCH == 3510)
 #include "catlass/epilogue/block/block_epilogue_fa_softmax_ascend950.hpp"
 #include "catlass/epilogue/block/block_epilogue_fa_rescale_o_ascend950.hpp"
+#include "catlass/epilogue/block/block_epilogue_per_token_dequant_ascend950.hpp"
+#include "catlass/epilogue/block/block_epilogue_per_token_per_channel_quant_ascend950.hpp"
 #include "catlass/epilogue/block/block_epilogue_fixpipe.hpp"
 #endif
 
