@@ -9,5 +9,5 @@
 # ----------------------------------------------------------------------------
 
 set_source_files_properties(ascend950_fp8_epilogue_quant_matmul.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(62_ascend950_fp8_epilogue_quant_matmul mix a5_fp8_epilogue_quant_matmul.cpp)
+catlass_example_add_executable(62_ascend950_fp8_epilogue_quant_matmul mix ascend950_fp8_epilogue_quant_matmul.cpp)
 target_compile_definitions(62_ascend950_fp8_epilogue_quant_matmul PRIVATE L2_CACHE_HINT)
