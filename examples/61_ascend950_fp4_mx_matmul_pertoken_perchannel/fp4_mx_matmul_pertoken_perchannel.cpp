@@ -101,7 +101,7 @@ void MatmulKernelRun(GM_ADDR deviceA, GM_ADDR deviceB, GM_ADDR deviceMxScaleA, G
     LayoutTagScale layoutScale{n};
     LayoutTagPerTokenScale layoutPerTokenScale{m};
 
-    using ArchTag = Arch::AtlasA5;
+    using ArchTag = Arch::Ascend950;
     constexpr bool enableUnitFlag = true;
     using DispatchPolicy = Gemm::MmadMx<ArchTag, enableUnitFlag>;
 

@@ -136,7 +136,7 @@ struct EpilogueAscend950Fixpipe {
 
 template <uint32_t UB_STAGES_>
 struct EpilogueAtlasA5PerTokenPerChannelQuant {
-    using ArchTag = Catlass::Arch::AtlasA5;
+    using ArchTag = Arch::Ascend950;
     static constexpr uint32_t UB_STAGES = UB_STAGES_;
 };
 }  // namespace Catlass::Epilogue
