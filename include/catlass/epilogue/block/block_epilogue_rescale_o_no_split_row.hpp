@@ -74,6 +74,22 @@
          constexpr uint32_t DM_UB_TENSOR_OFFSET = 10 * UB_UINT8_BLOCK_SIZE + 13 * UB_UINT8_VECTOR_SIZE;
  
          loUbTensor = resource.ubBuf.template GetBufferByByte<float>(LO_UB_TENSOR_OFFSET);
+
+        AscendC::printf("Get origin shapeInfo\n");
+        AscendC::ShapeInfo srcShape = loUbTensor.GetShapeInfo();
+        AscendC::printf("shapeDim=%u, originalShapeDim=%u, shape=%u, %u; originalShape=%u, %u\n", srcShape.shapeDim, srcShape.originalShapeDim,
+            srcShape.shape[0], srcShape.shape[1], srcShape.originalShape[0], srcShape.originalShape[1]);
+        AscendC::printf("loUbTensor size=%u\n", loUbTensor.GetSize());
+
+        AscendC::printf("Set new shapeInfo\n");
+        uint32_t tmpArray[2] = {static_cast<uint32_t>(2), static_cast<uint32_t>(2)};
+        AscendC::ShapeInfo newShape(2, tmpArray, AscendC::DataFormat::ND);
+        loUbTensor.SetShapeInfo(newShape);
+        AscendC::ShapeInfo testShape = loUbTensor.GetShapeInfo();
+        AscendC::printf("shapeDim=%u, originalShapeDim=%u, shape=%u, %u; originalShape=%u, %u\n", testShape.shapeDim, testShape.originalShapeDim,
+            testShape.shape[0], testShape.shape[1], testShape.originalShape[0], testShape.originalShape[1]);
+        
+
          dmUbTensor = resource.ubBuf.template GetBufferByByte<float>(DM_UB_TENSOR_OFFSET);
          glUbTensor = resource.ubBuf.template GetBufferByByte<float>(GL_UB_TENSOR_OFFSET);
          tvUbTensor = resource.ubBuf.template GetBufferByByte<float>(TV_UB_TENSOR_OFFSET);
