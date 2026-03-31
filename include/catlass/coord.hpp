@@ -50,30 +50,39 @@ public:
         }
     }
 
-    // Constructs frrom an array of integers
     CATLASS_HOST_DEVICE
-    int Argmin() const
+    Int Argmin() const
     {
-        int i = 0;
-        for (int j = 1; j < RANK; ++j) {
-            if (idx[j] < idx[i]) {
-                i = j;
-            }
+        ArgminImpl<1>(0);
+    }
+    template <int N>
+    CATLASS_HOST_DEVICE
+    int ArgminImpl(int i) const
+    {
+        if constexpr (N == RANK) {
+            return _best_idx;
         }
-        return i;
+        else{
+            return ArgminImpl<N + 1>(idx[N] < idx[_best_idx] ? N : _best_idx);
+        }
     }
 
     // Returns the index of the dimension with greatest value
     CATLASS_HOST_DEVICE
-    int Argmax() const
+    Int Argmax() const
     {
-        int i = 0;
-        for (int j = 1; j < RANK; ++j) {
-            if (idx[j] > idx[i]) {
-                i = j;
-            }
+        ArgmaxImpl<1>(0);
+    }
+    template <int N>
+    CATLASS_HOST_DEVICE
+    int ArgmaxImpl(int i) const
+    {
+        if constexpr (N == RANK) {
+            return _best_idx;
         }
-        return i;
+        else{
+            return ArgmaxImpl<N + 1>(idx[N] > idx[_best_idx] ? N : _best_idx);
+        }
     }
 
     // Returns true if Coord is non-zero
