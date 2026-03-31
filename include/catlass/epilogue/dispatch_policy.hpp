@@ -97,6 +97,13 @@ struct EpilogueAtlasA2PerTokenDequant {
     static constexpr uint32_t UB_STAGES = UB_STAGES_;
 };
 
+// For AtlasA5, per token dequant
+template <uint32_t UB_STAGES_>
+struct EpilogueAtlasA5PerTokenDequant {
+    using ArchTag = Arch::Ascend950;
+    static constexpr uint32_t UB_STAGES = UB_STAGES_;
+};
+
 // For AtlasA2, per token dequant tla version
 template <uint32_t UB_STAGES_>
 struct EpilogueAtlasA2PerTokenDequantTla {
