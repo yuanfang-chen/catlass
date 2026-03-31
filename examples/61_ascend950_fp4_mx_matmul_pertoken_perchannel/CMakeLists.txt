@@ -9,5 +9,5 @@
 # ----------------------------------------------------------------------------
 
 set_source_files_properties(fp4_mx_matmul_pertoken_perchannel.cpp PROPERTIES LANGUAGE ASCEND)
-catlass_example_add_executable(61_a5_fp4_mx_matmul_pertoken_perchannel mix fp4_mx_matmul_pertoken_perchannel.cpp)
-target_compile_definitions(61_a5_fp4_mx_matmul_pertoken_perchannel PRIVATE L2_CACHE_HINT)
+catlass_example_add_executable(61_ascend950_fp4_mx_matmul_pertoken_perchannel mix fp4_mx_matmul_pertoken_perchannel.cpp)
+target_compile_definitions(61_ascend950_fp4_mx_matmul_pertoken_perchannel PRIVATE L2_CACHE_HINT)
