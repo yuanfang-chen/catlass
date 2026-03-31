@@ -106,7 +106,7 @@ static void Run(const Options &options)
     // Step 1: Type definitions
     // ========================================
 
-    using ArchTag = Arch::AtlasA5;
+    using ArchTag = Arch::Ascend950;
 
     // Input data types
     using ElementA = float8_e4m3_t;
@@ -205,7 +205,7 @@ static void Run(const Options &options)
 
 
     // Dispatch policy for matmul
-    using ArchTag = Arch::AtlasA5;
+    using ArchTag = Arch::Ascend950;
     constexpr uint32_t preloadStages = 1;
     constexpr uint32_t l1AStages = 2;
     constexpr uint32_t l1BStages = 2;
