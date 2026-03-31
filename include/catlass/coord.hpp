@@ -89,24 +89,14 @@ public:
     CATLASS_HOST_DEVICE
     explicit operator bool() const
     {
-        for (int i = 0; i < RANK; ++i) {
-            if (idx[i]) {
-                return true;
-            }
-        }
-        return false;
+        return AnyImpl<0>();
     }
 
     // Return true if Coord is uniformly zero.
     CATLASS_HOST_DEVICE
     bool operator!() const
     {
-        for (int i = 0; i < RANK; ++i) {
-            if (idx[i]) {
-                return false;
-            }
-        }
-        return true;
+        return !AnyImpl<0>();
     }
 
     // Element-wise addition
@@ -114,9 +104,7 @@ public:
     Coord operator+(Coord const &b) const
     {
         Coord c;
-        for (int i = 0; i < RANK; ++i) {
-            c.idx[i] = idx[i] + b.idx[i];
-        }
+        AddCoordImpl<0>(c, b);
         return c;
     }
 
@@ -125,9 +113,7 @@ public:
     Coord operator+(const Index val) const
     {
         Coord c;
-        for (int i = 0; i < RANK; ++i) {
-            c.idx[i] = idx[i] + val;
-        }
+        AddScalarImpl<0>(c, val);
         return c;
     }
 
@@ -136,9 +122,7 @@ public:
     Coord operator-(Coord const &b) const
     {
         Coord c;
-        for (int i = 0; i < RANK; i++) {
-            c.idx[i] = idx[i] - b.idx[i];
-        }
+        SubCoordImpl<0>(c, b);
         return c;
     }
 
@@ -147,9 +131,7 @@ public:
     Coord operator-(Index const val) const
     {
         Coord c;
-        for (int i = 0; i < RANK; ++i) {
-            c.idx[i] = idx[i] - val;
-        }
+        SubScalarImpl<0>(c, val);
         return c;
     }
 
@@ -158,9 +140,7 @@ public:
     Coord operator*(Coord const &b) const
     {
         Coord c;
-        for (int i = 0; i < RANK; i++) {
-            c.idx[i] = idx[i] * b.idx[i];
-        }
+        MulCoordImpl<0>(c, b);
         return c;
     }
 
@@ -169,9 +149,7 @@ public:
     Coord operator/(Coord const &b) const
     {
         Coord c;
-        for (int i = 0; i < RANK; i++) {
-            c.idx[i] = idx[i] / b.idx[i];
-        }
+        DivCoordImpl<0>(c, b);
         return c;
     }
 
@@ -180,9 +158,7 @@ public:
     Coord operator%(Coord const &b) const
     {
         Coord c;
-        for (int i = 0; i < RANK; i++) {
-            c.idx[i] = idx[i] % b.idx[i];
-        }
+        ModCoordImpl<0>(c, b);
         return c;
     }
 
@@ -190,9 +166,7 @@ public:
     CATLASS_HOST_DEVICE
     Coord &operator+=(Coord const &b)
     {
-        for (int i = 0; i < RANK; ++i) {
-            idx[i] += b.idx[i];
-        }
+        PlusEqualImpl<0>(b);
         return *this;
     }
 
@@ -200,24 +174,14 @@ public:
     CATLASS_HOST_DEVICE
     bool operator==(Coord const &b) const
     {
-        for (int i = 0; i < RANK; ++i) {
-            if (idx[i] != b.idx[i]) {
-                return false;
-            }
-        }
-        return true;
+        return EqualCoordImpl<0>(b);
     }
 
     // In-place equal
     CATLASS_HOST_DEVICE
     bool operator==(Index const val) const
     {
-        for (int i = 0; i < RANK; ++i) {
-            if (idx[i] != val) {
-                return false;
-            }
-        }
-        return true;
+        return EqualScalarImpl<0>(val);
     }
 
     // Member acces operator
@@ -283,6 +247,122 @@ public:
     }
 
 private:
+    template <int N>
+    CATLASS_HOST_DEVICE
+    bool AnyImpl() const
+    {
+        if constexpr (N == RANK) {
+            return false;
+        }
+        else {
+            return idx[N] || AnyImpl<N + 1>();
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    void AddCoordImpl(Coord &c, Coord const &b) const
+    {
+        if constexpr (N < RANK) {
+            c.idx[N] = idx[N] + b.idx[N];
+            AddCoordImpl<N + 1>(c, b);
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    void AddScalarImpl(Coord &c, Index const val) const
+    {
+        if constexpr (N < RANK) {
+            c.idx[N] = idx[N] + val;
+            AddScalarImpl<N + 1>(c, val);
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    void SubCoordImpl(Coord &c, Coord const &b) const
+    {
+        if constexpr (N < RANK) {
+            c.idx[N] = idx[N] - b.idx[N];
+            SubCoordImpl<N + 1>(c, b);
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    void SubScalarImpl(Coord &c, Index const val) const
+    {
+        if constexpr (N < RANK) {
+            c.idx[N] = idx[N] - val;
+            SubScalarImpl<N + 1>(c, val);
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    void MulCoordImpl(Coord &c, Coord const &b) const
+    {
+        if constexpr (N < RANK) {
+            c.idx[N] = idx[N] * b.idx[N];
+            MulCoordImpl<N + 1>(c, b);
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    void DivCoordImpl(Coord &c, Coord const &b) const
+    {
+        if constexpr (N < RANK) {
+            c.idx[N] = idx[N] / b.idx[N];
+            DivCoordImpl<N + 1>(c, b);
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    void ModCoordImpl(Coord &c, Coord const &b) const
+    {
+        if constexpr (N < RANK) {
+            c.idx[N] = idx[N] % b.idx[N];
+            ModCoordImpl<N + 1>(c, b);
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    void PlusEqualImpl(Coord const &b)
+    {
+        if constexpr (N < RANK) {
+            idx[N] += b.idx[N];
+            PlusEqualImpl<N + 1>(b);
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    bool EqualCoordImpl(Coord const &b) const
+    {
+        if constexpr (N == RANK) {
+            return true;
+        }
+        else {
+            return idx[N] == b.idx[N] && EqualCoordImpl<N + 1>(b);
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    bool EqualScalarImpl(Index const val) const
+    {
+        if constexpr (N == RANK) {
+            return true;
+        }
+        else {
+            return idx[N] == val && EqualScalarImpl<N + 1>(val);
+        }
+    }
+
     // Indices
     Index idx[RANK];
 };
