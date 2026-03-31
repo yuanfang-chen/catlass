@@ -251,7 +251,7 @@ struct TileCopyTla<
     }
 };
 
-////////////////////////////////////CopyGmToL1(No-TLA, Ascend950)////////////////////////////////////////////////
+////////////////////////////////////CopyGmToUb(No-TLA, Ascend950)////////////////////////////////////////////////
 template <
     class ArchTag,
     /// GemmType for matrix operand
@@ -750,4 +750,4 @@ struct CopyGmToL1GMMPTD<Arch::Ascend950, Gemm::GemmType<Element, layout::RowMajo
 
 } // namespace Catlass::Gemm::Tile
 
-#endif // CATLASS_GEMM_TILE_COPY_GM_TO_L1_950_HPP
+#endif
