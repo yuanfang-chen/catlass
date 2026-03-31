@@ -51,7 +51,7 @@ public:
     }
 
     CATLASS_HOST_DEVICE
-    Int Argmin() const
+    int Argmin() const
     {
         ArgminImpl<1>(0);
     }
@@ -60,16 +60,16 @@ public:
     int ArgminImpl(int i) const
     {
         if constexpr (N == RANK) {
-            return _best_idx;
+            return i;
         }
         else{
-            return ArgminImpl<N + 1>(idx[N] < idx[_best_idx] ? N : _best_idx);
+            return ArgminImpl<N + 1>(idx[N] < idx[i] ? N : i);
         }
     }
 
     // Returns the index of the dimension with greatest value
     CATLASS_HOST_DEVICE
-    Int Argmax() const
+    int Argmax() const
     {
         ArgmaxImpl<1>(0);
     }
@@ -78,10 +78,10 @@ public:
     int ArgmaxImpl(int i) const
     {
         if constexpr (N == RANK) {
-            return _best_idx;
+            return i;
         }
         else{
-            return ArgmaxImpl<N + 1>(idx[N] > idx[_best_idx] ? N : _best_idx);
+            return ArgmaxImpl<N + 1>(idx[N] > idx[i] ? N : i);
         }
     }
 
