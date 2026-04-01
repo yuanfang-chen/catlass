@@ -53,7 +53,7 @@ public:
     CATLASS_HOST_DEVICE
     int Argmin() const
     {
-        ArgminImpl<1>(0);
+        return ArgminImpl<1>(0);
     }
     
 
@@ -61,7 +61,7 @@ public:
     CATLASS_HOST_DEVICE
     int Argmax() const
     {
-        ArgmaxImpl<1>(0);
+        return ArgmaxImpl<1>(0);
     }
     
 
