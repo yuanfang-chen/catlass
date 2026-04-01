@@ -55,17 +55,7 @@ public:
     {
         ArgminImpl<1>(0);
     }
-    template <int N>
-    CATLASS_HOST_DEVICE
-    int ArgminImpl(int i) const
-    {
-        if constexpr (N == RANK) {
-            return i;
-        }
-        else{
-            return ArgminImpl<N + 1>(idx[N] < idx[i] ? N : i);
-        }
-    }
+    
 
     // Returns the index of the dimension with greatest value
     CATLASS_HOST_DEVICE
@@ -73,17 +63,7 @@ public:
     {
         ArgmaxImpl<1>(0);
     }
-    template <int N>
-    CATLASS_HOST_DEVICE
-    int ArgmaxImpl(int i) const
-    {
-        if constexpr (N == RANK) {
-            return i;
-        }
-        else{
-            return ArgmaxImpl<N + 1>(idx[N] > idx[i] ? N : i);
-        }
-    }
+    
 
     // Returns true if Coord is non-zero
     CATLASS_HOST_DEVICE
@@ -247,6 +227,30 @@ public:
     }
 
 private:
+    template <int N>
+    CATLASS_HOST_DEVICE
+    int ArgminImpl(int i) const
+    {
+        if constexpr (N == RANK) {
+            return i;
+        }
+        else{
+            return ArgminImpl<N + 1>(idx[N] < idx[i] ? N : i);
+        }
+    }
+
+    template <int N>
+    CATLASS_HOST_DEVICE
+    int ArgmaxImpl(int i) const
+    {
+        if constexpr (N == RANK) {
+            return i;
+        }
+        else{
+            return ArgmaxImpl<N + 1>(idx[N] > idx[i] ? N : i);
+        }
+    }
+    
     template <int N>
     CATLASS_HOST_DEVICE
     bool AnyImpl() const
