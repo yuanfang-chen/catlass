@@ -47,6 +47,8 @@ class BlockEpilogue {
 #include "catlass/epilogue/block/block_epilogue_fa_rescale_o_ascend950.hpp"
 #include "catlass/epilogue/block/block_epilogue_fixpipe.hpp"
 #include "catlass/epilogue/block/block_epilogue_per_group_per_block.hpp"
+#include "catlass/epilogue/block/block_epilogue_a5_per_token_per_channel_quant.hpp"
+#include "catlass/epilogue/block/block_epilogue_per_token_dequant_a5.hpp"
 #endif
 
 #endif  // CATLASS_EPILOGUE_BLOCK_BLOCK_EPILOGUE_HPP

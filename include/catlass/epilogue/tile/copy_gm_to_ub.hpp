@@ -182,6 +182,67 @@ struct CopyGm2UbAligned<Arch::AtlasA2, Gemm::GemmType<Element, layout::RowMajor>
     };
 };
 
+template <typename Element>
+struct CopyGm2Ub<Arch::Ascend950, Gemm::GemmType<Element, layout::RowMajor>> {
+    using LayoutSrc = layout::RowMajor;
+    using LayoutDst = layout::RowMajor;
+
+    static constexpr uint32_t ELE_NUM_PER_BLK = BYTE_PER_BLK / sizeof(Element);
+
+    CATLASS_DEVICE
+    CopyGm2Ub() = default;
+
+    CATLASS_DEVICE
+    void operator()(
+        AscendC::LocalTensor<Element> const &dstTensor,
+        AscendC::GlobalTensor<Element> const &srcTensor,
+        layout::RowMajor const &layoutDst,
+        layout::RowMajor const &layoutSrc)
+    {
+        AscendC::DataCopyExtParams dataCopyParams(
+            layoutSrc.shape(0),
+            layoutSrc.shape(1) * sizeof(Element),
+            (layoutSrc.stride(0) - layoutSrc.shape(1)) * sizeof(Element),
+            (layoutDst.stride(0) - layoutDst.shape(1)) / ELE_NUM_PER_BLK,
+            0
+        );
+        AscendC::DataCopyPadExtParams<Element> padParams(false, 0, 0, 0);
+        AscendC::DataCopyPad(dstTensor, srcTensor, dataCopyParams, padParams);
+    };
+};
+ 	 
+template <typename Element>
+struct CopyGm2Ub<Arch::Ascend950, Gemm::GemmType<Element, layout::VectorLayout>> {
+    using LayoutSrc = layout::VectorLayout;
+    using LayoutDst = layout::VectorLayout;
+
+    static constexpr uint32_t ELE_NUM_PER_BLK = BYTE_PER_BLK / sizeof(Element);
+
+    CATLASS_DEVICE
+    CopyGm2Ub() = default;
+
+    CATLASS_DEVICE
+    void operator()(
+        AscendC::LocalTensor<Element> const &dstTensor,
+        AscendC::GlobalTensor<Element> const &srcTensor,
+        layout::VectorLayout const &layoutDst,
+        layout::VectorLayout const &layoutSrc)
+    {
+        AscendC::DataCopyExtParams dataCopyParams(
+            1,
+            layoutSrc.shape(0) * sizeof(Element),
+            0,
+            0,
+            0
+        );
+        auto srcInt8 = srcTensor.template ReinterpretCast<int8_t>();
+        auto dstInt8 = dstTensor.template ReinterpretCast<int8_t>();
+
+        AscendC::DataCopyPadExtParams<int8_t> padParams(false, 0, 0, 0);
+        AscendC::DataCopyPad(dstInt8, srcInt8, dataCopyParams, padParams);
+    };
+};
+
 }  // Catlass::Epilogue::Tile
 
 #endif

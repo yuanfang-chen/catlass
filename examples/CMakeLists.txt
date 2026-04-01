@@ -162,6 +162,8 @@ set(EXAMPLE_ASCEND950
     49_ascend950_flash_attention_infer
     50_ascend950_basic_matmul_gemv
     51_ascend950_quant_matmul_per_group_per_block_tla
+    61_ascend950_fp4_mx_matmul_pertoken_perchannel
+    62_ascend950_fp8_epilogue_quant_matmul
 )
 
 if(CATLASS_ARCH STREQUAL "2201")
