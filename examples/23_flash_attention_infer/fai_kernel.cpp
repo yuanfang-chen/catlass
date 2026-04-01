@@ -24,6 +24,10 @@
 #include "kernel_operator.h"
 using namespace Catlass;
 
+#if defined(ENABLE_ASCENDC_DUMP)
+#include "catlass/debug.hpp"
+#endif
+
 template <
     class BlockMmadQK,
     class BlockMmadPV,
@@ -672,7 +676,7 @@ extern "C" CATLASS_GLOBAL void FAInferFp16(
     GM_ADDR p,
     GM_ADDR oTemp,
     GM_ADDR oUpdate,
-    GM_ADDR tiling
+    GM_ADDR tiling, GM_ADDR ptrDump = nullptr
 ) {
     AscendC::SetSyncBaseAddr(fftsAddr);
 
@@ -742,6 +746,10 @@ extern "C" CATLASS_GLOBAL void FAInferFp16(
     using FAInferKernel = FAInferKernel<
         BlockMmadQK, BlockMmadPV, BlockMmadQKTail, BlockMmadPVTail, EpilogueOnlineSoftmax, EpilogueRescaleO, true>;
     FAIKernelParams params{q, k, v, mask, blockTables, actualQseqlen, actualKvseqlen, o, s, p, oTemp, oUpdate, tiling};
+
+#if defined(ENABLE_ASCENDC_DUMP)
+    AscendC::InitDump(false, ptrDump, ALL_DUMPSIZE);
+#endif
 
     // call kernel
     FAInferKernel flashAttnInfer;
