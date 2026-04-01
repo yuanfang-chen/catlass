@@ -470,7 +470,7 @@ def run_npu_op(m, n, k, device_id, dtype):
     current_dir = os.path.dirname(os.path.abspath(__file__))
     upper = os.path.dirname(current_dir)
     upper_two = os.path.dirname(upper)
-    op_name = "62_a5_fp8_epilogue_quant_matmul"
+    op_name = "62_ascend950_fp8_epilogue_quant_matmul"
     op_path = os.path.join(upper_two, "output", "bin", op_name)
     
     if not os.path.exists(op_path):
